@@ -1,0 +1,1031 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KYAPay Token: protocol analysis</title><style>
+:root{--bg:#ffffff;--fg:#1d2127;--muted:#5d6470;--line:#d5d9df;--soft:#f5f6f8;--head:#1f3a5f;--headfg:#ffffff;
+--group:#e3eaf4;--green:#cfe8c4;--yellow:#fbecb3;--red:#f6c9c4;--link:#1a5bb8;--accent:#1f3a5f}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#14171b;--fg:#e5e7ea;--muted:#a2a9b3;
+--line:#343a42;--soft:#1c2026;--head:#2a4a75;--group:#212b38;--green:#284a2b;--yellow:#55481a;--red:#5a2a27;
+--link:#8db8f5;--accent:#8db8f5}}
+:root[data-theme="dark"]{--bg:#14171b;--fg:#e5e7ea;--muted:#a2a9b3;--line:#343a42;--soft:#1c2026;--head:#2a4a75;
+--group:#212b38;--green:#284a2b;--yellow:#55481a;--red:#5a2a27;--link:#8db8f5;--accent:#8db8f5}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+main{max-width:1080px;margin:0 auto;padding:32px 16px 64px}
+header{border-bottom:1px solid var(--line);padding-bottom:18px;margin-bottom:8px}
+.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
+h1{font-size:30px;line-height:1.2;margin:0 0 6px}h1 small{display:block;font-size:17px;font-weight:400;color:var(--muted);margin-top:4px}
+h2{font-size:21px;margin:40px 0 12px;padding-top:4px}
+.facts{display:flex;flex-wrap:wrap;gap:8px 18px;margin:14px 0 0;padding:0;list-style:none;font-size:14px;color:var(--muted)}
+.facts b{color:var(--fg);font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0}.chip{font-size:12.5px;padding:2px 9px;border-radius:12px;
+border:1px solid var(--line);background:var(--soft)}.chip b{font-weight:600}
+.review{display:inline-block;font-size:12.5px;font-weight:600;padding:2px 9px;border-radius:12px;margin-top:10px}
+.review.draft{background:var(--yellow)}.review.reviewed{background:var(--green)}
+nav{font-size:14px;margin:14px 0 0;display:flex;flex-wrap:wrap;gap:6px 14px}nav a{color:var(--link);text-decoration:none}
+a{color:var(--link)}p{margin:0 0 12px;max-width:760px}
+ol.steps{padding-left:22px;max-width:780px}ol.steps li{margin:6px 0;padding-left:4px}
+.wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:15px}
+th,td{border:1px solid var(--line);padding:9px 11px;vertical-align:top;text-align:left}
+th{background:var(--head);color:var(--headfg);font-weight:600}
+tr.group td{background:var(--group);font-weight:700;font-size:14px;letter-spacing:.02em}
+td.prop{width:27%;font-weight:600}td.prop .q{display:block;font-weight:400;font-size:13px;color:var(--muted);margin-top:3px}
+td.green{background:var(--green)}td.yellow{background:var(--yellow)}td.red{background:var(--red)}
+.badge{display:inline-block;font-size:12px;font-weight:700;padding:1px 7px;border-radius:10px;margin-bottom:5px;
+border:1px solid currentColor;opacity:.85}
+.meta{font-size:13px;color:var(--fg);opacity:.8;margin-top:7px}
+details{margin-top:8px}summary{cursor:pointer;font-size:13px;color:var(--fg);opacity:.85}
+.claim{font-size:13px;margin:8px 0 0}.claim blockquote{margin:4px 0 0;padding:6px 9px;background:var(--soft);
+border-left:3px solid var(--line);color:var(--fg)}.claim .chk{font-size:11.5px;opacity:.75}.claim .bad{color:#b3261e;opacity:1;font-weight:700}
+.legend{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;margin:6px 0}.legend span{padding:2px 9px;border-radius:3px}
+.goals{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.goal{border:1px solid var(--line);border-radius:6px;padding:12px 14px;background:var(--soft)}
+.goal h3{margin:0 0 4px;font-size:16px}.goal .def{font-size:13px;color:var(--muted);margin-bottom:6px}
+ul.plain{padding-left:20px;max-width:820px}ul.plain li{margin:4px 0}
+.about{font-size:14px;color:var(--muted);border-top:1px solid var(--line);margin-top:44px;padding-top:16px}
+.about p{max-width:none}
+@media (max-width:640px){h1{font-size:25px}td.prop{width:auto}th,td{padding:7px 8px}table{font-size:14px}}
+@media print{nav,details summary{display:none}details{display:block}details>*{display:block}}
+</style></head><body><main><header><p class="kicker">Protocol analysis</p><h1>KYAPay Token<small>KYAPay Token (Know Your Agent and Payment tokens in JWT format)</small></h1><ul class="facts"><li><b>Specification:</b> draft-skyfire-oauth-kyapay-token-04</li><li><b>Date:</b> 2026-11-16</li><li><b>Maintainer:</b> Individual Internet-Draft by Ankit Agarwal (Skyfire Systems Inc.) and Michael B. Jones (Self-Issued Consulting)</li><li><b>Analysed:</b> 2026-11-28</li><li><b>Version note:</b> -04 is the latest revision (checked 2026-11-28); the repository&#x27;s main branch equals the -04 tag. Recipient behaviour is in the companion draft-skyfire-oauth-using-kyapay-tokens-03, also by the same authors.</li></ul><div class=chips><span class="chip"><b>Category:</b> Agentic commerce</span><span class="chip"><b>Also:</b> Web bot identity</span><span class="chip"><b>Mechanism:</b> Bearer token, Proof-of-possession token</span><span class="chip"><b>Venue:</b> IETF individual draft</span><span class="chip"><b>Maturity:</b> Proposal</span><span class="chip"><b>Openness:</b> Open standard</span></div><span class="review draft">Draft: not yet reviewed by a person</span><nav><a href="#summary">Summary</a><a href="#how">How it works</a><a href="#glance">At a glance</a><a href="#goals">Against the goals</a><a href="#analysis">Full analysis</a><a href="#sources">Sources</a><a href="#about">About this analysis</a></nav></header><h2 id="summary">Summary</h2><p>KYAPay tokens let an AI agent show a website or API who stands behind it, so that the service can tell a person&#x27;s agent apart from an unknown bot, and optionally pay. The name combines Know Your Agent (KYA) and payment (PAY). The draft defines only the token format: a signed JSON Web Token (JWT) issued by a KYA Token Issuer that has verified the human or organisation, the agent platform and the agent. It is an individual Internet-Draft (-04, November 2026) by Ankit Agarwal of Skyfire and Michael B. Jones. Skyfire issues such tokens in production, though its documentation still uses claim names from an earlier revision.</p><p>A token carries three layers of identity: the principal (hid, a pseudonymous ID by default, with names or email only when the target needs them and the principal agreed), the agent platform (apd) and the agent (aid), plus optional payment data such as an amount and a single-use network payment credential. Identifiers are pairwise, so they differ at every target. The receiving service checks the signature with keys from a trusted issuer&#x27;s well-known JWK Set, and checks expiry and audience. Tokens are bearer tokens unless they bind the agent&#x27;s key (cnf). Carrying the token in an HTTP header, proof of possession, issuer feedback and recipient rules are in a companion draft. Neither draft defines revocation, human approval steps or model identity.</p><h2 id="how">How it works</h2><ol class="steps"><li>A KYA Token Issuer verifies the principal (KYC or KYB), the agent platform and the agent, and the target may onboard to the issuer, which assigns it audience and service identifiers.</li><li>For a specific target, the agent obtains from the issuer a signed KYA, PAY or combined KYA-PAY token naming that target (aud, tsi, and tdm for a domain) and carrying hid, apd and aid, with payment claims if needed and optionally the agent&#x27;s public key in cnf.</li><li>The agent sends the token with its requests; the companion draft defines the KYAPay-Token HTTP header, and, when cnf is present, an HTTP Message Signature over each request with the agent&#x27;s key.</li><li>The target or a security intermediary (e.g. a bot manager or CDN) checks that the issuer is in its configured trusted set, fetches the issuer&#x27;s JWK Set from /.well-known/jwks.json, and verifies the ES256 signature, typ, exp, iat, audience and environment.</li><li>It then applies its own policy using the verified layers (e.g. admit, rate-limit or block one agent, one principal or a whole platform), and for PAY tokens checks the amount, currency and price before settling.</li></ol><h2 id="glance">At a glance</h2><div class="legend"><span style="background:var(--green)">Addressed</span><span style="background:var(--yellow)">Partly addressed</span><span style="background:var(--red)">Not addressed (may be out of scope by design)</span></div><div class="wrap"><table><thead><tr><th>Property</th><th>KYAPay Token</th></tr></thead><tbody><tr class="group"><td colspan="2">What is it?</td></tr><tr><td class="prop">Summary</td><td class="">Issuer-signed JWT naming verified principal, platform, agent</td></tr><tr><td class="prop">Use cases</td><td class="">Agents at websites, APIs and checkouts; header token</td></tr><tr><td class="prop">Parties involved</td><td class="">Initiator and Target sides, KYA and Payment issuers</td></tr><tr><td class="prop">Status and adoption</td><td class="yellow">Individual draft; Skyfire issues tokens (older names)</td></tr><tr><td class="prop">Building blocks</td><td class="">JWT/JWS/JWK, ES256, RFC 7800 cnf, RFC 8615</td></tr><tr class="group"><td colspan="2">Who is being identified?</td></tr><tr><td class="prop">Identifier</td><td class="green">aid.id names the agent, pairwise per target</td></tr><tr><td class="prop">Agent instance identifier</td><td class="yellow">Intended per instance; granularity left to issuer</td></tr><tr><td class="prop">Acting for (authority)</td><td class="green">Yes, hid required; pseudonymous by default</td></tr><tr class="group"><td colspan="2">Credential and validity</td></tr><tr><td class="prop">Credential type</td><td class="yellow">Issuer-signed JWT; header defined in companion</td></tr><tr><td class="prop">Credential lifetime</td><td class="yellow">Shortest possible, recommended; no number</td></tr><tr><td class="prop">Validity (credential validation)</td><td class="green">Yes, trusted issuer&#x27;s published keys</td></tr><tr class="group"><td colspan="2">Authentication and authorization</td></tr><tr><td class="prop">Authentication of the agent or user</td><td class="yellow">Optional, via cnf key and request signatures</td></tr><tr><td class="prop">Scoped authorization</td><td class="yellow">Coarse: target binding, payment amount, optional scope</td></tr><tr><td class="prop">Human approval</td><td class="red">Outside; optional evidence of confirmation</td></tr><tr class="group"><td colspan="2">Trust</td></tr><tr><td class="prop">Trust (who vouches for the agent)</td><td class="green">KYA Token Issuer that performed KYC/KYB</td></tr><tr class="group"><td colspan="2">Response and accountability</td></tr><tr><td class="prop">Revocation</td><td class="red">Not defined</td></tr><tr><td class="prop">Contact and escalation</td><td class="yellow">Optional platform email and phone</td></tr><tr class="group"><td colspan="2">Monitoring and provenance</td></tr><tr><td class="prop">Cross-party signalling</td><td class="red">Feedback to issuer described, mechanism undefined</td></tr><tr><td class="prop">Model identity</td><td class="red">No</td></tr></tbody></table></div><h2 id="goals">Against the three goals</h2><div class="goals"><div class="goal"><h3>Access control</h3><div class="def">Goal: the agent can only reach the resources and perform the actions it is allowed to.</div>The service gets verified principal, platform and agent layers and a target binding to feed its own policy, plus payment amounts in PAY tokens; finer permissions are left to the site or to token exchange for OAuth access tokens.</div><div class="goal"><h3>Incident response</h3><div class="def">Goal: if an agent causes harm, its access can be limited or stopped.</div>No revocation is defined; tokens work until they expire. A service can block one agent, one principal or a whole platform locally, and may report abuse to the issuer, though no reporting mechanism is defined.</div><div class="goal"><h3>Accountability</h3><div class="def">Goal: an action can be traced back to the parties responsible for it.</div>Actions trace to an issuer-verified principal, platform and agent, through pairwise identifiers that the issuer can resolve to its verification records; without cnf the token is a bearer token, so this holds only if it was not stolen.</div></div><h2>Not addressed</h2><ul class="plain"><li><b>Human approval:</b> Outside; optional evidence of confirmation (handled outside the protocol)</li><li><b>Revocation:</b> Not defined (not addressed by the specification)</li><li><b>Cross-party signalling:</b> Feedback to issuer described, mechanism undefined (not addressed by the specification)</li><li><b>Model identity:</b> No (not addressed by the specification)</li></ul><h2 id="analysis">Full analysis</h2><div class="legend"><span style="background:var(--green)">Addressed</span><span style="background:var(--yellow)">Partly addressed</span><span style="background:var(--red)">Not addressed (may be out of scope by design)</span></div><div class="wrap"><table><thead><tr><th>Property</th><th>KYAPay Token</th></tr></thead><tbody><tr class="group"><td colspan="2">What is it?</td></tr><tr><td class="prop">Summary<span class="q">In one sentence, what does the protocol do, for whom, and what does the receiving service get from it?</span></td><td class="">A JWT format, signed by an issuer that has verified the parties, that an agent presents to websites and APIs to show the human or organisation behind it, its platform and the agent itself, optionally with payment data and a single-use network payment credential.<details><summary>Evidence (2)</summary><div class="claim">The draft defines a JWT token format for agent identity and payment. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-skyfire-oauth-kyapay-token-04">KYAPay Token, draft-skyfire-oauth-kyapay-token-04 (Markdown source)</a>, Abstract. <span class="chk">(quote verified against the source)</span><blockquote>“This document defines a token format for agent identity and payment tokens in JSON Web Token (JWT) format.”</blockquote></div><div class="claim">Tokens carry the principal, the agent platform and the agent. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-skyfire-oauth-kyapay-token-04">KYAPay Token, draft-skyfire-oauth-kyapay-token-04 (Markdown source)</a>, Identity Binding. <span class="chk">(quote verified against the source)</span><blockquote>“The subject binds the human principal, the agent platform and the agent together, and the issuer&#x27;s signature covers all of them.”</blockquote></div></details></td></tr><tr><td class="prop">Use cases<span class="q">Where is it used and between whom? At which layer (HTTP header, token, message body)? Who can verify it (the service itself, a CDN, a gateway)?</span></td><td class="">Agents browsing, signing in and buying on websites and APIs for a person or organisation, where bot defences would otherwise block them. The token is meant to be read by several parties on one request path: bot managers and fraud systems at the edge (e.g. a CDN), identity providers, and the target service. This draft defines only the token; the companion draft carries it in a KYAPay-Token HTTP header, and it can also be exchanged for an OAuth access token.<details><summary>Evidence (4)</summary><div class="claim">Design goal: let agents reach websites and APIs for their principals. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-skyfire-oauth-kyapay-token-04">KYAPay Token, draft-skyfire-oauth-kyapay-token-04 (Markdown source)</a>, Use Cases for the KYAPay Token. <span class="chk">(quote verified against the source)</span><blockquote>“Enabling agents to access websites and APIs on behalf of the human principals they represent is a design goal of KYAPay tokens.”</blockquote></div><div class="claim">Intended readers along the request path. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-skyfire-oauth-kyapay-token-04">KYAPay Token, draft-skyfire-oauth-kyapay-token-04 (Markdown source)</a>, Confidentiality of Token Contents. <span class="chk">(quote verified against the source)</span><blockquote>“bot management and fraud systems at the edge, identity providers, and the target service”</blockquote></div><div class="claim">The protocols that use the tokens are not defined here. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-skyfire-oauth-kyapay-token-04">KYAPay Token, draft-skyfire-oauth-kyapay-token-04 (Markdown source)</a>, Use Cases for the KYAPay Token. <span class="chk">(quote verified against the source)</span><blockquote>“Note that the protocols using these tokens to achieve these goals are not defined by this specification.”</blockquote></div><div class="claim">The companion draft defines the HTTP header. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/draft-skyfire-oauth-using-kyapay-tokens/">Using KYAPay Tokens, draft-skyfire-oauth-using-kyapay-tokens-03 (companion, Markdown source)</a>, The KYAPay-Token HTTP Header Field. <span class="chk">(quote verified against the source)</span><blockquote>“The `KYAPay-Token` header field is an HTTP request header field whose value is a KYA, PAY, or KYA-PAY token”</blockquote></div></details></td></tr><tr><td class="prop">Parties involved<span class="q">Which parties does the spec define, and what does each do? Use the spec&#x27;s own names and its &quot;Roles&quot;, &quot;Participants&quot; or &quot;Terminology&quot; section.</span></td><td class="">Agent, Agent Platform (the provider and runtime hosting it) and Principal (the person or organisation it acts for), on two sides: Initiator Agent, Platform and Principal (the buyer side) and Target Agent, Platform and Principal (the seller side, where the Target agent may be a website, API or MCP server). KYA Token Issuer: a trusted neutral entity that performs KYC/KYB and signs KYA tokens. Payment Token Issuer: issues PAY tokens for verified initiators. Verifier: the party an issuer uses to verify an identity or payment method.<details><summary>Evidence (6)</summary><div class="claim">Agent definition. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-skyfire-oauth-kyapay-token-04">KYAPay Token, draft-skyfire-oauth-kyapay-token-04 (Markdown source)</a>, Roles. <span class="chk">(quote verified against the source)</span><blockquote>“An application, service, or specific software process, executing on behalf of a Principal.”</blockquote></div><div class="claim">Agent Platform definition. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-skyfire-oauth-kyapay-token-04">KYAPay Token, draft-skyfire-oauth-kyapay-token-04 (Markdown source)</a>, Roles. <span class="chk">(quote verified against the source)</span><blockquote>“The service provider and runtime environment hosting the Agent, such as a cloud compute provider or AI operator service.”</blockquote></div><div class="claim">KYA Token Issuer definition. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-skyfire-oauth-kyapay-token-04">KYAPay Token, draft-skyfire-oauth-kyapay-token-04 (Markdown source)</a>, Ecosystem Infrastructure Roles. <span class="chk">(quote verified against the source)</span><blockquote>“A trusted neutral entity that conducts Know Your Customer (KYC) and Know Your Business (KYB) (for organizations) verifications.”</blockquote></div><div class="claim">Payment Token Issuer verifies initiators. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-skyfire-oauth-kyapay-token-04">KYAPay Token, draft-skyfire-oauth-kyapay-token-04 (Markdown source)</a>, Ecosystem Infrastructure Roles. <span class="chk">(quote verified against the source)</span><blockquote>“KYAPay does not provide for anonymous payment, so a Payment Token Issuer does not issue a `pay` token for an Initiator it has not verified.”</blockquote></div><div class="claim">Target side agent is understood broadly. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-skyfire-oauth-kyapay-token-04">KYAPay Token, draft-skyfire-oauth-kyapay-token-04 (Markdown source)</a>, Identifying the Target. <span class="chk">(quote verified against the source)</span><blockquote>“On the Target side it is whatever the initiator is dealing with, which may be a website, an API, an MCP server, or another agent.”</blockquote></div><div class="claim">Verifier definition. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-skyfire-oauth-kyapay-token-04">KYAPay Token, draft-skyfire-oauth-kyapay-token-04 (Markdown source)</a>, Ecosystem Infrastructure Roles. <span class="chk">(quote verified against the source)</span><blockquote>“The party used by the KYA Token Issuer to verify the identity of the human, organization, or agent”</blockquote></div></details></td></tr><tr><td class="prop">Status and adoption<span class="q">What is the formal status (RFC, current dated revision, working-group draft, individual draft, vendor specification)? Latest version and date? Who maintains it? Which named products send or verify it?</span></td><td class="yellow"><span class="badge">Partly addressed</span><br>Draft. -04 (16 November 2026) is an active individual Internet-Draft, replacing draft-skyfire-kyapayprofile, with no working group. Skyfire, the first author&#x27;s company, documents that services receive its signed JWT tokens in a kyapay-token header and verify them with its published keys, but its verification guide still uses claim names that the draft renamed in an earlier revision (e.g. sdm instead of tdm). Three normatively referenced companion drafts are also individual drafts.<div class="meta">Why this rating: Still an individual draft, with a named deployment from a primary source (Skyfire, the authors&#x27; company) that matches an earlier revision.</div><details><summary>Evidence (5)</summary><div class="claim">Datatracker status. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/draft-skyfire-oauth-kyapay-token/">IETF Datatracker, draft-skyfire-oauth-kyapay-token document page</a>, Document. <span class="chk">(quote verified against the source)</span><blockquote>“Active Internet-Draft (individual)”</blockquote></div><div class="claim">The draft points to early production deployments. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-skyfire-oauth-kyapay-token-04">KYAPay Token, draft-skyfire-oauth-kyapay-token-04 (Markdown source)</a>, Use Cases for the KYAPay Token. <span class="chk">(quote verified against the source)</span><blockquote>“Early production deployments of KYAPay tokens are described at https://kyapay.org.”</blockquote></div><div class="claim">Deployment: Skyfire&#x27;s documentation describes services receiving its tokens. <i>Source states</i> <a href="https://docs.skyfire.xyz/docs/verify-and-extract-data-from-tokens">Skyfire documentation, Verify and Extract Data from Tokens</a>, Verify and Extract Data from Tokens. <span class="chk">(quote verified against the source)</span><blockquote>“When a request reaches your service, it may include a token in the kyapay-token header.”</blockquote></div><div class="claim">Skyfire&#x27;s tokens are signed JWTs verified with its JWKS. <i>Source states</i> <a href="https://docs.skyfire.xyz/docs/verify-and-extract-data-from-tokens">Skyfire documentation, Verify and Extract Data from Tokens</a>, High Level Validation Flow. <span class="chk">(quote verified against the source)</span><blockquote>“Verify the signature using Skyfire’s public keys (JWKS).”</blockquote></div><div class="claim">Claim names were renamed in draft-skyfire-kyapayprofile-02, while Skyfire&#x27;s guide still lists the old names (sdm, ssi, spr, sps), so the deployment matches an earlier revision (inference from comparing the two). <i>Inferred from</i> <a href="https://datatracker.ietf.org/doc/html/draft-skyfire-oauth-kyapay-token-04">KYAPay Token, draft-skyfire-oauth-kyapay-token-04 (Markdown source)</a>, Document History. <span class="chk">(quote verified against the source)</span><blockquote>“These claim names were changed: &quot;sdm&quot; to &quot;tdm&quot;, &quot;ssi&quot; to &quot;tsi&quot;, &quot;btg&quot; to &quot;itg&quot;,”</blockquote></div></details></td></tr><tr><td class="prop">Building blocks<span class="q">Which standards does it build on (with RFC numbers)? Note non-standard dependencies (vendor programmes) and deprecated parts.</span></td><td class="">JWT (RFC 7519) signed with JWS (RFC 7515), with ES256 (RFC 7518) required for interoperability; JWK Sets (RFC 7517) at a well-known URI (RFC 8615); the confirmation claim cnf (RFC 7800) for key binding; JWT best practices (RFC 8725); amr from OpenID Connect and RFC 8176; and three companion drafts (amr values, identity verification methods, AML methods). The companion usage draft adds HTTP Message Signatures (RFC 9421) for proof of possession, and card settlement relies on EMV payment tokens.<details><summary>Evidence (4)</summary><div class="claim">The token is a JWT. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-skyfire-oauth-kyapay-token-04">KYAPay Token, draft-skyfire-oauth-kyapay-token-04 (Markdown source)</a>, Introduction. <span class="chk">(quote verified against the source)</span><blockquote>“Rather, it specifies a standard and extensible JSON Web Token (JWT) {{RFC7519}} that can be used to securely share human principal and agent identity information with websites and APIs.”</blockquote></div><div class="claim">Key discovery via a well-known URI. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-skyfire-oauth-kyapay-token-04">KYAPay Token, draft-skyfire-oauth-kyapay-token-04 (Markdown source)</a>, Issuer Key Discovery. <span class="chk">(quote verified against the source)</span><blockquote>“The JWK Set used to verify a token signature is located at the well-known URI {{RFC8615}} formed from the `iss` claim with the URI suffix `jwks.json`.”</blockquote></div><div class="claim">ES256 support is required. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-skyfire-oauth-kyapay-token-04">KYAPay Token, draft-skyfire-oauth-kyapay-token-04 (Markdown source)</a>, JWT Header Validation. <span class="chk">(quote verified against the source)</span><blockquote>“Recipients MUST support `ES256` {{RFC7518}}, and MUST accept it from any issuer they trust whose JWK Set publishes an `ES256` key.”</blockquote></div><div class="claim">BCP 225 is mandatory. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-skyfire-oauth-kyapay-token-04">KYAPay Token, draft-skyfire-oauth-kyapay-token-04 (Markdown source)</a>, General JWT Practices. <span class="chk">(quote verified against the source)</span><blockquote>“When validating the JWTs described in this specification, implementers MUST follow the JSON Web Token Best Current Practices, BCP 225 {{RFC8725}}.”</blockquote></div></details></td></tr><tr class="group"><td colspan="2">Who is being identified?</td></tr><tr><td class="prop">Identifier<span class="q">What does the agent identifier look like, and what does it actually name (client application, agent provider, the provider&#x27;s key or URL, a domain, the individual agent)?</span></td><td class="green"><span class="badge">Addressed</span><br>Yes. KYA tokens must carry aid, which identifies the agent itself (not the principal), with a required aid.id and aid.name; the name is unique among a platform&#x27;s agents at an issuer. aid.id is the same for the same agent at one target service and different at every other target, so targets cannot link an agent across sites. The platform is named separately in apd, and sub identifies the combination of principal, platform and agent.<div class="meta">Required by the specification · requirement level: MUST</div><div class="meta">Why this rating: The identifier names the individual agent, separately from its platform (the calibration examples are yellow because they name only an application or provider).</div><details><summary>Evidence (3)</summary><div class="claim">aid identifies the agent. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-skyfire-oauth-kyapay-token-04">KYAPay Token, draft-skyfire-oauth-kyapay-token-04 (Markdown source)</a>, Agent Identity aid Sub-Claims. <span class="chk">(quote verified against the source)</span><blockquote>“The `aid` claim is REQUIRED. It identifies the agent, not the human principal on whose behalf the agent acts”</blockquote></div><div class="claim">aid.id is stable per target service and differs between targets. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-skyfire-oauth-kyapay-token-04">KYAPay Token, draft-skyfire-oauth-kyapay-token-04 (Markdown source)</a>, Agent Identity aid Sub-Claims. <span class="chk">(quote verified against the source)</span><blockquote>“REQUIRED - Agent identifier. An issuer MUST use the same value for the same agent at the same Target service (`tsi`), and a different value at each other Target.”</blockquote></div><div class="claim">aid.name disambiguates agents within a platform. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-skyfire-oauth-kyapay-token-04">KYAPay Token, draft-skyfire-oauth-kyapay-token-04 (Markdown source)</a>, Agent Identity aid Sub-Claims. <span class="chk">(quote verified against the source)</span><blockquote>“The name MUST be unique among the agents of a given agent platform at a given issuer”</blockquote></div></details></td></tr><tr><td class="prop">Agent instance identifier<span class="q">Can the service tell which specific agent instance sent the request, not just which application or provider?</span></td><td class="yellow"><span class="badge">Partly addressed</span><br>Partly. The draft aims to let services distinguish individual agent instances, and its examples label aid.id as the identifier of the agent instance. But an agent may be an application, a service or a single process, and agents may be long-lived or ephemeral, so how finely aid.id separates running copies depends on how the issuer registers agents. PAY-only tokens carry no aid at all.<div class="meta">Required by the specification · requirement level: MUST</div><div class="meta">Why this rating: Yellow (tie, lower colour chosen): aid.id is intended per instance and sent by default in KYA tokens, but what counts as one agent is left to the issuer; the calibration examples are red because they have no agent-level identifier.</div><details><summary>Evidence (3)</summary><div class="claim">Goal: distinguish individual agent instances. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-skyfire-oauth-kyapay-token-04">KYAPay Token, draft-skyfire-oauth-kyapay-token-04 (Markdown source)</a>, Use Cases for the KYAPay Token. <span class="chk">(quote verified against the source)</span><blockquote>“allows the web security ecosystem to distinguish among individual agent instances, the platforms they run on, and the human principals behind them.”</blockquote></div><div class="claim">Agents vary in longevity. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-skyfire-oauth-kyapay-token-04">KYAPay Token, draft-skyfire-oauth-kyapay-token-04 (Markdown source)</a>, Roles. <span class="chk">(quote verified against the source)</span><blockquote>“they can have stable long-running identities (such as those of a server-side confidential client), or they can be transient and ephemeral, and correspond to individual API calls or compute workloads.”</blockquote></div><div class="claim">PAY tokens carry no identity layers. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-skyfire-oauth-kyapay-token-04">KYAPay Token, draft-skyfire-oauth-kyapay-token-04 (Markdown source)</a>, Common Token Claims. <span class="chk">(quote verified against the source)</span><blockquote>“PAY tokens carry none of them.”</blockquote></div></details></td></tr><tr><td class="prop">Acting for (authority)<span class="q">Does the service learn whom the agent is acting for (user, consumer, organisation)? Is this required, optional, or only possible through another party?</span></td><td class="green"><span class="badge">Addressed</span><br>Yes. KYA tokens must carry hid, the principal (person or organisation) the agent acts for. By default this is only hid.id, a pseudonymous identifier that is stable for that principal and platform at one target service and different everywhere else. Names, email or phone are included only when the target requires them for the action and the principal has authorised their disclosure. PAY-only tokens carry no hid.<div class="meta">Required by the specification · requirement level: MUST</div><div class="meta">Why this rating: The protocol defines the principal and requires it in KYA tokens (Visa TAP is yellow because its consumer object is optional).</div><details><summary>Evidence (3)</summary><div class="claim">hid is required. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-skyfire-oauth-kyapay-token-04">KYAPay Token, draft-skyfire-oauth-kyapay-token-04 (Markdown source)</a>, KYA Token. <span class="chk">(quote verified against the source)</span><blockquote>“REQUIRED - A map of human identity claims (individual or organization).”</blockquote></div><div class="claim">hid.id is pseudonymous. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-skyfire-oauth-kyapay-token-04">KYAPay Token, draft-skyfire-oauth-kyapay-token-04 (Markdown source)</a>, hid - Human Identity Sub-Claims. <span class="chk">(quote verified against the source)</span><blockquote>“REQUIRED - Human principal identifier. An opaque, pseudonymous identifier for the human principal, assigned by the issuer.”</blockquote></div><div class="claim">Directly identifying claims only on need and authorisation. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-skyfire-oauth-kyapay-token-04">KYAPay Token, draft-skyfire-oauth-kyapay-token-04 (Markdown source)</a>, Privacy Considerations. <span class="chk">(quote verified against the source)</span><blockquote>“By default, a KYA token identifies the human principal only by `hid.id`.”</blockquote></div></details></td></tr><tr class="group"><td colspan="2">Credential and validity</td></tr><tr><td class="prop">Credential type<span class="q">What credential does the service receive on each request (bearer token, HTTP Message Signature, mTLS certificate, verifiable credential)? What exactly is signed or bound (host, path, time, nonce, body)? Is it proof of possession?</span></td><td class="yellow"><span class="badge">Partly addressed</span><br>Partly. The credential is an issuer-signed JWT (typ kya+jwt, pay+jwt or kya-pay+jwt) covering the identity layers, the target it was minted for (aud, tsi, tdm), and issue and expiry times; it does not cover the request. It is a bearer token unless it carries cnf, which binds the agent&#x27;s public key. This draft does not say how the token travels; the companion draft defines the KYAPay-Token header and, with cnf, an HTTP Message Signature over each request.<div class="meta">Only in an extension or companion specification</div><div class="meta">Why this rating: The token is defined here, but presenting it on requests (and proof of possession) is defined only in a companion draft; the calibration examples are green because their own specifications put a credential on every request.</div><details><summary>Evidence (5)</summary><div class="claim">Bearer unless cnf is present. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-skyfire-oauth-kyapay-token-04">KYAPay Token, draft-skyfire-oauth-kyapay-token-04 (Markdown source)</a>, Bearer Semantics and Proof of Possession. <span class="chk">(quote verified against the source)</span><blockquote>“Tokens defined in this specification are bearer tokens unless they carry a confirmation method: any party in possession of such a token can present it.”</blockquote></div><div class="claim">cnf binds the agent&#x27;s key. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-skyfire-oauth-kyapay-token-04">KYAPay Token, draft-skyfire-oauth-kyapay-token-04 (Markdown source)</a>, Common Token Claims. <span class="chk">(quote verified against the source)</span><blockquote>“OPTIONAL - Confirmation claim, as defined in {{RFC7800}}, binding the token to a key held by the agent identified in the `aid` claim.”</blockquote></div><div class="claim">Recipient processing of cnf is in the companion. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-skyfire-oauth-kyapay-token-04">KYAPay Token, draft-skyfire-oauth-kyapay-token-04 (Markdown source)</a>, Bearer Semantics and Proof of Possession. <span class="chk">(quote verified against the source)</span><blockquote>“the requirement to verify an HTTP Message Signature {{RFC9421}} over the confirmation key, and to reject requests where that signature is absent or invalid”</blockquote></div><div class="claim">Transport is not defined in this draft. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-skyfire-oauth-kyapay-token-04">KYAPay Token, draft-skyfire-oauth-kyapay-token-04 (Markdown source)</a>, Use Cases for the KYAPay Token. <span class="chk">(quote verified against the source)</span><blockquote>“Note that the protocols using these tokens to achieve these goals are not defined by this specification.”</blockquote></div><div class="claim">The companion requires the request signature to cover method, URI and token. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/draft-skyfire-oauth-using-kyapay-tokens/">Using KYAPay Tokens, draft-skyfire-oauth-using-kyapay-tokens-03 (companion, Markdown source)</a>, Request Signatures for Proof of Possession. <span class="chk">(quote verified against the source)</span><blockquote>“the `KYAPay-Token` header field, so that a signature cannot be presented with a different token; and”</blockquote></div></details></td></tr><tr><td class="prop">Credential lifetime<span class="q">How long is the credential valid? Is the limit a MUST, a SHOULD or unspecified? Is the verifier told to reject longer ones?</span></td><td class="yellow"><span class="badge">Partly addressed</span><br>Short, recommended, no number. Issuers SHOULD set expiry to the shortest value that fits the interaction, and not beyond the validity of a payment credential the token carries; recipients must reject expired tokens and SHOULD NOT allow more than 60 seconds of clock skew. The companion draft adds that recipients must reject tokens longer than their own policy maximum, suggesting a few minutes for high-assurance actions. The draft&#x27;s examples use five-minute tokens.<div class="meta">Optional in the specification · requirement level: SHOULD</div><div class="meta">Why this rating: Recommended for the issuer with no specific number; the verifier rule is a local maximum set in a companion draft (same as MCP Authorization).</div><details><summary>Evidence (3)</summary><div class="claim">Shortest compatible expiry recommended. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-skyfire-oauth-kyapay-token-04">KYAPay Token, draft-skyfire-oauth-kyapay-token-04 (Markdown source)</a>, Token Lifetime. <span class="chk">(quote verified against the source)</span><blockquote>“More generally, issuers SHOULD set `exp` to the shortest value compatible with the intended interaction.”</blockquote></div><div class="claim">Clock skew bound. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-skyfire-oauth-kyapay-token-04">KYAPay Token, draft-skyfire-oauth-kyapay-token-04 (Markdown source)</a>, Clock Skew. <span class="chk">(quote verified against the source)</span><blockquote>“A recipient SHOULD NOT apply a tolerance greater than 60 seconds; 30 seconds is RECOMMENDED.”</blockquote></div><div class="claim">Companion: recipients enforce a local maximum. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/draft-skyfire-oauth-using-kyapay-tokens/">Using KYAPay Tokens, draft-skyfire-oauth-using-kyapay-tokens-03 (companion, Markdown source)</a>, Token Freshness and Lifetime. <span class="chk">(quote verified against the source)</span><blockquote>“recipients SHOULD require short lifetimes (for high-assurance actions, on the order of a few minutes) and MUST reject tokens whose lifetime exceeds their local policy maximum.”</blockquote></div></details></td></tr><tr><td class="prop">Validity (credential validation)<span class="q">Can the service check that the credential is genuine, current and unaltered, without a prior relationship with the agent? What does it check, and against what?</span></td><td class="green"><span class="badge">Addressed</span><br>Yes. The recipient first checks that the issuer is in its own configured set of trusted issuers, then fetches the issuer&#x27;s JWK Set from a well-known URL and verifies the signature (ES256 at least), typ, expiry, issue time, jti, audience and environment. No prior relationship with the agent is needed. A target onboarded to the issuer checks aud and tsi; any other recipient, such as a CDN, checks at least that tdm names the domain it protects.<div class="meta">Required by the specification · requirement level: MUST</div><div class="meta">Why this rating: Validation against published keys with expiry and audience checks, without prior contact with the agent (same as the three calibration examples).</div><details><summary>Evidence (4)</summary><div class="claim">Trusted issuer set first. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-skyfire-oauth-kyapay-token-04">KYAPay Token, draft-skyfire-oauth-kyapay-token-04 (Markdown source)</a>, Validating KYA and PAY Tokens. <span class="chk">(quote verified against the source)</span><blockquote>“A recipient MUST NOT retrieve key material for an issuer that is not in its configured set of trusted issuers.”</blockquote></div><div class="claim">Expiry is checked. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-skyfire-oauth-kyapay-token-04">KYAPay Token, draft-skyfire-oauth-kyapay-token-04 (Markdown source)</a>, JWT Payload Validation. <span class="chk">(quote verified against the source)</span><blockquote>“The recipient MUST validate that the token has not expired, within the clock skew tolerance described in {{clock-skew}}.”</blockquote></div><div class="claim">Audience check, for onboarded and other recipients. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-skyfire-oauth-kyapay-token-04">KYAPay Token, draft-skyfire-oauth-kyapay-token-04 (Markdown source)</a>, JWT Payload Validation. <span class="chk">(quote verified against the source)</span><blockquote>“A recipient that has onboarded to the issuer ensures that `aud` and `tsi` identify it as the intended audience.”</blockquote></div><div class="claim">Recipients that have not onboarded use tdm. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-skyfire-oauth-kyapay-token-04">KYAPay Token, draft-skyfire-oauth-kyapay-token-04 (Markdown source)</a>, Identifying the Target. <span class="chk">(quote verified against the source)</span><blockquote>“A recipient that has not, including a security intermediary acting for many Targets, checks at least that `tdm` names the domain it is protecting for that request.”</blockquote></div></details></td></tr><tr class="group"><td colspan="2">Authentication and authorization</td></tr><tr><td class="prop">Authentication of the agent or user<span class="q">Does the receiving service itself authenticate the party making the request (the individual agent or the user)? Who exactly is authenticated, and by whom?</span></td><td class="yellow"><span class="badge">Partly addressed</span><br>Optionally. By default the service only checks an issuer-signed bearer token, which proves the issuer vouched for the parties but not who is sending the request. If the token carries cnf with the agent&#x27;s public key, the companion draft requires the first recipient to verify an HTTP Message Signature by that key on every request and to reject requests without one. Issuers SHOULD include cnf where the agent has a suitable key and the target is expected to enforce it.<div class="meta">Optional in the specification · requirement level: SHOULD</div><div class="meta">Why this rating: Per-request proof with a per-agent key is defined but optional (cnf); without it, the service checks only an issuer-signed token (the calibration examples are red).</div><details><summary>Evidence (4)</summary><div class="claim">With cnf, the presenter must prove possession on each request. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-skyfire-oauth-kyapay-token-04">KYAPay Token, draft-skyfire-oauth-kyapay-token-04 (Markdown source)</a>, Bearer Semantics and Proof of Possession. <span class="chk">(quote verified against the source)</span><blockquote>“a recipient requires the presenter to demonstrate possession of the confirmation key on each request.”</blockquote></div><div class="claim">Issuers SHOULD include cnf in some cases. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-skyfire-oauth-kyapay-token-04">KYAPay Token, draft-skyfire-oauth-kyapay-token-04 (Markdown source)</a>, Bearer Semantics and Proof of Possession. <span class="chk">(quote verified against the source)</span><blockquote>“Issuers SHOULD include `cnf` where the agent holds a suitable key and the target is expected to enforce it.”</blockquote></div><div class="claim">Companion: verify the signature or reject. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/draft-skyfire-oauth-using-kyapay-tokens/">Using KYAPay Tokens, draft-skyfire-oauth-using-kyapay-tokens-03 (companion, Markdown source)</a>, Common Processing Model. <span class="chk">(quote verified against the source)</span><blockquote>“MUST verify that the request is signed by that key as described in {{PoPSignatures}}, and MUST reject the request, and not forward it, if the signature is absent or invalid.”</blockquote></div><div class="claim">Companion: today&#x27;s deployments are bearer. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/draft-skyfire-oauth-using-kyapay-tokens/">Using KYAPay Tokens, draft-skyfire-oauth-using-kyapay-tokens-03 (companion, Markdown source)</a>, KYA is an Issuer-Signed Bearer Token Today. <span class="chk">(quote verified against the source)</span><blockquote>“As currently deployed, a KYA (or KYA-PAY) token is an issuer-signed, short-lived bearer token.”</blockquote></div></details></td></tr><tr><td class="prop">Scoped authorization<span class="q">Does the protocol tell the service what the agent is allowed to do (scopes, per-action limits)? How fine-grained is it?</span></td><td class="yellow"><span class="badge">Partly addressed</span><br>Partly. Each token is bound to one target, and PAY tokens carry an amount, currency and optionally a price, pricing scheme and maximum number of requests, which the recipient checks. KYA tokens may carry an OAuth-style scope string, but the draft defines no scope values. The companion draft stresses that a token is context for the site&#x27;s own policy, not a grant of access.<div class="meta">Optional in the specification · requirement level: MAY</div><div class="meta">Why this rating: Only coarse limits (target binding and payment amount); scope is optional and undefined (similar to Visa TAP&#x27;s browse vs pay).</div><details><summary>Evidence (4)</summary><div class="claim">Optional scope. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-skyfire-oauth-kyapay-token-04">KYAPay Token, draft-skyfire-oauth-kyapay-token-04 (Markdown source)</a>, KYA Token. <span class="chk">(quote verified against the source)</span><blockquote>“OPTIONAL - String with space-separated scope values, per {{RFC8693}}”</blockquote></div><div class="claim">Amount is required in PAY tokens. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-skyfire-oauth-kyapay-token-04">KYAPay Token, draft-skyfire-oauth-kyapay-token-04 (Markdown source)</a>, PAY Token. <span class="chk">(quote verified against the source)</span><blockquote>“REQUIRED - JSON string representing token amount in currency units.”</blockquote></div><div class="claim">Maximum number of requests for pay-per-use. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-skyfire-oauth-kyapay-token-04">KYAPay Token, draft-skyfire-oauth-kyapay-token-04 (Markdown source)</a>, PAY Token. <span class="chk">(quote verified against the source)</span><blockquote>“OPTIONAL - JSON number representing maximum number of requests when `tps` is `pay_per_use`.”</blockquote></div><div class="claim">Companion: identification is not admission. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/draft-skyfire-oauth-using-kyapay-tokens/">Using KYAPay Tokens, draft-skyfire-oauth-using-kyapay-tokens-03 (companion, Markdown source)</a>, Introduction. <span class="chk">(quote verified against the source)</span><blockquote>“Recipients consume KYAPay tokens as authenticated context for site-configured policy engines, not as an automatic grant of access.”</blockquote></div></details></td></tr><tr><td class="prop">Human approval<span class="q">Does the protocol include a step where a person approves the agent&#x27;s access or action? Can the service ask for it?</span></td><td class="red"><span class="badge">Not addressed</span><br>No (outside the protocol). The token asserts that the principal authorised the agent, but how and when that happens is up to the issuer or agent platform. Optional amr and auth_time sub-claims can tell the service how and when the principal authenticated to confirm a specific action, and the principal must authorise disclosure of identifying claims. The companion draft lets a service refuse with 403 and state what it needs, which may lead the agent to involve the principal.<div class="meta">Handled outside the protocol</div><div class="meta">Why this rating: Red (tie, lower colour chosen): the approval step happens outside the protocol, as in Visa TAP; the optional amr and auth_time evidence is noted in the answer but is not an approval step.</div><details><summary>Evidence (3)</summary><div class="claim">Optional evidence of confirmation of an action. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-skyfire-oauth-kyapay-token-04">KYAPay Token, draft-skyfire-oauth-kyapay-token-04 (Markdown source)</a>, hid - Human Identity Sub-Claims. <span class="chk">(quote verified against the source)</span><blockquote>“Where a token is issued for a specific action, `amr` and `auth_time` describe the authentication by which the human principal confirmed that action.”</blockquote></div><div class="claim">Authorisation of disclosure is collected outside the protocol. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-skyfire-oauth-kyapay-token-04">KYAPay Token, draft-skyfire-oauth-kyapay-token-04 (Markdown source)</a>, Privacy Considerations. <span class="chk">(quote verified against the source)</span><blockquote>“The issuer MAY collect the principal&#x27;s authorization itself or delegate its collection to the agent platform.”</blockquote></div><div class="claim">Companion: authorisation holds at issuance only. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/draft-skyfire-oauth-using-kyapay-tokens/">Using KYAPay Tokens, draft-skyfire-oauth-using-kyapay-tokens-03 (companion, Markdown source)</a>, Continuity of Human Control. <span class="chk">(quote verified against the source)</span><blockquote>“A valid token attests that the human principal authorized the agent at the time of issuance.”</blockquote></div></details></td></tr><tr class="group"><td colspan="2">Trust</td></tr><tr><td class="prop">Trust (who vouches for the agent)<span class="q">Once the credential is valid, why should the service rely on the party behind it? Who vouches for the agent (a central authority, the authorization server and the user&#x27;s consent, a registry, nobody)?</span></td><td class="green"><span class="badge">Addressed</span><br>The KYA Token Issuer, which verifies the principal (KYC or KYB), the platform and the agent before issuing, never issues unverified identity claims, and must keep records of each verification and issuance. Each recipient chooses which issuers it trusts, configured out of band. The companion draft notes that a framework for trusting issuers at scale (like the certificate authority system) is an open problem.<div class="meta">Required by the specification · requirement level: MUST</div><div class="meta">Why this rating: The protocol names a party that vouches (the issuer, which only issues for parties it verified), like Visa&#x27;s key store in Visa TAP.</div><details><summary>Evidence (4)</summary><div class="claim">The issuer vouches for what it verified. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-skyfire-oauth-kyapay-token-04">KYAPay Token, draft-skyfire-oauth-kyapay-token-04 (Markdown source)</a>, Issuer Records. <span class="chk">(quote verified against the source)</span><blockquote>“An issuer vouches for the identities it has verified for the initiator of each token it issues.”</blockquote></div><div class="claim">No unverified identity claims. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-skyfire-oauth-kyapay-token-04">KYAPay Token, draft-skyfire-oauth-kyapay-token-04 (Markdown source)</a>, hid - Human Identity Sub-Claims. <span class="chk">(quote verified against the source)</span><blockquote>“An issuer does not issue a token carrying unverified identity claims, so a token never asserts `false`.”</blockquote></div><div class="claim">Trusted issuers are configured out of band. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-skyfire-oauth-kyapay-token-04">KYAPay Token, draft-skyfire-oauth-kyapay-token-04 (Markdown source)</a>, Validating KYA and PAY Tokens. <span class="chk">(quote verified against the source)</span><blockquote>“The set of trusted issuers is configured out of band and is not derived from the token.”</blockquote></div><div class="claim">Companion: issuer trust at scale is open. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/draft-skyfire-oauth-using-kyapay-tokens/">Using KYAPay Tokens, draft-skyfire-oauth-using-kyapay-tokens-03 (companion, Markdown source)</a>, Issuer Trust. <span class="chk">(quote verified against the source)</span><blockquote>“this document does not define such a framework, and deployments should not assume one exists.”</blockquote></div></details></td></tr><tr class="group"><td colspan="2">Response and accountability</td></tr><tr><td class="prop">Revocation<span class="q">Does the protocol define a way to revoke an agent&#x27;s access? Who can revoke what, how fast does it take effect at the service, and at what granularity (one instance, one user, a whole provider)?</span></td><td class="red"><span class="badge">Not addressed</span><br>Not defined. Tokens are self-contained and verified locally, so a deregistered agent or principal keeps working until its tokens expire. The companion draft says so explicitly and recommends short lifetimes and, for high-value actions, checking an issuer&#x27;s status endpoint where one exists. An issuer can stop issuing new tokens, and a service can block one agent, one principal or a whole platform locally using sub, aid, hid or apd.<div class="meta">Not addressed by the specification</div><div class="meta">Why this rating: Revocation is not defined (same as all three calibration examples).</div><details><summary>Evidence (4)</summary><div class="claim">Companion: no revocation mechanism. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/draft-skyfire-oauth-using-kyapay-tokens/">Using KYAPay Tokens, draft-skyfire-oauth-using-kyapay-tokens-03 (companion, Markdown source)</a>, Revocation. <span class="chk">(quote verified against the source)</span><blockquote>“This specification does not define a revocation mechanism.”</blockquote></div><div class="claim">Verification is local, without contacting the issuer. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-skyfire-oauth-kyapay-token-04">KYAPay Token, draft-skyfire-oauth-kyapay-token-04 (Markdown source)</a>, Issuer Key Discovery. <span class="chk">(quote verified against the source)</span><blockquote>“because KYAPay tokens are self-contained, signature verification is intended to be performed locally.”</blockquote></div><div class="claim">Local blocking of one agent is possible via sub. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-skyfire-oauth-kyapay-token-04">KYAPay Token, draft-skyfire-oauth-kyapay-token-04 (Markdown source)</a>, Identity Binding. <span class="chk">(quote verified against the source)</span><blockquote>“to rate-limit or isolate a particular agent without affecting other agents acting for the same principal.”</blockquote></div><div class="claim">Searched the token draft for revocation, status lists and suspension. None is defined. <i>Not found in</i> <a href="https://datatracker.ietf.org/doc/html/draft-skyfire-oauth-kyapay-token-04">KYAPay Token, draft-skyfire-oauth-kyapay-token-04 (Markdown source)</a>, Whole document.</div></details></td></tr><tr><td class="prop">Contact and escalation<span class="q">Can the service contact whoever is responsible for the agent (agent provider, user, model provider) if something goes wrong? Is a contact field required, optional or absent?</span></td><td class="yellow"><span class="badge">Partly addressed</span><br>Partly. The agent platform claim (apd) can carry an email address and phone number for the platform and its legal name, all optional; apd itself, with the platform&#x27;s id and name, is required. The issuer is always named (iss), and verification identifiers let the issuer find the records behind a token for audit and disputes, but no interface for querying them is defined.<div class="meta">Optional in the specification · requirement level: MAY</div><div class="meta">Why this rating: The protocol defines optional contact fields for the agent platform (the calibration examples define none).</div><details><summary>Evidence (3)</summary><div class="claim">Optional platform email. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-skyfire-oauth-kyapay-token-04">KYAPay Token, draft-skyfire-oauth-kyapay-token-04 (Markdown source)</a>, Agent Platform Identity apd Sub-Claims. <span class="chk">(quote verified against the source)</span><blockquote>“OPTIONAL - Email associated with agent platform.”</blockquote></div><div class="claim">Optional platform phone number. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-skyfire-oauth-kyapay-token-04">KYAPay Token, draft-skyfire-oauth-kyapay-token-04 (Markdown source)</a>, Agent Platform Identity apd Sub-Claims. <span class="chk">(quote verified against the source)</span><blockquote>“OPTIONAL - Phone number associated with agent platform.”</blockquote></div><div class="claim">Issuer records exist, without a query interface. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-skyfire-oauth-kyapay-token-04">KYAPay Token, draft-skyfire-oauth-kyapay-token-04 (Markdown source)</a>, Issuer Records. <span class="chk">(quote verified against the source)</span><blockquote>“This specification does not define an interface for querying them.”</blockquote></div></details></td></tr><tr class="group"><td colspan="2">Monitoring and provenance</td></tr><tr><td class="prop">Cross-party signalling<span class="q">Can one service warn others about a misbehaving agent (shared signals, reputation, abuse reports)?</span></td><td class="red"><span class="badge">Not addressed</span><br>Not defined. The companion draft says a service MAY report abuse it can attribute to a principal, agent or platform back to the token&#x27;s issuer, which may then stop issuing tokens for them, but it leaves the mechanism, format and trust model of such reports open. Nothing lets services warn each other directly. The token draft only notes that issuer records support responding to reports.<div class="meta">Not addressed by the specification</div><div class="meta">Why this rating: Red (tie, lower colour chosen): a companion draft describes reporting to the issuer but defines no mechanism, so there is nothing a service can implement; with a defined mechanism this would be yellow.</div><details><summary>Evidence (3)</summary><div class="claim">Companion: a service may report to the issuer. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/draft-skyfire-oauth-using-kyapay-tokens/">Using KYAPay Tokens, draft-skyfire-oauth-using-kyapay-tokens-03 (companion, Markdown source)</a>, Feedback to the Token Issuer. <span class="chk">(quote verified against the source)</span><blockquote>“it MAY report that observation to the token&#x27;s issuer (identified by `iss`).”</blockquote></div><div class="claim">Companion: mechanism not defined. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/draft-skyfire-oauth-using-kyapay-tokens/">Using KYAPay Tokens, draft-skyfire-oauth-using-kyapay-tokens-03 (companion, Markdown source)</a>, Feedback to the Token Issuer. <span class="chk">(quote verified against the source)</span><blockquote>“This document does not define the mechanism, format, or trust model for this feedback channel;”</blockquote></div><div class="claim">Issuer records support responses to reports. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-skyfire-oauth-kyapay-token-04">KYAPay Token, draft-skyfire-oauth-kyapay-token-04 (Markdown source)</a>, Issuer Records. <span class="chk">(quote verified against the source)</span><blockquote>“They support audit, dispute resolution, and the issuer&#x27;s response to reports about a token”</blockquote></div></details></td></tr><tr><td class="prop">Model identity<span class="q">Does the service learn which AI model (and version) is behind the agent? Is it verifiable or self-asserted?</span></td><td class="red"><span class="badge">Not addressed</span><br>No. The aid claim carries an identifier, a name reflecting the agent&#x27;s business purpose, and optionally IP addresses, but nothing about the AI model behind the agent.<div class="meta">Not addressed by the specification</div><div class="meta">Why this rating: Nothing identifies the model (same as all three calibration examples).</div><details><summary>Evidence (2)</summary><div class="claim">aid.name describes the business purpose. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-skyfire-oauth-kyapay-token-04">KYAPay Token, draft-skyfire-oauth-kyapay-token-04 (Markdown source)</a>, Agent Identity aid Sub-Claims. <span class="chk">(quote verified against the source)</span><blockquote>“The name should reflect the business purpose of the agent.”</blockquote></div><div class="claim">Searched the aid, apd and common claims, and the companion&#x27;s processing model, for a model, version or attestation claim. None is defined. <i>Not found in</i> <a href="https://datatracker.ietf.org/doc/html/draft-skyfire-oauth-kyapay-token-04">KYAPay Token, draft-skyfire-oauth-kyapay-token-04 (Markdown source)</a>, KYAPay Token Schemas.</div></details></td></tr></tbody></table></div><h2 id="sources">Sources</h2><ul class="plain"><li><a href="https://datatracker.ietf.org/doc/html/draft-skyfire-oauth-kyapay-token-04">KYAPay Token, draft-skyfire-oauth-kyapay-token-04 (Markdown source)</a> (-04 (repository tag draft-skyfire-oauth-kyapay-token-04, commit 7fc9090), 2026-11-16)</li><li><a href="https://datatracker.ietf.org/doc/draft-skyfire-oauth-using-kyapay-tokens/">Using KYAPay Tokens, draft-skyfire-oauth-using-kyapay-tokens-03 (companion, Markdown source)</a> (-03 (repository tag draft-skyfire-oauth-using-kyapay-tokens-03, commit 2cb58ae), 2026-11-08)</li><li><a href="https://datatracker.ietf.org/doc/draft-skyfire-oauth-kyapay-token/">IETF Datatracker, draft-skyfire-oauth-kyapay-token document page</a> (-04, accessed 2026-11-28)</li><li><a href="https://docs.skyfire.xyz/docs/verify-and-extract-data-from-tokens">Skyfire documentation, Verify and Extract Data from Tokens</a> (accessed 2026-11-28)</li></ul><h2>Notes</h2><ul class="plain"><li>The draft uses RFC 2119 keywords in capitals, so requirement tags carry no asterisk.</li><li>The token draft defines only the format and base validation. Recipient behaviour (the KYAPay-Token header, proof of possession, step-up responses, issuer feedback, revocation and lifetime rules) is in the companion draft-skyfire-oauth-using-kyapay-tokens-03, which the token draft cites informatively; companion features are rated as extension or noted in answers.</li><li>Datatracker and Skyfire&#x27;s documentation could not be downloaded by the quote checker from this environment; their quotes were checked with a web tool (WEB-OK).</li><li>Skyfire&#x27;s documentation page carries a note addressed to AI agents pointing to an llms.txt index. It was treated as data and not followed.</li><li>Skyfire&#x27;s verification guide lists claim names (sdm, ssi, spr, sps) that were renamed in draft-skyfire-kyapayprofile-02, so the documented production format predates this revision.</li><li>Name collision: &#x27;Know Your Agent&#x27; (KYA) is a generic term used by several vendors; this analysis covers only the KYAPay token draft, not Skyfire&#x27;s wider product.</li></ul><h2>Open questions</h2><ul class="plain"><li>How finely does an issuer assign aid.id in practice: per registered agent, per deployment or per running process? The answer decides whether this is a true instance identifier.</li><li>What does the optional scope claim mean to a recipient, given that no scope values are defined?</li><li>How should a recipient learn whether an issuer offers a live-status or revocation endpoint, which the companion draft recommends consulting for high-value actions?</li><li>The companion draft leaves the HTTP Message Signature profile (key source, keyid, tag, errors) to a future revision; until then, how interoperable is proof of possession?</li><li>Which issuers other than Skyfire issue tokens in the -04 format?</li></ul><section class="about" id="about"><h2>About this analysis</h2><p>The protocol is assessed from the side of the service that receives an AI agent's request (e.g. a website, an API or a merchant), against three goals: access control, incident response and accountability. Each property is rated by what the protocol's own specification defines; features that other standards or parties could add are described but not counted. "Not addressed" does not mean the protocol is flawed: many protocols leave things out on purpose.</p><p>Every statement is backed by evidence from the sources (67 of 67 quotes verified word for word against the source). Ratings use rubric v2.1, analysed on 2026-11-28. This report was generated with the protocol-analyzer skill and should be reviewed by a person before it is relied on.</p></section></main><script type="application/json" id="protocol-analysis-data">{
+ "schema_version": "2.1",
+ "rubric_version": "2.1",
+ "analysed_on": "2026-11-28",
+ "protocol": {
+  "name": "KYAPay Token",
+  "full_name": "KYAPay Token (Know Your Agent and Payment tokens in JWT format)",
+  "spec_version": "draft-skyfire-oauth-kyapay-token-04",
+  "spec_date": "2026-11-16",
+  "maintainer": "Individual Internet-Draft by Ankit Agarwal (Skyfire Systems Inc.) and Michael B. Jones (Self-Issued Consulting)",
+  "newer_version_note": "-04 is the latest revision (checked 2026-11-28); the repository's main branch equals the -04 tag. Recipient behaviour is in the companion draft-skyfire-oauth-using-kyapay-tokens-03, also by the same authors."
+ },
+ "profile": {
+  "id": "kyapay-token",
+  "category": "agentic-commerce",
+  "secondary_categories": [
+   "web-bot-identity"
+  ],
+  "mechanisms": [
+   "bearer-token",
+   "pop-token"
+  ],
+  "venue": "ietf-individual",
+  "maturity": "proposal",
+  "openness": "open-standard",
+  "layers": [
+   "http-header",
+   "token"
+  ],
+  "building_blocks": [
+   "JWT",
+   "RFC 7519",
+   "RFC 7515",
+   "RFC 7517",
+   "RFC 7518",
+   "RFC 7800",
+   "RFC 8615",
+   "RFC 8725",
+   "RFC 8693",
+   "RFC 8176",
+   "OpenID Connect Core 1.0",
+   "RFC 9421"
+  ],
+  "website": "https://datatracker.ietf.org/doc/draft-skyfire-oauth-kyapay-token/",
+  "first_published": ""
+ },
+ "review": {
+  "status": "draft",
+  "reviewed_by": "",
+  "reviewed_on": ""
+ },
+ "summary": [
+  "KYAPay tokens let an AI agent show a website or API who stands behind it, so that the service can tell a person's agent apart from an unknown bot, and optionally pay. The name combines Know Your Agent (KYA) and payment (PAY). The draft defines only the token format: a signed JSON Web Token (JWT) issued by a KYA Token Issuer that has verified the human or organisation, the agent platform and the agent. It is an individual Internet-Draft (-04, November 2026) by Ankit Agarwal of Skyfire and Michael B. Jones. Skyfire issues such tokens in production, though its documentation still uses claim names from an earlier revision.",
+  "A token carries three layers of identity: the principal (hid, a pseudonymous ID by default, with names or email only when the target needs them and the principal agreed), the agent platform (apd) and the agent (aid), plus optional payment data such as an amount and a single-use network payment credential. Identifiers are pairwise, so they differ at every target. The receiving service checks the signature with keys from a trusted issuer's well-known JWK Set, and checks expiry and audience. Tokens are bearer tokens unless they bind the agent's key (cnf). Carrying the token in an HTTP header, proof of possession, issuer feedback and recipient rules are in a companion draft. Neither draft defines revocation, human approval steps or model identity."
+ ],
+ "how_it_works": [
+  "A KYA Token Issuer verifies the principal (KYC or KYB), the agent platform and the agent, and the target may onboard to the issuer, which assigns it audience and service identifiers.",
+  "For a specific target, the agent obtains from the issuer a signed KYA, PAY or combined KYA-PAY token naming that target (aud, tsi, and tdm for a domain) and carrying hid, apd and aid, with payment claims if needed and optionally the agent's public key in cnf.",
+  "The agent sends the token with its requests; the companion draft defines the KYAPay-Token HTTP header, and, when cnf is present, an HTTP Message Signature over each request with the agent's key.",
+  "The target or a security intermediary (e.g. a bot manager or CDN) checks that the issuer is in its configured trusted set, fetches the issuer's JWK Set from /.well-known/jwks.json, and verifies the ES256 signature, typ, exp, iat, audience and environment.",
+  "It then applies its own policy using the verified layers (e.g. admit, rate-limit or block one agent, one principal or a whole platform), and for PAY tokens checks the amount, currency and price before settling."
+ ],
+ "sources": [
+  {
+   "id": "spec",
+   "title": "KYAPay Token, draft-skyfire-oauth-kyapay-token-04 (Markdown source)",
+   "url": "https://datatracker.ietf.org/doc/html/draft-skyfire-oauth-kyapay-token-04",
+   "fetch_url": "https://raw.githubusercontent.com/skyfire-xyz/draft-skyfire-oauth-kyapay-token/7fc9090ceb6c6e5dca759a598f702ae094ade699/draft-skyfire-oauth-kyapay-token.md",
+   "version": "-04 (repository tag draft-skyfire-oauth-kyapay-token-04, commit 7fc9090)",
+   "date": "2026-11-16",
+   "kind": "primary"
+  },
+  {
+   "id": "using",
+   "title": "Using KYAPay Tokens, draft-skyfire-oauth-using-kyapay-tokens-03 (companion, Markdown source)",
+   "url": "https://datatracker.ietf.org/doc/draft-skyfire-oauth-using-kyapay-tokens/",
+   "fetch_url": "https://raw.githubusercontent.com/skyfire-xyz/draft-skyfire-oauth-using-kyapay-tokens/2cb58aecc82b73fae7421801c5b5c78d8ce51f5e/draft-skyfire-oauth-using-kyapay-tokens.md",
+   "version": "-03 (repository tag draft-skyfire-oauth-using-kyapay-tokens-03, commit 2cb58ae)",
+   "date": "2026-11-08",
+   "kind": "primary"
+  },
+  {
+   "id": "dt",
+   "title": "IETF Datatracker, draft-skyfire-oauth-kyapay-token document page",
+   "url": "https://datatracker.ietf.org/doc/draft-skyfire-oauth-kyapay-token/",
+   "version": "-04",
+   "date": "accessed 2026-11-28",
+   "kind": "primary"
+  },
+  {
+   "id": "skyfire-docs",
+   "title": "Skyfire documentation, Verify and Extract Data from Tokens",
+   "url": "https://docs.skyfire.xyz/docs/verify-and-extract-data-from-tokens",
+   "version": "",
+   "date": "accessed 2026-11-28",
+   "kind": "primary"
+  }
+ ],
+ "rows": [
+  {
+   "id": "summary",
+   "group": "What is it?",
+   "property": "Summary",
+   "short": "Issuer-signed JWT naming verified principal, platform, agent",
+   "answer": "A JWT format, signed by an issuer that has verified the parties, that an agent presents to websites and APIs to show the human or organisation behind it, its platform and the agent itself, optionally with payment data and a single-use network payment credential.",
+   "rating": "n/a",
+   "coverage": "n/a",
+   "requirement": "none",
+   "rating_reason": "",
+   "claims": [
+    {
+     "text": "The draft defines a JWT token format for agent identity and payment.",
+     "type": "fact",
+     "source": "spec",
+     "section": "Abstract",
+     "quote": "This document defines a token format for agent identity and payment tokens in JSON Web Token (JWT) format.",
+     "check": "OK",
+     "check_fp": "2f7d1dc3a9"
+    },
+    {
+     "text": "Tokens carry the principal, the agent platform and the agent.",
+     "type": "fact",
+     "source": "spec",
+     "section": "Identity Binding",
+     "quote": "The subject binds the human principal, the agent platform and the agent together, and the issuer's signature covers all of them.",
+     "check": "OK",
+     "check_fp": "a5e0b09b15"
+    }
+   ]
+  },
+  {
+   "id": "use_cases",
+   "group": "What is it?",
+   "property": "Use cases",
+   "short": "Agents at websites, APIs and checkouts; header token",
+   "answer": "Agents browsing, signing in and buying on websites and APIs for a person or organisation, where bot defences would otherwise block them. The token is meant to be read by several parties on one request path: bot managers and fraud systems at the edge (e.g. a CDN), identity providers, and the target service. This draft defines only the token; the companion draft carries it in a KYAPay-Token HTTP header, and it can also be exchanged for an OAuth access token.",
+   "rating": "n/a",
+   "coverage": "n/a",
+   "requirement": "none",
+   "rating_reason": "",
+   "claims": [
+    {
+     "text": "Design goal: let agents reach websites and APIs for their principals.",
+     "type": "fact",
+     "source": "spec",
+     "section": "Use Cases for the KYAPay Token",
+     "quote": "Enabling agents to access websites and APIs on behalf of the human principals they represent is a design goal of KYAPay tokens.",
+     "check": "OK",
+     "check_fp": "927d9e1b14"
+    },
+    {
+     "text": "Intended readers along the request path.",
+     "type": "fact",
+     "source": "spec",
+     "section": "Confidentiality of Token Contents",
+     "quote": "bot management and fraud systems at the edge, identity providers, and the target service",
+     "check": "OK",
+     "check_fp": "79d52c23f9"
+    },
+    {
+     "text": "The protocols that use the tokens are not defined here.",
+     "type": "fact",
+     "source": "spec",
+     "section": "Use Cases for the KYAPay Token",
+     "quote": "Note that the protocols using these tokens to achieve these goals are not defined by this specification.",
+     "check": "OK",
+     "check_fp": "3f9bc61a22"
+    },
+    {
+     "text": "The companion draft defines the HTTP header.",
+     "type": "fact",
+     "source": "using",
+     "section": "The KYAPay-Token HTTP Header Field",
+     "quote": "The `KYAPay-Token` header field is an HTTP request header field whose value is a KYA, PAY, or KYA-PAY token",
+     "check": "OK",
+     "check_fp": "5ed980c611"
+    }
+   ]
+  },
+  {
+   "id": "actors",
+   "group": "What is it?",
+   "property": "Parties involved",
+   "short": "Initiator and Target sides, KYA and Payment issuers",
+   "answer": "Agent, Agent Platform (the provider and runtime hosting it) and Principal (the person or organisation it acts for), on two sides: Initiator Agent, Platform and Principal (the buyer side) and Target Agent, Platform and Principal (the seller side, where the Target agent may be a website, API or MCP server). KYA Token Issuer: a trusted neutral entity that performs KYC/KYB and signs KYA tokens. Payment Token Issuer: issues PAY tokens for verified initiators. Verifier: the party an issuer uses to verify an identity or payment method.",
+   "rating": "n/a",
+   "coverage": "n/a",
+   "requirement": "none",
+   "rating_reason": "",
+   "claims": [
+    {
+     "text": "Agent definition.",
+     "type": "fact",
+     "source": "spec",
+     "section": "Roles",
+     "quote": "An application, service, or specific software process, executing on behalf of a Principal.",
+     "check": "OK",
+     "check_fp": "949169ad71"
+    },
+    {
+     "text": "Agent Platform definition.",
+     "type": "fact",
+     "source": "spec",
+     "section": "Roles",
+     "quote": "The service provider and runtime environment hosting the Agent, such as a cloud compute provider or AI operator service.",
+     "check": "OK",
+     "check_fp": "21d5c94ab7"
+    },
+    {
+     "text": "KYA Token Issuer definition.",
+     "type": "fact",
+     "source": "spec",
+     "section": "Ecosystem Infrastructure Roles",
+     "quote": "A trusted neutral entity that conducts Know Your Customer (KYC) and Know Your Business (KYB) (for organizations) verifications.",
+     "check": "OK",
+     "check_fp": "19f01f24c4"
+    },
+    {
+     "text": "Payment Token Issuer verifies initiators.",
+     "type": "fact",
+     "source": "spec",
+     "section": "Ecosystem Infrastructure Roles",
+     "quote": "KYAPay does not provide for anonymous payment, so a Payment Token Issuer does not issue a `pay` token for an Initiator it has not verified.",
+     "check": "OK",
+     "check_fp": "e9c9bc01da"
+    },
+    {
+     "text": "Target side agent is understood broadly.",
+     "type": "fact",
+     "source": "spec",
+     "section": "Identifying the Target",
+     "quote": "On the Target side it is whatever the initiator is dealing with, which may be a website, an API, an MCP server, or another agent.",
+     "check": "OK",
+     "check_fp": "7c9295c27a"
+    },
+    {
+     "text": "Verifier definition.",
+     "type": "fact",
+     "source": "spec",
+     "section": "Ecosystem Infrastructure Roles",
+     "quote": "The party used by the KYA Token Issuer to verify the identity of the human, organization, or agent",
+     "check": "OK",
+     "check_fp": "9d0df5df73"
+    }
+   ]
+  },
+  {
+   "id": "status_adoption",
+   "group": "What is it?",
+   "property": "Status and adoption",
+   "short": "Individual draft; Skyfire issues tokens (older names)",
+   "answer": "Draft. -04 (16 November 2026) is an active individual Internet-Draft, replacing draft-skyfire-kyapayprofile, with no working group. Skyfire, the first author's company, documents that services receive its signed JWT tokens in a kyapay-token header and verify them with its published keys, but its verification guide still uses claim names that the draft renamed in an earlier revision (e.g. sdm instead of tdm). Three normatively referenced companion drafts are also individual drafts.",
+   "rating": "yellow",
+   "coverage": "n/a",
+   "requirement": "none",
+   "rating_reason": "Yellow: still an individual draft, with a named deployment from a primary source (Skyfire, the authors' company) that matches an earlier revision.",
+   "claims": [
+    {
+     "text": "Datatracker status.",
+     "type": "fact",
+     "source": "dt",
+     "section": "Document",
+     "quote": "Active Internet-Draft (individual)",
+     "check": "WEB-OK",
+     "check_fp": "936bd91386"
+    },
+    {
+     "text": "The draft points to early production deployments.",
+     "type": "fact",
+     "source": "spec",
+     "section": "Use Cases for the KYAPay Token",
+     "quote": "Early production deployments of KYAPay tokens are described at https://kyapay.org.",
+     "check": "OK",
+     "check_fp": "b6f6f4d383"
+    },
+    {
+     "text": "Deployment: Skyfire's documentation describes services receiving its tokens.",
+     "type": "fact",
+     "source": "skyfire-docs",
+     "section": "Verify and Extract Data from Tokens",
+     "quote": "When a request reaches your service, it may include a token in the kyapay-token header.",
+     "check": "WEB-OK",
+     "check_fp": "f0197bdd9e"
+    },
+    {
+     "text": "Skyfire's tokens are signed JWTs verified with its JWKS.",
+     "type": "fact",
+     "source": "skyfire-docs",
+     "section": "High Level Validation Flow",
+     "quote": "Verify the signature using Skyfire’s public keys (JWKS).",
+     "check": "WEB-OK",
+     "check_fp": "d9e8c381cc"
+    },
+    {
+     "text": "Claim names were renamed in draft-skyfire-kyapayprofile-02, while Skyfire's guide still lists the old names (sdm, ssi, spr, sps), so the deployment matches an earlier revision (inference from comparing the two).",
+     "type": "inference",
+     "source": "spec",
+     "section": "Document History",
+     "quote": "These claim names were changed: \"sdm\" to \"tdm\", \"ssi\" to \"tsi\", \"btg\" to \"itg\",",
+     "check": "OK",
+     "check_fp": "1a11796b32"
+    }
+   ]
+  },
+  {
+   "id": "building_blocks",
+   "group": "What is it?",
+   "property": "Building blocks",
+   "short": "JWT/JWS/JWK, ES256, RFC 7800 cnf, RFC 8615",
+   "answer": "JWT (RFC 7519) signed with JWS (RFC 7515), with ES256 (RFC 7518) required for interoperability; JWK Sets (RFC 7517) at a well-known URI (RFC 8615); the confirmation claim cnf (RFC 7800) for key binding; JWT best practices (RFC 8725); amr from OpenID Connect and RFC 8176; and three companion drafts (amr values, identity verification methods, AML methods). The companion usage draft adds HTTP Message Signatures (RFC 9421) for proof of possession, and card settlement relies on EMV payment tokens.",
+   "rating": "n/a",
+   "coverage": "n/a",
+   "requirement": "none",
+   "rating_reason": "",
+   "claims": [
+    {
+     "text": "The token is a JWT.",
+     "type": "fact",
+     "source": "spec",
+     "section": "Introduction",
+     "quote": "Rather, it specifies a standard and extensible JSON Web Token (JWT) {{RFC7519}} that can be used to securely share human principal and agent identity information with websites and APIs.",
+     "check": "OK",
+     "check_fp": "aa82787126"
+    },
+    {
+     "text": "Key discovery via a well-known URI.",
+     "type": "fact",
+     "source": "spec",
+     "section": "Issuer Key Discovery",
+     "quote": "The JWK Set used to verify a token signature is located at the well-known URI {{RFC8615}} formed from the `iss` claim with the URI suffix `jwks.json`.",
+     "check": "OK",
+     "check_fp": "930fd8452b"
+    },
+    {
+     "text": "ES256 support is required.",
+     "type": "fact",
+     "source": "spec",
+     "section": "JWT Header Validation",
+     "quote": "Recipients MUST support `ES256` {{RFC7518}}, and MUST accept it from any issuer they trust whose JWK Set publishes an `ES256` key.",
+     "check": "OK",
+     "check_fp": "fc086189ae"
+    },
+    {
+     "text": "BCP 225 is mandatory.",
+     "type": "fact",
+     "source": "spec",
+     "section": "General JWT Practices",
+     "quote": "When validating the JWTs described in this specification, implementers MUST follow the JSON Web Token Best Current Practices, BCP 225 {{RFC8725}}.",
+     "check": "OK",
+     "check_fp": "15a385f40c"
+    }
+   ]
+  },
+  {
+   "id": "identifier",
+   "group": "Who is being identified?",
+   "property": "Identifier",
+   "short": "aid.id names the agent, pairwise per target",
+   "answer": "Yes. KYA tokens must carry aid, which identifies the agent itself (not the principal), with a required aid.id and aid.name; the name is unique among a platform's agents at an issuer. aid.id is the same for the same agent at one target service and different at every other target, so targets cannot link an agent across sites. The platform is named separately in apd, and sub identifies the combination of principal, platform and agent.",
+   "rating": "green",
+   "coverage": "required",
+   "requirement": "MUST",
+   "rating_reason": "Green: the identifier names the individual agent, separately from its platform (the calibration examples are yellow because they name only an application or provider).",
+   "claims": [
+    {
+     "text": "aid identifies the agent.",
+     "type": "fact",
+     "source": "spec",
+     "section": "Agent Identity aid Sub-Claims",
+     "quote": "The `aid` claim is REQUIRED. It identifies the agent, not the human principal on whose behalf the agent acts",
+     "check": "OK",
+     "check_fp": "ba411415c6"
+    },
+    {
+     "text": "aid.id is stable per target service and differs between targets.",
+     "type": "fact",
+     "source": "spec",
+     "section": "Agent Identity aid Sub-Claims",
+     "quote": "REQUIRED - Agent identifier. An issuer MUST use the same value for the same agent at the same Target service (`tsi`), and a different value at each other Target.",
+     "check": "OK",
+     "check_fp": "905b38c66e"
+    },
+    {
+     "text": "aid.name disambiguates agents within a platform.",
+     "type": "fact",
+     "source": "spec",
+     "section": "Agent Identity aid Sub-Claims",
+     "quote": "The name MUST be unique among the agents of a given agent platform at a given issuer",
+     "check": "OK",
+     "check_fp": "8002b08bb4"
+    }
+   ]
+  },
+  {
+   "id": "instance_identifier",
+   "group": "Who is being identified?",
+   "property": "Agent instance identifier",
+   "short": "Intended per instance; granularity left to issuer",
+   "answer": "Partly. The draft aims to let services distinguish individual agent instances, and its examples label aid.id as the identifier of the agent instance. But an agent may be an application, a service or a single process, and agents may be long-lived or ephemeral, so how finely aid.id separates running copies depends on how the issuer registers agents. PAY-only tokens carry no aid at all.",
+   "rating": "yellow",
+   "coverage": "required",
+   "requirement": "MUST",
+   "rating_reason": "Yellow (tie, lower colour chosen): aid.id is intended per instance and sent by default in KYA tokens, but what counts as one agent is left to the issuer; the calibration examples are red because they have no agent-level identifier.",
+   "claims": [
+    {
+     "text": "Goal: distinguish individual agent instances.",
+     "type": "fact",
+     "source": "spec",
+     "section": "Use Cases for the KYAPay Token",
+     "quote": "allows the web security ecosystem to distinguish among individual agent instances, the platforms they run on, and the human principals behind them.",
+     "check": "OK",
+     "check_fp": "0889456bd6"
+    },
+    {
+     "text": "Agents vary in longevity.",
+     "type": "fact",
+     "source": "spec",
+     "section": "Roles",
+     "quote": "they can have stable long-running identities (such as those of a server-side confidential client), or they can be transient and ephemeral, and correspond to individual API calls or compute workloads.",
+     "check": "OK",
+     "check_fp": "3cbb6ca87a"
+    },
+    {
+     "text": "PAY tokens carry no identity layers.",
+     "type": "fact",
+     "source": "spec",
+     "section": "Common Token Claims",
+     "quote": "PAY tokens carry none of them.",
+     "check": "OK",
+     "check_fp": "fe11a306f4"
+    }
+   ]
+  },
+  {
+   "id": "acting_for",
+   "group": "Who is being identified?",
+   "property": "Acting for (authority)",
+   "short": "Yes, hid required; pseudonymous by default",
+   "answer": "Yes. KYA tokens must carry hid, the principal (person or organisation) the agent acts for. By default this is only hid.id, a pseudonymous identifier that is stable for that principal and platform at one target service and different everywhere else. Names, email or phone are included only when the target requires them for the action and the principal has authorised their disclosure. PAY-only tokens carry no hid.",
+   "rating": "green",
+   "coverage": "required",
+   "requirement": "MUST",
+   "rating_reason": "Green: the protocol defines the principal and requires it in KYA tokens (Visa TAP is yellow because its consumer object is optional).",
+   "claims": [
+    {
+     "text": "hid is required.",
+     "type": "fact",
+     "source": "spec",
+     "section": "KYA Token",
+     "quote": "REQUIRED - A map of human identity claims (individual or organization).",
+     "check": "OK",
+     "check_fp": "920246d5b0"
+    },
+    {
+     "text": "hid.id is pseudonymous.",
+     "type": "fact",
+     "source": "spec",
+     "section": "hid - Human Identity Sub-Claims",
+     "quote": "REQUIRED - Human principal identifier. An opaque, pseudonymous identifier for the human principal, assigned by the issuer.",
+     "check": "OK",
+     "check_fp": "c0a3ad84a1"
+    },
+    {
+     "text": "Directly identifying claims only on need and authorisation.",
+     "type": "fact",
+     "source": "spec",
+     "section": "Privacy Considerations",
+     "quote": "By default, a KYA token identifies the human principal only by `hid.id`.",
+     "check": "OK",
+     "check_fp": "e94a69667b"
+    }
+   ]
+  },
+  {
+   "id": "credential_type",
+   "group": "Credential and validity",
+   "property": "Credential type",
+   "short": "Issuer-signed JWT; header defined in companion",
+   "answer": "Partly. The credential is an issuer-signed JWT (typ kya+jwt, pay+jwt or kya-pay+jwt) covering the identity layers, the target it was minted for (aud, tsi, tdm), and issue and expiry times; it does not cover the request. It is a bearer token unless it carries cnf, which binds the agent's public key. This draft does not say how the token travels; the companion draft defines the KYAPay-Token header and, with cnf, an HTTP Message Signature over each request.",
+   "rating": "yellow",
+   "coverage": "extension",
+   "requirement": "none",
+   "rating_reason": "Yellow: the token is defined here, but presenting it on requests (and proof of possession) is defined only in a companion draft; the calibration examples are green because their own specifications put a credential on every request.",
+   "claims": [
+    {
+     "text": "Bearer unless cnf is present.",
+     "type": "fact",
+     "source": "spec",
+     "section": "Bearer Semantics and Proof of Possession",
+     "quote": "Tokens defined in this specification are bearer tokens unless they carry a confirmation method: any party in possession of such a token can present it.",
+     "check": "OK",
+     "check_fp": "6b9b8e3500"
+    },
+    {
+     "text": "cnf binds the agent's key.",
+     "type": "fact",
+     "source": "spec",
+     "section": "Common Token Claims",
+     "quote": "OPTIONAL - Confirmation claim, as defined in {{RFC7800}}, binding the token to a key held by the agent identified in the `aid` claim.",
+     "check": "OK",
+     "check_fp": "122ec239b2"
+    },
+    {
+     "text": "Recipient processing of cnf is in the companion.",
+     "type": "fact",
+     "source": "spec",
+     "section": "Bearer Semantics and Proof of Possession",
+     "quote": "the requirement to verify an HTTP Message Signature {{RFC9421}} over the confirmation key, and to reject requests where that signature is absent or invalid",
+     "check": "OK",
+     "check_fp": "85c4ae42fa"
+    },
+    {
+     "text": "Transport is not defined in this draft.",
+     "type": "fact",
+     "source": "spec",
+     "section": "Use Cases for the KYAPay Token",
+     "quote": "Note that the protocols using these tokens to achieve these goals are not defined by this specification.",
+     "check": "OK",
+     "check_fp": "3f9bc61a22"
+    },
+    {
+     "text": "The companion requires the request signature to cover method, URI and token.",
+     "type": "fact",
+     "source": "using",
+     "section": "Request Signatures for Proof of Possession",
+     "quote": "the `KYAPay-Token` header field, so that a signature cannot be presented with a different token; and",
+     "check": "OK",
+     "check_fp": "7e3e463c0e"
+    }
+   ]
+  },
+  {
+   "id": "credential_lifetime",
+   "group": "Credential and validity",
+   "property": "Credential lifetime",
+   "short": "Shortest possible, recommended; no number",
+   "answer": "Short, recommended, no number. Issuers SHOULD set expiry to the shortest value that fits the interaction, and not beyond the validity of a payment credential the token carries; recipients must reject expired tokens and SHOULD NOT allow more than 60 seconds of clock skew. The companion draft adds that recipients must reject tokens longer than their own policy maximum, suggesting a few minutes for high-assurance actions. The draft's examples use five-minute tokens.",
+   "rating": "yellow",
+   "coverage": "optional",
+   "requirement": "SHOULD",
+   "rating_reason": "Yellow: recommended for the issuer with no specific number; the verifier rule is a local maximum set in a companion draft (same as MCP Authorization).",
+   "claims": [
+    {
+     "text": "Shortest compatible expiry recommended.",
+     "type": "fact",
+     "source": "spec",
+     "section": "Token Lifetime",
+     "quote": "More generally, issuers SHOULD set `exp` to the shortest value compatible with the intended interaction.",
+     "check": "OK",
+     "check_fp": "76452613d7"
+    },
+    {
+     "text": "Clock skew bound.",
+     "type": "fact",
+     "source": "spec",
+     "section": "Clock Skew",
+     "quote": "A recipient SHOULD NOT apply a tolerance greater than 60 seconds; 30 seconds is RECOMMENDED.",
+     "check": "OK",
+     "check_fp": "98f1345409"
+    },
+    {
+     "text": "Companion: recipients enforce a local maximum.",
+     "type": "fact",
+     "source": "using",
+     "section": "Token Freshness and Lifetime",
+     "quote": "recipients SHOULD require short lifetimes (for high-assurance actions, on the order of a few minutes) and MUST reject tokens whose lifetime exceeds their local policy maximum.",
+     "check": "OK",
+     "check_fp": "32ed2c3c7c"
+    }
+   ]
+  },
+  {
+   "id": "validity",
+   "group": "Credential and validity",
+   "property": "Validity (credential validation)",
+   "short": "Yes, trusted issuer's published keys",
+   "answer": "Yes. The recipient first checks that the issuer is in its own configured set of trusted issuers, then fetches the issuer's JWK Set from a well-known URL and verifies the signature (ES256 at least), typ, expiry, issue time, jti, audience and environment. No prior relationship with the agent is needed. A target onboarded to the issuer checks aud and tsi; any other recipient, such as a CDN, checks at least that tdm names the domain it protects.",
+   "rating": "green",
+   "coverage": "required",
+   "requirement": "MUST",
+   "rating_reason": "Green: validation against published keys with expiry and audience checks, without prior contact with the agent (same as the three calibration examples).",
+   "claims": [
+    {
+     "text": "Trusted issuer set first.",
+     "type": "fact",
+     "source": "spec",
+     "section": "Validating KYA and PAY Tokens",
+     "quote": "A recipient MUST NOT retrieve key material for an issuer that is not in its configured set of trusted issuers.",
+     "check": "OK",
+     "check_fp": "2e648ddb2e"
+    },
+    {
+     "text": "Expiry is checked.",
+     "type": "fact",
+     "source": "spec",
+     "section": "JWT Payload Validation",
+     "quote": "The recipient MUST validate that the token has not expired, within the clock skew tolerance described in {{clock-skew}}.",
+     "check": "OK",
+     "check_fp": "5631b6edd2"
+    },
+    {
+     "text": "Audience check, for onboarded and other recipients.",
+     "type": "fact",
+     "source": "spec",
+     "section": "JWT Payload Validation",
+     "quote": "A recipient that has onboarded to the issuer ensures that `aud` and `tsi` identify it as the intended audience.",
+     "check": "OK",
+     "check_fp": "0f3cf24389"
+    },
+    {
+     "text": "Recipients that have not onboarded use tdm.",
+     "type": "fact",
+     "source": "spec",
+     "section": "Identifying the Target",
+     "quote": "A recipient that has not, including a security intermediary acting for many Targets, checks at least that `tdm` names the domain it is protecting for that request.",
+     "check": "OK",
+     "check_fp": "e7c42faadd"
+    }
+   ]
+  },
+  {
+   "id": "authentication",
+   "group": "Authentication and authorization",
+   "property": "Authentication of the agent or user",
+   "short": "Optional, via cnf key and request signatures",
+   "answer": "Optionally. By default the service only checks an issuer-signed bearer token, which proves the issuer vouched for the parties but not who is sending the request. If the token carries cnf with the agent's public key, the companion draft requires the first recipient to verify an HTTP Message Signature by that key on every request and to reject requests without one. Issuers SHOULD include cnf where the agent has a suitable key and the target is expected to enforce it.",
+   "rating": "yellow",
+   "coverage": "optional",
+   "requirement": "SHOULD",
+   "rating_reason": "Yellow: per-request proof with a per-agent key is defined but optional (cnf); without it, the service checks only an issuer-signed token (the calibration examples are red).",
+   "claims": [
+    {
+     "text": "With cnf, the presenter must prove possession on each request.",
+     "type": "fact",
+     "source": "spec",
+     "section": "Bearer Semantics and Proof of Possession",
+     "quote": "a recipient requires the presenter to demonstrate possession of the confirmation key on each request.",
+     "check": "OK",
+     "check_fp": "f944d58ad5"
+    },
+    {
+     "text": "Issuers SHOULD include cnf in some cases.",
+     "type": "fact",
+     "source": "spec",
+     "section": "Bearer Semantics and Proof of Possession",
+     "quote": "Issuers SHOULD include `cnf` where the agent holds a suitable key and the target is expected to enforce it.",
+     "check": "OK",
+     "check_fp": "35cc011674"
+    },
+    {
+     "text": "Companion: verify the signature or reject.",
+     "type": "fact",
+     "source": "using",
+     "section": "Common Processing Model",
+     "quote": "MUST verify that the request is signed by that key as described in {{PoPSignatures}}, and MUST reject the request, and not forward it, if the signature is absent or invalid.",
+     "check": "OK",
+     "check_fp": "7872b7c148"
+    },
+    {
+     "text": "Companion: today's deployments are bearer.",
+     "type": "fact",
+     "source": "using",
+     "section": "KYA is an Issuer-Signed Bearer Token Today",
+     "quote": "As currently deployed, a KYA (or KYA-PAY) token is an issuer-signed, short-lived bearer token.",
+     "check": "OK",
+     "check_fp": "87e322167f"
+    }
+   ]
+  },
+  {
+   "id": "authorization",
+   "group": "Authentication and authorization",
+   "property": "Scoped authorization",
+   "short": "Coarse: target binding, payment amount, optional scope",
+   "answer": "Partly. Each token is bound to one target, and PAY tokens carry an amount, currency and optionally a price, pricing scheme and maximum number of requests, which the recipient checks. KYA tokens may carry an OAuth-style scope string, but the draft defines no scope values. The companion draft stresses that a token is context for the site's own policy, not a grant of access.",
+   "rating": "yellow",
+   "coverage": "optional",
+   "requirement": "MAY",
+   "rating_reason": "Yellow: only coarse limits (target binding and payment amount); scope is optional and undefined (similar to Visa TAP's browse vs pay).",
+   "claims": [
+    {
+     "text": "Optional scope.",
+     "type": "fact",
+     "source": "spec",
+     "section": "KYA Token",
+     "quote": "OPTIONAL - String with space-separated scope values, per {{RFC8693}}",
+     "check": "OK",
+     "check_fp": "c2e5ab5375"
+    },
+    {
+     "text": "Amount is required in PAY tokens.",
+     "type": "fact",
+     "source": "spec",
+     "section": "PAY Token",
+     "quote": "REQUIRED - JSON string representing token amount in currency units.",
+     "check": "OK",
+     "check_fp": "a17493b759"
+    },
+    {
+     "text": "Maximum number of requests for pay-per-use.",
+     "type": "fact",
+     "source": "spec",
+     "section": "PAY Token",
+     "quote": "OPTIONAL - JSON number representing maximum number of requests when `tps` is `pay_per_use`.",
+     "check": "OK",
+     "check_fp": "43f76494c5"
+    },
+    {
+     "text": "Companion: identification is not admission.",
+     "type": "fact",
+     "source": "using",
+     "section": "Introduction",
+     "quote": "Recipients consume KYAPay tokens as authenticated context for site-configured policy engines, not as an automatic grant of access.",
+     "check": "OK",
+     "check_fp": "c8987ecd3d"
+    }
+   ]
+  },
+  {
+   "id": "human_approval",
+   "group": "Authentication and authorization",
+   "property": "Human approval",
+   "short": "Outside; optional evidence of confirmation",
+   "answer": "No (outside the protocol). The token asserts that the principal authorised the agent, but how and when that happens is up to the issuer or agent platform. Optional amr and auth_time sub-claims can tell the service how and when the principal authenticated to confirm a specific action, and the principal must authorise disclosure of identifying claims. The companion draft lets a service refuse with 403 and state what it needs, which may lead the agent to involve the principal.",
+   "rating": "red",
+   "coverage": "outside",
+   "requirement": "none",
+   "rating_reason": "Red (tie, lower colour chosen): the approval step happens outside the protocol, as in Visa TAP; the optional amr and auth_time evidence is noted in the answer but is not an approval step.",
+   "claims": [
+    {
+     "text": "Optional evidence of confirmation of an action.",
+     "type": "fact",
+     "source": "spec",
+     "section": "hid - Human Identity Sub-Claims",
+     "quote": "Where a token is issued for a specific action, `amr` and `auth_time` describe the authentication by which the human principal confirmed that action.",
+     "check": "OK",
+     "check_fp": "9a0a7fd0c2"
+    },
+    {
+     "text": "Authorisation of disclosure is collected outside the protocol.",
+     "type": "fact",
+     "source": "spec",
+     "section": "Privacy Considerations",
+     "quote": "The issuer MAY collect the principal's authorization itself or delegate its collection to the agent platform.",
+     "check": "OK",
+     "check_fp": "2491f1a3ca"
+    },
+    {
+     "text": "Companion: authorisation holds at issuance only.",
+     "type": "fact",
+     "source": "using",
+     "section": "Continuity of Human Control",
+     "quote": "A valid token attests that the human principal authorized the agent at the time of issuance.",
+     "check": "OK",
+     "check_fp": "e5dca2e451"
+    }
+   ]
+  },
+  {
+   "id": "trust",
+   "group": "Trust",
+   "property": "Trust (who vouches for the agent)",
+   "short": "KYA Token Issuer that performed KYC/KYB",
+   "answer": "The KYA Token Issuer, which verifies the principal (KYC or KYB), the platform and the agent before issuing, never issues unverified identity claims, and must keep records of each verification and issuance. Each recipient chooses which issuers it trusts, configured out of band. The companion draft notes that a framework for trusting issuers at scale (like the certificate authority system) is an open problem.",
+   "rating": "green",
+   "coverage": "required",
+   "requirement": "MUST",
+   "rating_reason": "Green: the protocol names a party that vouches (the issuer, which only issues for parties it verified), like Visa's key store in Visa TAP.",
+   "claims": [
+    {
+     "text": "The issuer vouches for what it verified.",
+     "type": "fact",
+     "source": "spec",
+     "section": "Issuer Records",
+     "quote": "An issuer vouches for the identities it has verified for the initiator of each token it issues.",
+     "check": "OK",
+     "check_fp": "2a6739b28c"
+    },
+    {
+     "text": "No unverified identity claims.",
+     "type": "fact",
+     "source": "spec",
+     "section": "hid - Human Identity Sub-Claims",
+     "quote": "An issuer does not issue a token carrying unverified identity claims, so a token never asserts `false`.",
+     "check": "OK",
+     "check_fp": "26b49181fb"
+    },
+    {
+     "text": "Trusted issuers are configured out of band.",
+     "type": "fact",
+     "source": "spec",
+     "section": "Validating KYA and PAY Tokens",
+     "quote": "The set of trusted issuers is configured out of band and is not derived from the token.",
+     "check": "OK",
+     "check_fp": "6bea4a40dc"
+    },
+    {
+     "text": "Companion: issuer trust at scale is open.",
+     "type": "fact",
+     "source": "using",
+     "section": "Issuer Trust",
+     "quote": "this document does not define such a framework, and deployments should not assume one exists.",
+     "check": "OK",
+     "check_fp": "80437ce981"
+    }
+   ]
+  },
+  {
+   "id": "revocation",
+   "group": "Response and accountability",
+   "property": "Revocation",
+   "short": "Not defined",
+   "answer": "Not defined. Tokens are self-contained and verified locally, so a deregistered agent or principal keeps working until its tokens expire. The companion draft says so explicitly and recommends short lifetimes and, for high-value actions, checking an issuer's status endpoint where one exists. An issuer can stop issuing new tokens, and a service can block one agent, one principal or a whole platform locally using sub, aid, hid or apd.",
+   "rating": "red",
+   "coverage": "none",
+   "requirement": "none",
+   "rating_reason": "Red: revocation is not defined (same as all three calibration examples).",
+   "claims": [
+    {
+     "text": "Companion: no revocation mechanism.",
+     "type": "fact",
+     "source": "using",
+     "section": "Revocation",
+     "quote": "This specification does not define a revocation mechanism.",
+     "check": "OK",
+     "check_fp": "4322871ac9"
+    },
+    {
+     "text": "Verification is local, without contacting the issuer.",
+     "type": "fact",
+     "source": "spec",
+     "section": "Issuer Key Discovery",
+     "quote": "because KYAPay tokens are self-contained, signature verification is intended to be performed locally.",
+     "check": "OK",
+     "check_fp": "021d712440"
+    },
+    {
+     "text": "Local blocking of one agent is possible via sub.",
+     "type": "fact",
+     "source": "spec",
+     "section": "Identity Binding",
+     "quote": "to rate-limit or isolate a particular agent without affecting other agents acting for the same principal.",
+     "check": "OK",
+     "check_fp": "5ce7d72c22"
+    },
+    {
+     "text": "Searched the token draft for revocation, status lists and suspension. None is defined.",
+     "type": "silent",
+     "source": "spec",
+     "section": "Whole document",
+     "quote": ""
+    }
+   ]
+  },
+  {
+   "id": "contact_escalation",
+   "group": "Response and accountability",
+   "property": "Contact and escalation",
+   "short": "Optional platform email and phone",
+   "answer": "Partly. The agent platform claim (apd) can carry an email address and phone number for the platform and its legal name, all optional; apd itself, with the platform's id and name, is required. The issuer is always named (iss), and verification identifiers let the issuer find the records behind a token for audit and disputes, but no interface for querying them is defined.",
+   "rating": "yellow",
+   "coverage": "optional",
+   "requirement": "MAY",
+   "rating_reason": "Yellow: the protocol defines optional contact fields for the agent platform (the calibration examples define none).",
+   "claims": [
+    {
+     "text": "Optional platform email.",
+     "type": "fact",
+     "source": "spec",
+     "section": "Agent Platform Identity apd Sub-Claims",
+     "quote": "OPTIONAL - Email associated with agent platform.",
+     "check": "OK",
+     "check_fp": "a5cdda6c81"
+    },
+    {
+     "text": "Optional platform phone number.",
+     "type": "fact",
+     "source": "spec",
+     "section": "Agent Platform Identity apd Sub-Claims",
+     "quote": "OPTIONAL - Phone number associated with agent platform.",
+     "check": "OK",
+     "check_fp": "43e803cd0a"
+    },
+    {
+     "text": "Issuer records exist, without a query interface.",
+     "type": "fact",
+     "source": "spec",
+     "section": "Issuer Records",
+     "quote": "This specification does not define an interface for querying them.",
+     "check": "OK",
+     "check_fp": "8fd5888a22"
+    }
+   ]
+  },
+  {
+   "id": "cross_party_signalling",
+   "group": "Monitoring and provenance",
+   "property": "Cross-party signalling",
+   "short": "Feedback to issuer described, mechanism undefined",
+   "answer": "Not defined. The companion draft says a service MAY report abuse it can attribute to a principal, agent or platform back to the token's issuer, which may then stop issuing tokens for them, but it leaves the mechanism, format and trust model of such reports open. Nothing lets services warn each other directly. The token draft only notes that issuer records support responding to reports.",
+   "rating": "red",
+   "coverage": "none",
+   "requirement": "none",
+   "rating_reason": "Red (tie, lower colour chosen): a companion draft describes reporting to the issuer but defines no mechanism, so there is nothing a service can implement; with a defined mechanism this would be yellow.",
+   "claims": [
+    {
+     "text": "Companion: a service may report to the issuer.",
+     "type": "fact",
+     "source": "using",
+     "section": "Feedback to the Token Issuer",
+     "quote": "it MAY report that observation to the token's issuer (identified by `iss`).",
+     "check": "OK",
+     "check_fp": "3d25b9cff4"
+    },
+    {
+     "text": "Companion: mechanism not defined.",
+     "type": "fact",
+     "source": "using",
+     "section": "Feedback to the Token Issuer",
+     "quote": "This document does not define the mechanism, format, or trust model for this feedback channel;",
+     "check": "OK",
+     "check_fp": "fe4887af6c"
+    },
+    {
+     "text": "Issuer records support responses to reports.",
+     "type": "fact",
+     "source": "spec",
+     "section": "Issuer Records",
+     "quote": "They support audit, dispute resolution, and the issuer's response to reports about a token",
+     "check": "OK",
+     "check_fp": "b41c6a0503"
+    }
+   ]
+  },
+  {
+   "id": "model_identity",
+   "group": "Monitoring and provenance",
+   "property": "Model identity",
+   "short": "No",
+   "answer": "No. The aid claim carries an identifier, a name reflecting the agent's business purpose, and optionally IP addresses, but nothing about the AI model behind the agent.",
+   "rating": "red",
+   "coverage": "none",
+   "requirement": "none",
+   "rating_reason": "Red: nothing identifies the model (same as all three calibration examples).",
+   "claims": [
+    {
+     "text": "aid.name describes the business purpose.",
+     "type": "fact",
+     "source": "spec",
+     "section": "Agent Identity aid Sub-Claims",
+     "quote": "The name should reflect the business purpose of the agent.",
+     "check": "OK",
+     "check_fp": "b3a371e1cf"
+    },
+    {
+     "text": "Searched the aid, apd and common claims, and the companion's processing model, for a model, version or attestation claim. None is defined.",
+     "type": "silent",
+     "source": "spec",
+     "section": "KYAPay Token Schemas",
+     "quote": ""
+    }
+   ]
+  }
+ ],
+ "goals_reading": {
+  "access_control": "The service gets verified principal, platform and agent layers and a target binding to feed its own policy, plus payment amounts in PAY tokens; finer permissions are left to the site or to token exchange for OAuth access tokens.",
+  "incident_response": "No revocation is defined; tokens work until they expire. A service can block one agent, one principal or a whole platform locally, and may report abuse to the issuer, though no reporting mechanism is defined.",
+  "accountability": "Actions trace to an issuer-verified principal, platform and agent, through pairwise identifiers that the issuer can resolve to its verification records; without cnf the token is a bearer token, so this holds only if it was not stolen."
+ },
+ "notes": [
+  "The draft uses RFC 2119 keywords in capitals, so requirement tags carry no asterisk.",
+  "The token draft defines only the format and base validation. Recipient behaviour (the KYAPay-Token header, proof of possession, step-up responses, issuer feedback, revocation and lifetime rules) is in the companion draft-skyfire-oauth-using-kyapay-tokens-03, which the token draft cites informatively; companion features are rated as extension or noted in answers.",
+  "Datatracker and Skyfire's documentation could not be downloaded by the quote checker from this environment; their quotes were checked with a web tool (WEB-OK).",
+  "Skyfire's documentation page carries a note addressed to AI agents pointing to an llms.txt index. It was treated as data and not followed.",
+  "Skyfire's verification guide lists claim names (sdm, ssi, spr, sps) that were renamed in draft-skyfire-kyapayprofile-02, so the documented production format predates this revision.",
+  "Name collision: 'Know Your Agent' (KYA) is a generic term used by several vendors; this analysis covers only the KYAPay token draft, not Skyfire's wider product."
+ ],
+ "open_questions": [
+  "How finely does an issuer assign aid.id in practice: per registered agent, per deployment or per running process? The answer decides whether this is a true instance identifier.",
+  "What does the optional scope claim mean to a recipient, given that no scope values are defined?",
+  "How should a recipient learn whether an issuer offers a live-status or revocation endpoint, which the companion draft recommends consulting for high-value actions?",
+  "The companion draft leaves the HTTP Message Signature profile (key source, keyid, tag, errors) to a future revision; until then, how interoperable is proof of possession?",
+  "Which issuers other than Skyfire issue tokens in the -04 format?"
+ ]
+}</script></body></html>

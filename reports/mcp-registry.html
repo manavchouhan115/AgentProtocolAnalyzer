@@ -1,0 +1,1144 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Official MCP Registry (namespace verification): protocol analysis</title><style>
+:root{--bg:#ffffff;--fg:#1d2127;--muted:#5d6470;--line:#d5d9df;--soft:#f5f6f8;--head:#1f3a5f;--headfg:#ffffff;
+--group:#e3eaf4;--green:#cfe8c4;--yellow:#fbecb3;--red:#f6c9c4;--link:#1a5bb8;--accent:#1f3a5f}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#14171b;--fg:#e5e7ea;--muted:#a2a9b3;
+--line:#343a42;--soft:#1c2026;--head:#2a4a75;--group:#212b38;--green:#284a2b;--yellow:#55481a;--red:#5a2a27;
+--link:#8db8f5;--accent:#8db8f5}}
+:root[data-theme="dark"]{--bg:#14171b;--fg:#e5e7ea;--muted:#a2a9b3;--line:#343a42;--soft:#1c2026;--head:#2a4a75;
+--group:#212b38;--green:#284a2b;--yellow:#55481a;--red:#5a2a27;--link:#8db8f5;--accent:#8db8f5}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+main{max-width:1080px;margin:0 auto;padding:32px 16px 64px}
+header{border-bottom:1px solid var(--line);padding-bottom:18px;margin-bottom:8px}
+.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
+h1{font-size:30px;line-height:1.2;margin:0 0 6px}h1 small{display:block;font-size:17px;font-weight:400;color:var(--muted);margin-top:4px}
+h2{font-size:21px;margin:40px 0 12px;padding-top:4px}
+.facts{display:flex;flex-wrap:wrap;gap:8px 18px;margin:14px 0 0;padding:0;list-style:none;font-size:14px;color:var(--muted)}
+.facts b{color:var(--fg);font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0}.chip{font-size:12.5px;padding:2px 9px;border-radius:12px;
+border:1px solid var(--line);background:var(--soft)}.chip b{font-weight:600}
+.review{display:inline-block;font-size:12.5px;font-weight:600;padding:2px 9px;border-radius:12px;margin-top:10px}
+.review.draft{background:var(--yellow)}.review.reviewed{background:var(--green)}
+nav{font-size:14px;margin:14px 0 0;display:flex;flex-wrap:wrap;gap:6px 14px}nav a{color:var(--link);text-decoration:none}
+a{color:var(--link)}p{margin:0 0 12px;max-width:760px}
+ol.steps{padding-left:22px;max-width:780px}ol.steps li{margin:6px 0;padding-left:4px}
+.wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:15px}
+th,td{border:1px solid var(--line);padding:9px 11px;vertical-align:top;text-align:left}
+th{background:var(--head);color:var(--headfg);font-weight:600}
+tr.group td{background:var(--group);font-weight:700;font-size:14px;letter-spacing:.02em}
+td.prop{width:27%;font-weight:600}td.prop .q{display:block;font-weight:400;font-size:13px;color:var(--muted);margin-top:3px}
+td.green{background:var(--green)}td.yellow{background:var(--yellow)}td.red{background:var(--red)}
+.badge{display:inline-block;font-size:12px;font-weight:700;padding:1px 7px;border-radius:10px;margin-bottom:5px;
+border:1px solid currentColor;opacity:.85}
+.meta{font-size:13px;color:var(--fg);opacity:.8;margin-top:7px}
+details{margin-top:8px}summary{cursor:pointer;font-size:13px;color:var(--fg);opacity:.85}
+.claim{font-size:13px;margin:8px 0 0}.claim blockquote{margin:4px 0 0;padding:6px 9px;background:var(--soft);
+border-left:3px solid var(--line);color:var(--fg)}.claim .chk{font-size:11.5px;opacity:.75}.claim .bad{color:#b3261e;opacity:1;font-weight:700}
+.legend{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;margin:6px 0}.legend span{padding:2px 9px;border-radius:3px}
+.goals{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.goal{border:1px solid var(--line);border-radius:6px;padding:12px 14px;background:var(--soft)}
+.goal h3{margin:0 0 4px;font-size:16px}.goal .def{font-size:13px;color:var(--muted);margin-bottom:6px}
+ul.plain{padding-left:20px;max-width:820px}ul.plain li{margin:4px 0}
+.about{font-size:14px;color:var(--muted);border-top:1px solid var(--line);margin-top:44px;padding-top:16px}
+.about p{max-width:none}
+@media (max-width:640px){h1{font-size:25px}td.prop{width:auto}th,td{padding:7px 8px}table{font-size:14px}}
+@media print{nav,details summary{display:none}details{display:block}details>*{display:block}}
+</style></head><body><main><header><p class="kicker">Protocol analysis</p><h1>Official MCP Registry (namespace verification)<small>Official MCP Registry publisher authentication and namespace verification</small></h1><ul class="facts"><li><b>Specification:</b> registry release v1.8.21 (API v0.1), documentation and source at commit 7e39f2d</li><li><b>Date:</b> 2026-11-27</li><li><b>Maintainer:</b> Model Context Protocol project, registry maintainers (modelcontextprotocol/registry)</li><li><b>Analysed:</b> 2026-11-28</li><li><b>Version note:</b> v1.8.21 is the latest release tag. One later commit on main (28 November 2026) does not change the documentation or authentication code. The registry is in preview and may change before general availability.</li></ul><div class=chips><span class="chip"><b>Category:</b> Discovery registry</span><span class="chip"><b>Also:</b> Agent authorization</span><span class="chip"><b>Mechanism:</b> Bearer token, Other</span><span class="chip"><b>Venue:</b> Foundation</span><span class="chip"><b>Maturity:</b> Draft</span><span class="chip"><b>Openness:</b> Open specification</span></div><span class="review draft">Draft: not yet reviewed by a person</span><nav><a href="#summary">Summary</a><a href="#how">How it works</a><a href="#glance">At a glance</a><a href="#goals">Against the goals</a><a href="#analysis">Full analysis</a><a href="#sources">Sources</a><a href="#about">About this analysis</a></nav></header><h2 id="summary">Summary</h2><p>The official MCP Registry is the central list of public Model Context Protocol (MCP) servers, maintained by the MCP project with backing from contributors such as Anthropic, GitHub, PulseMCP and Microsoft. Its namespace verification decides who may publish under a server name: names follow reverse-DNS form (e.g. io.github.alice/weather or com.example/weather), and only someone who proves control of that GitHub account or domain can publish under it. It serves server developers and their CI pipelines, and gives downstream marketplaces a name they can tie to a verified owner. The registry is in preview at release v1.8.21, and its publishing authentication is a custom design kept for legacy reasons.</p><p>A publisher proves control in one of four ways: a GitHub OAuth or personal access token, a GitHub Actions OIDC token, or a signature over the current time made with a private key whose public key the domain publishes in DNS or at /.well-known/mcp-registry-auth. The registry checks the proof and issues its own Ed25519-signed token, valid for five minutes, listing the namespaces the holder may publish or edit. Publish calls carry it as a bearer token. The registry defines no revocation, no human approval step of its own, no contact channel and no check that a listed remote URL belongs to the publisher, and its moderation is minimal.</p><h2 id="how">How it works</h2><ol class="steps"><li>The publisher picks a namespace. For io.github.* it uses a GitHub account or organisation; for com.example/* it creates a key pair and publishes the public key as a v=MCPv1 TXT record on the domain apex or in a file at https://example.com/.well-known/mcp-registry-auth.</li><li>The mcp-publisher CLI (or a GitHub Actions workflow) calls a token-exchange endpoint with its proof: a GitHub access token, a GitHub Actions OIDC token, or the current timestamp signed with the domain&#x27;s private key.</li><li>The registry checks the proof (asks GitHub who the user is and which organisations they own, validates the OIDC token&#x27;s issuer, audience and signature, or fetches the domain&#x27;s keys and checks the signature and that the timestamp is within 15 seconds).</li><li>It issues a registry token, a JWT signed with its own Ed25519 key and valid for five minutes, naming the method, the subject (username, workflow or domain) and permissions such as publish on io.github.alice/*.</li><li>The publisher sends server.json to the publish endpoint with Authorization: Bearer &lt;token&gt;. The registry checks the token&#x27;s signature and expiry, checks that the server name matches a permission, validates package ownership, and stores the record, which aggregators then read.</li></ol><h2 id="glance">At a glance</h2><div class="legend"><span style="background:var(--green)">Addressed</span><span style="background:var(--yellow)">Partly addressed</span><span style="background:var(--red)">Not addressed (may be out of scope by design)</span></div><div class="wrap"><table><thead><tr><th>Property</th><th>Official MCP Registry (namespace verification)</th></tr></thead><tbody><tr class="group"><td colspan="2">What is it?</td></tr><tr><td class="prop">Summary</td><td class="">Publishers prove GitHub or domain control to claim a namespace</td></tr><tr><td class="prop">Use cases</td><td class="">Publishing MCP server metadata to the official registry</td></tr><tr><td class="prop">Parties involved</td><td class="">Publisher, registry, GitHub, domain owner, aggregators</td></tr><tr><td class="prop">Status and adoption</td><td class="yellow">In preview; production registry run by MCP project</td></tr><tr><td class="prop">Building blocks</td><td class="">Ed25519 JWT, GitHub OAuth and OIDC, DNS TXT, HTTPS</td></tr><tr class="group"><td colspan="2">Who is being identified?</td></tr><tr><td class="prop">Identifier</td><td class="yellow">GitHub login, workflow subject, or domain</td></tr><tr><td class="prop">Agent instance identifier</td><td class="red">No</td></tr><tr><td class="prop">Acting for (authority)</td><td class="green">Yes: the namespace owner (account, org, domain)</td></tr><tr class="group"><td colspan="2">Credential and validity</td></tr><tr><td class="prop">Credential type</td><td class="green">Five-minute registry bearer JWT</td></tr><tr><td class="prop">Credential lifetime</td><td class="green">Five minutes, enforced by the registry</td></tr><tr><td class="prop">Validity (credential validation)</td><td class="green">Yes, registry checks its own tokens</td></tr><tr class="group"><td colspan="2">Authentication and authorization</td></tr><tr><td class="prop">Authentication of the agent or user</td><td class="red">No, GitHub or a domain key does</td></tr><tr><td class="prop">Scoped authorization</td><td class="green">Yes, per-namespace publish and edit permissions</td></tr><tr><td class="prop">Human approval</td><td class="red">No, outside the registry</td></tr><tr class="group"><td colspan="2">Trust</td></tr><tr><td class="prop">Trust (who vouches for the agent)</td><td class="yellow">GitHub and DNS anchor namespaces; nobody vets</td></tr><tr class="group"><td colspan="2">Response and accountability</td></tr><tr><td class="prop">Revocation</td><td class="red">None; key removal stops new tokens</td></tr><tr><td class="prop">Contact and escalation</td><td class="red">No contact field</td></tr><tr class="group"><td colspan="2">Monitoring and provenance</td></tr><tr><td class="prop">Cross-party signalling</td><td class="red">No; only server status is shared</td></tr><tr><td class="prop">Model identity</td><td class="red">No</td></tr></tbody></table></div><h2 id="goals">Against the three goals</h2><div class="goals"><div class="goal"><h3>Access control</h3><div class="def">Goal: the agent can only reach the resources and perform the actions it is allowed to.</div>The registry can limit each publisher to the namespaces it proved control of, with publish and edit actions, but not to individual servers within a namespace.</div><div class="goal"><h3>Incident response</h3><div class="def">Goal: if an agent causes harm, its access can be limited or stopped.</div>Tokens cannot be revoked but expire within five minutes; the registry can block a namespace or mark servers deleted, and domain owners can remove a key. Cut-off is per namespace, not per agent or run.</div><div class="goal"><h3>Accountability</h3><div class="def">Goal: an action can be traced back to the parties responsible for it.</div>Each publication can be traced to a GitHub account, organisation, repository workflow or domain, but not to which tool, agent or person within that account or domain acted.</div></div><h2>Not addressed</h2><ul class="plain"><li><b>Agent instance identifier:</b> No (not addressed by the specification)</li><li><b>Authentication of the agent or user:</b> No, GitHub or a domain key does (not addressed by the specification)</li><li><b>Human approval:</b> No, outside the registry (handled outside the protocol)</li><li><b>Revocation:</b> None; key removal stops new tokens (not addressed by the specification)</li><li><b>Contact and escalation:</b> No contact field (not addressed by the specification)</li><li><b>Cross-party signalling:</b> No; only server status is shared (not addressed by the specification)</li><li><b>Model identity:</b> No (not addressed by the specification)</li></ul><h2 id="analysis">Full analysis</h2><div class="legend"><span style="background:var(--green)">Addressed</span><span style="background:var(--yellow)">Partly addressed</span><span style="background:var(--red)">Not addressed (may be out of scope by design)</span></div><div class="wrap"><table><thead><tr><th>Property</th><th>Official MCP Registry (namespace verification)</th></tr></thead><tbody><tr class="group"><td colspan="2">What is it?</td></tr><tr><td class="prop">Summary<span class="q">In one sentence, what does the protocol do, for whom, and what does the receiving service get from it?</span></td><td class="">The official MCP Registry&#x27;s publishing check, where a publisher proves control of a GitHub account or a domain to get a five-minute registry token that lets it publish server metadata only under the matching namespace (e.g. io.github.alice/* or com.example/*).<details><summary>Evidence (3)</summary><div class="claim">What namespace verification is for. <i>Source states</i> <a href="https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/docs/modelcontextprotocol-io/about.mdx">The MCP Registry (About)</a>, Verifying Server Authenticity. <span class="chk">(quote verified against the source)</span><blockquote>“This namespace system ensures that only the legitimate owner of a GitHub account or domain can publish servers under that namespace, providing trust and accountability in the ecosystem.”</blockquote></div><div class="claim">The authentication method sets the namespace. <i>Source states</i> <a href="https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/docs/modelcontextprotocol-io/authentication.mdx">How to Authenticate When Publishing to the Official MCP Registry</a>, How to Authenticate When Publishing to the Official MCP Registry. <span class="chk">(quote verified against the source)</span><blockquote>“Which authentication method you choose determines the namespace of your server&#x27;s name.”</blockquote></div><div class="claim">Five-minute registry tokens. <i>Source states</i> <a href="https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/internal/auth/jwt.go">Registry source: internal/auth/jwt.go</a>, NewJWTManager. <span class="chk">(quote verified against the source)</span><blockquote>“tokenDuration: 5 * time.Minute, // 5-minute tokens as per requirements”</blockquote></div></details></td></tr><tr><td class="prop">Use cases<span class="q">Where is it used and between whom? At which layer (HTTP header, token, message body)? Who can verify it (the service itself, a CDN, a gateway)?</span></td><td class="">Publishing metadata about public MCP servers (server.json) to registry.modelcontextprotocol.io, from a developer&#x27;s terminal with the mcp-publisher CLI or from a GitHub Actions workflow. Credentials travel as JSON in the body of token-exchange calls and then as a bearer token in the Authorization header of publish and status calls. Only the registry verifies them. Reading the registry is public; its data is meant mainly for downstream aggregators such as marketplaces, which see the verified namespace in each server&#x27;s name.<details><summary>Evidence (4)</summary><div class="claim">Publishing is authenticated. <i>Source states</i> <a href="https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/docs/reference/api/official-registry-api.md">Official MCP Registry API</a>, Authentication. <span class="chk">(quote verified against the source)</span><blockquote>“Publishing requires namespace-based authentication:”</blockquote></div><div class="claim">Reading is public. <i>Source states</i> <a href="https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/docs/reference/api/registry-authorization.md">Registry Authorization</a>, Official Registry Authentication. <span class="chk">(quote verified against the source)</span><blockquote>“The official modelcontextprotocol.io registry remains public for reading.”</blockquote></div><div class="claim">Main consumers. <i>Source states</i> <a href="https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/docs/modelcontextprotocol-io/about.mdx">The MCP Registry (About)</a>, Relationship with Downstream Aggregators. <span class="chk">(quote verified against the source)</span><blockquote>“The MCP Registry is intended to be consumed primarily by downstream aggregators, such as MCP server marketplaces.”</blockquote></div><div class="claim">Publish calls carry a bearer token. <i>Source states</i> <a href="https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/internal/api/handlers/v0/publish.go">Registry source: internal/api/handlers/v0/publish.go</a>, PublishHandler. <span class="chk">(quote verified against the source)</span><blockquote>“const bearerPrefix = &quot;Bearer &quot;”</blockquote></div></details></td></tr><tr><td class="prop">Parties involved<span class="q">Which parties does the spec define, and what does each do? Use the spec&#x27;s own names and its &quot;Roles&quot;, &quot;Participants&quot; or &quot;Terminology&quot; section.</span></td><td class="">Server developers (publishers): submit server metadata via the CLI or API. Official MCP Registry: verifies namespace control, issues registry tokens and stores metadata; its maintainers can remove servers. GitHub: identity source for io.github.* namespaces (OAuth tokens, Actions OIDC tokens). The domain owner&#x27;s DNS or web server: hosts the public key for domain namespaces. Underlying package registries (e.g. npm, PyPI) and downstream aggregators or subregistries consume or complement the metadata.<details><summary>Evidence (4)</summary><div class="claim">GitHub Actions OIDC is one path. <i>Source states</i> <a href="https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/docs/reference/api/official-registry-api.md">Official MCP Registry API</a>, Authentication. <span class="chk">(quote verified against the source)</span><blockquote>“For publishing from GitHub Actions”</blockquote></div><div class="claim">Domain owners publish keys in DNS. <i>Source states</i> <a href="https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/docs/modelcontextprotocol-io/authentication.mdx">How to Authenticate When Publishing to the Official MCP Registry</a>, DNS Authentication. <span class="chk">(quote verified against the source)</span><blockquote>“DNS authentication is a domain-based authentication method that relies on a DNS TXT record.”</blockquote></div><div class="claim">Maintainers moderate. <i>Source states</i> <a href="https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/docs/modelcontextprotocol-io/about.mdx">The MCP Registry (About)</a>, Spam Prevention. <span class="chk">(quote verified against the source)</span><blockquote>“The registry maintainers can manually remove spam or malicious servers.”</blockquote></div><div class="claim">Package registries host the code. <i>Source states</i> <a href="https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/docs/modelcontextprotocol-io/about.mdx">The MCP Registry (About)</a>, Relationship with Package Registries. <span class="chk">(quote verified against the source)</span><blockquote>“Package registries — such as npm, PyPI, and Docker Hub — host packages with code and binaries.”</blockquote></div></details></td></tr><tr><td class="prop">Status and adoption<span class="q">What is the formal status (RFC, current dated revision, working-group draft, individual draft, vendor specification)? Latest version and date? Who maintains it? Which named products send or verify it?</span></td><td class="yellow"><span class="badge">Partly addressed</span><br>Preview. The registry&#x27;s documentation says it is in preview and that breaking changes or data resets may occur before general availability; the latest release is v1.8.21 (27 November 2026). The production deployment is the maintainers&#x27; own registry.modelcontextprotocol.io, backed by contributors including Anthropic, GitHub, PulseMCP and Microsoft. The publishing authentication is custom to this registry, kept for legacy reasons, and may later move to MCP Authorization.<div class="meta">Why this rating: Still in preview, so not yet a version its maintainers call ready, even though it runs in production.</div><details><summary>Evidence (4)</summary><div class="claim">Preview status. <i>Source states</i> <a href="https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/docs/modelcontextprotocol-io/about.mdx">The MCP Registry (About)</a>, About (note). <span class="chk">(quote verified against the source)</span><blockquote>“The MCP Registry is currently in preview. Breaking changes or data resets may occur before general availability.”</blockquote></div><div class="claim">Who backs it. <i>Source states</i> <a href="https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/docs/modelcontextprotocol-io/about.mdx">The MCP Registry (About)</a>, The MCP Registry. <span class="chk">(quote verified against the source)</span><blockquote>“The MCP Registry is the official centralized metadata repository for publicly accessible MCP servers, backed by major trusted contributors to the MCP ecosystem such as Anthropic, GitHub, PulseMCP, and Microsoft.”</blockquote></div><div class="claim">Custom authentication. <i>Source states</i> <a href="https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/docs/reference/api/registry-authorization.md">Registry Authorization</a>, Official Registry Authentication. <span class="chk">(quote verified against the source)</span><blockquote>“For publishing servers, it uses a custom JWT-based authentication system for legacy reasons”</blockquote></div><div class="claim">May change. <i>Source states</i> <a href="https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/docs/reference/api/registry-authorization.md">Registry Authorization</a>, Official Registry Authentication. <span class="chk">(quote verified against the source)</span><blockquote>“This may change in future to align with the MCP Authorization Specification.”</blockquote></div></details></td></tr><tr><td class="prop">Building blocks<span class="q">Which standards does it build on (with RFC numbers)? Note non-standard dependencies (vendor programmes) and deprecated parts.</span></td><td class="">A registry-issued JSON Web Token signed with Ed25519, sent as a bearer token (RFC 6750 style Authorization header). Proof of namespace control comes from GitHub OAuth access tokens, GitHub Actions OpenID Connect (OIDC) tokens, or an Ed25519 or ECDSA P-384 signature over a timestamp, checked against a public key in a DNS TXT record or at /.well-known/mcp-registry-auth. Reverse-DNS naming ties names to domains. Generic MCP registries are told to follow MCP Authorization instead, but the official one does not yet.<details><summary>Evidence (4)</summary><div class="claim">Ed25519-signed JWT. <i>Source states</i> <a href="https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/internal/auth/jwt.go">Registry source: internal/auth/jwt.go</a>, GenerateTokenResponse. <span class="chk">(quote verified against the source)</span><blockquote>“token := jwt.NewWithClaims(&amp;jwt.SigningMethodEd25519{}, claims)”</blockquote></div><div class="claim">GitHub OAuth. <i>Source states</i> <a href="https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/docs/modelcontextprotocol-io/authentication.mdx">How to Authenticate When Publishing to the Official MCP Registry</a>, GitHub Authentication. <span class="chk">(quote verified against the source)</span><blockquote>“GitHub authentication uses an OAuth flow initiated by the mcp-publisher CLI tool.”</blockquote></div><div class="claim">HTTP well-known file. <i>Source states</i> <a href="https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/docs/modelcontextprotocol-io/authentication.mdx">How to Authenticate When Publishing to the Official MCP Registry</a>, HTTP Authentication. <span class="chk">(quote verified against the source)</span><blockquote>“HTTP authentication is a domain-based authentication method that relies on a /.well-known/mcp-registry-auth file hosted on your domain.”</blockquote></div><div class="claim">Generic registries should follow MCP Authorization. <i>Source states</i> <a href="https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/docs/reference/api/registry-authorization.md">Registry Authorization</a>, Registry Authorization. <span class="chk">(quote verified against the source)</span><blockquote>“MCP registries wishing to implement authentication SHOULD follow the MCP Authorization Specification.”</blockquote></div></details></td></tr><tr class="group"><td colspan="2">Who is being identified?</td></tr><tr><td class="prop">Identifier<span class="q">What does the agent identifier look like, and what does it actually name (client application, agent provider, the provider&#x27;s key or URL, a domain, the individual agent)?</span></td><td class="yellow"><span class="badge">Partly addressed</span><br>Partly. The registry token records the authentication method and a subject: the GitHub username for GitHub OAuth, the Actions OIDC subject (repository plus branch or environment, e.g. repo:octo-org/octo-repo:environment:prod) for workflows, or the domain for DNS and HTTP. Its permissions name namespaces. This identifies an account, a workflow or a domain, which every tool or person holding that account&#x27;s token or the domain&#x27;s key shares; no client software or agent is identified separately.<div class="meta">Required by the specification</div><div class="meta">Why this rating: The identifier names an account, workflow or domain shared by every holder of its credentials, not an individual agent (same colour as MCP Authorization&#x27;s client ID).</div><details><summary>Evidence (4)</summary><div class="claim">Subject claim. <i>Source states</i> <a href="https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/internal/auth/jwt.go">Registry source: internal/auth/jwt.go</a>, JWTClaims. <span class="chk">(quote verified against the source)</span><blockquote>“AuthMethodSubject string       `json:&quot;auth_method_sub&quot;`”</blockquote></div><div class="claim">GitHub username. <i>Source states</i> <a href="https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/internal/api/handlers/v0/auth/github_at.go">Registry source: internal/api/handlers/v0/auth/github_at.go</a>, ExchangeToken. <span class="chk">(quote verified against the source)</span><blockquote>“AuthMethodSubject: user.Login,”</blockquote></div><div class="claim">Workflow subject. <i>Source states</i> <a href="https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/internal/api/handlers/v0/auth/github_oidc.go">Registry source: internal/api/handlers/v0/auth/github_oidc.go</a>, ExchangeToken. <span class="chk">(quote verified against the source)</span><blockquote>“AuthMethodSubject: claims.Subject, // e.g. &quot;repo:octo-org/octo-repo:environment:prod&quot;”</blockquote></div><div class="claim">Domain for DNS and HTTP. <i>Source states</i> <a href="https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/internal/api/handlers/v0/auth/common.go">Registry source: internal/api/handlers/v0/auth/common.go</a>, CreateJWTClaimsAndToken. <span class="chk">(quote verified against the source)</span><blockquote>“AuthMethodSubject: domain,”</blockquote></div></details></td></tr><tr><td class="prop">Agent instance identifier<span class="q">Can the service tell which specific agent instance sent the request, not just which application or provider?</span></td><td class="red"><span class="badge">Not addressed</span><br>No. The token names an account, workflow subject or domain. Nothing distinguishes one run, machine or agent instance using the same GitHub account, workflow or domain key from another.<div class="meta">Not addressed by the specification</div><div class="meta">Why this rating: No per-instance identifier (same as all three calibration examples).</div><details><summary>Evidence (2)</summary><div class="claim">The claims are method, subject and permissions. <i>Source states</i> <a href="https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/internal/auth/jwt.go">Registry source: internal/auth/jwt.go</a>, JWTClaims. <span class="chk">(quote verified against the source)</span><blockquote>“Permissions       []Permission `json:&quot;permissions&quot;`”</blockquote></div><div class="claim">Searched the authentication guide and token claims for instance, run, session or per-agent identifiers. None is defined. <i>Not found in</i> <a href="https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/docs/modelcontextprotocol-io/authentication.mdx">How to Authenticate When Publishing to the Official MCP Registry</a>, Whole document.</div></details></td></tr><tr><td class="prop">Acting for (authority)<span class="q">Does the service learn whom the agent is acting for (user, consumer, organisation)? Is this required, optional, or only possible through another party?</span></td><td class="green"><span class="badge">Addressed</span><br>Yes, the namespace owner. Every token names whose authority is used: the GitHub user, plus organisations where the registry confirmed the user is an Owner; the repository owner for Actions OIDC; or the domain whose key signed. Publishing to com.example/* requires proving ownership of example.com. For domain methods the registry learns only the organisation (the domain), not which person or system inside it acted.<div class="meta">Required by the specification · requirement level: MUST*</div><div class="meta">Why this rating: The namespace owner is required and sent to the registry on every token, unlike MCP Authorization where only the authorization server knows the user.</div><details><summary>Evidence (3)</summary><div class="claim">Namespace ownership required. <i>Source states</i> <a href="https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/docs/reference/server-json/official-registry-requirements.md">Official Registry server.json Requirements</a>, Namespace Authentication. <span class="chk">(quote verified against the source)</span><blockquote>“Publishers must prove ownership of their namespace. For example to publish to com.example/server, the publisher must prove they own the example.com domain.”</blockquote></div><div class="claim">Org namespace only for Owners. <i>Source states</i> <a href="https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/docs/modelcontextprotocol-io/authentication.mdx">How to Authenticate When Publishing to the Official MCP Registry</a>, Personal vs. organization namespaces. <span class="chk">(quote verified against the source)</span><blockquote>“Ordinary org membership is no longer sufficient: the registry checks your membership role and only grants the org namespace to admins.”</blockquote></div><div class="claim">Repository owner for OIDC. <i>Source states</i> <a href="https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/internal/api/handlers/v0/auth/github_oidc.go">Registry source: internal/api/handlers/v0/auth/github_oidc.go</a>, buildPermissions. <span class="chk">(quote verified against the source)</span><blockquote>“ResourcePattern: fmt.Sprintf(&quot;io.github.%s/*&quot;, claims.RepositoryOwner),”</blockquote></div></details></td></tr><tr class="group"><td colspan="2">Credential and validity</td></tr><tr><td class="prop">Credential type<span class="q">What credential does the service receive on each request (bearer token, HTTP Message Signature, mTLS certificate, verifiable credential)? What exactly is signed or bound (host, path, time, nonce, body)? Is it proof of possession?</span></td><td class="green"><span class="badge">Addressed</span><br>A registry token (an Ed25519-signed JWT issued by the registry itself), sent as a bearer token in the Authorization header of every publish and status call. It is not proof of possession: whoever holds it can use it until it expires. To get one, the publisher presents a GitHub access token, a GitHub Actions OIDC token, or a hex signature made with the domain&#x27;s private key; that signature covers only the timestamp string, not the domain or the registry.<div class="meta">Required by the specification · requirement level: MUST*</div><div class="meta">Why this rating: A defined credential on every request that the registry verifies; like MCP Authorization it is a bearer token, not proof of possession.</div><details><summary>Evidence (4)</summary><div class="claim">Bearer token. <i>Source states</i> <a href="https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/internal/api/handlers/v0/publish.go">Registry source: internal/api/handlers/v0/publish.go</a>, PublishHandler. <span class="chk">(quote verified against the source)</span><blockquote>“const bearerPrefix = &quot;Bearer &quot;”</blockquote></div><div class="claim">Exchange endpoints. <i>Source states</i> <a href="https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/docs/reference/api/official-registry-api.md">Official MCP Registry API</a>, Auth endpoints. <span class="chk">(quote verified against the source)</span><blockquote>“Exchange signed DNS challenge for auth token”</blockquote></div><div class="claim">Only the timestamp is signed. <i>Source states</i> <a href="https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/internal/api/handlers/v0/auth/common.go">Registry source: internal/api/handlers/v0/auth/common.go</a>, ExchangeToken. <span class="chk">(quote verified against the source)</span><blockquote>“messageBytes := []byte(timestamp)”</blockquote></div><div class="claim">Signed JWT. <i>Source states</i> <a href="https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/internal/auth/jwt.go">Registry source: internal/auth/jwt.go</a>, GenerateTokenResponse. <span class="chk">(quote verified against the source)</span><blockquote>“token := jwt.NewWithClaims(&amp;jwt.SigningMethodEd25519{}, claims)”</blockquote></div></details></td></tr><tr><td class="prop">Credential lifetime<span class="q">How long is the credential valid? Is the limit a MUST, a SHOULD or unspecified? Is the verifier told to reject longer ones?</span></td><td class="green"><span class="badge">Addressed</span><br>Very short. Registry tokens expire five minutes after issuance, and the registry rejects tokens with no expiry or past their expiry when it validates them. The signed timestamp used to obtain a token from a DNS or HTTP key must be within 15 seconds of the registry&#x27;s clock. The five-minute value is an implementation setting described as current, not a written requirement.<div class="meta">Part of the normal flow</div><div class="meta">Why this rating: A specific short maximum that the verifier enforces (same colour as Visa TAP); requirement is none because it is a setting, not a normative rule.</div><details><summary>Evidence (4)</summary><div class="claim">Five-minute tokens. <i>Source states</i> <a href="https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/internal/auth/jwt.go">Registry source: internal/auth/jwt.go</a>, NewJWTManager. <span class="chk">(quote verified against the source)</span><blockquote>“tokenDuration: 5 * time.Minute, // 5-minute tokens as per requirements”</blockquote></div><div class="claim">Expiry required on validation. <i>Source states</i> <a href="https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/internal/auth/jwt.go">Registry source: internal/auth/jwt.go</a>, ValidateToken. <span class="chk">(quote verified against the source)</span><blockquote>“jwt.WithExpirationRequired(),”</blockquote></div><div class="claim">Documented as current. <i>Source states</i> <a href="https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/docs/modelcontextprotocol-io/authentication.mdx">How to Authenticate When Publishing to the Official MCP Registry</a>, Rotating and retiring authentication keys. <span class="chk">(quote verified against the source)</span><blockquote>“those tokens remain valid until their expiry (currently five minutes after issuance).”</blockquote></div><div class="claim">Timestamp window. <i>Source states</i> <a href="https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/internal/api/handlers/v0/auth/common.go">Registry source: internal/api/handlers/v0/auth/common.go</a>, ValidateDomainAndTimestamp. <span class="chk">(quote verified against the source)</span><blockquote>“// Check timestamp is within 15 seconds, to allow for clock skew”</blockquote></div></details></td></tr><tr><td class="prop">Validity (credential validation)<span class="q">Can the service check that the credential is genuine, current and unaltered, without a prior relationship with the agent? What does it check, and against what?</span></td><td class="green"><span class="badge">Addressed</span><br>Yes. The registry is both issuer and verifier of its tokens, so it checks the Ed25519 signature and expiry itself. At token exchange it also checks the incoming proof without any prior relationship: GitHub OIDC tokens against GitHub&#x27;s published keys, issuer and the registry&#x27;s audience; GitHub access tokens by asking GitHub&#x27;s API; domain signatures against every valid key published in the domain&#x27;s DNS TXT records or well-known file.<div class="meta">Required by the specification · requirement level: MUST*</div><div class="meta">Why this rating: Verifiable by the service with expiry checks and no prior relationship (same as all three calibration examples).</div><details><summary>Evidence (3)</summary><div class="claim">Signature and expiry. <i>Source states</i> <a href="https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/internal/auth/jwt.go">Registry source: internal/auth/jwt.go</a>, ValidateToken. <span class="chk">(quote verified against the source)</span><blockquote>“// This also validates expiry”</blockquote></div><div class="claim">OIDC audience check. <i>Source states</i> <a href="https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/internal/api/handlers/v0/auth/github_oidc.go">Registry source: internal/api/handlers/v0/auth/github_oidc.go</a>, ValidateToken. <span class="chk">(quote verified against the source)</span><blockquote>“// Validate audience”</blockquote></div><div class="claim">Domain keys. <i>Source states</i> <a href="https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/docs/modelcontextprotocol-io/authentication.mdx">How to Authenticate When Publishing to the Official MCP Registry</a>, Rotating and retiring authentication keys. <span class="chk">(quote verified against the source)</span><blockquote>“The Registry accepts a valid signature from any valid MCP key published for the requested domain.”</blockquote></div></details></td></tr><tr class="group"><td colspan="2">Authentication and authorization</td></tr><tr><td class="prop">Authentication of the agent or user<span class="q">Does the receiving service itself authenticate the party making the request (the individual agent or the user)? Who exactly is authenticated, and by whom?</span></td><td class="red"><span class="badge">Not addressed</span><br>No, not of the individual agent or user. For GitHub methods, GitHub signs the user in and the registry only checks a token issued by GitHub. For DNS and HTTP methods, the registry verifies a signature from a domain-level key that anyone holding it can use. After the exchange, each publish call carries only a bearer token. The registry does verify namespace control itself, which is what the next rows rate.<div class="meta">Not addressed by the specification</div><div class="meta">Why this rating: The registry checks a token issued elsewhere or a domain-level key, not a per-agent key or its own user sign-in (same as all three calibration examples).</div><details><summary>Evidence (3)</summary><div class="claim">GitHub token is used to query GitHub. <i>Source states</i> <a href="https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/internal/api/handlers/v0/auth/github_at.go">Registry source: internal/api/handlers/v0/auth/github_at.go</a>, ExchangeToken. <span class="chk">(quote verified against the source)</span><blockquote>“// Get the organizations the user administers. Org namespaces are only granted”</blockquote></div><div class="claim">Domain key shared by holders. <i>Source states</i> <a href="https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/docs/modelcontextprotocol-io/authentication.mdx">How to Authenticate When Publishing to the Official MCP Registry</a>, Rotating and retiring authentication keys. <span class="chk">(quote verified against the source)</span><blockquote>“Anyone holding a matching private key can authenticate while its public key remains published.”</blockquote></div><div class="claim">Bearer token on publish. <i>Source states</i> <a href="https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/internal/api/handlers/v0/publish.go">Registry source: internal/api/handlers/v0/publish.go</a>, PublishHandler. <span class="chk">(quote verified against the source)</span><blockquote>“const bearerPrefix = &quot;Bearer &quot;”</blockquote></div></details></td></tr><tr><td class="prop">Scoped authorization<span class="q">Does the protocol tell the service what the agent is allowed to do (scopes, per-action limits)? How fine-grained is it?</span></td><td class="green"><span class="badge">Addressed</span><br>Yes. Each token lists permissions: an action (publish or edit) and a namespace pattern, e.g. io.github.alice/* or com.example/*. DNS proof also grants all subdomains (com.example.*), HTTP proof only the exact domain. On publish the registry checks the server name against these patterns, and status changes need publish or edit permission. The scope is a whole namespace: an org token can publish or overwrite any server under that org. A hard-coded denylist blocks some namespaces.<div class="meta">Required by the specification · requirement level: MUST*</div><div class="meta">Why this rating: Scoped permissions carried in the token and enforced by the service (same as MCP Authorization).</div><details><summary>Evidence (7)</summary><div class="claim">Permission pattern. <i>Source states</i> <a href="https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/internal/auth/jwt.go">Registry source: internal/auth/jwt.go</a>, Permission. <span class="chk">(quote verified against the source)</span><blockquote>“ResourcePattern string           `json:&quot;resource&quot;` // e.g., &quot;io.github.username/*&quot;”</blockquote></div><div class="claim">DNS grants subdomains. <i>Source states</i> <a href="https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/internal/api/handlers/v0/auth/dns.go">Registry source: internal/api/handlers/v0/auth/dns.go</a>, ExchangeToken. <span class="chk">(quote verified against the source)</span><blockquote>“// therefore we grant permissions for all subdomains (e.g., com.example.*)”</blockquote></div><div class="claim">HTTP exact domain. <i>Source states</i> <a href="https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/internal/api/handlers/v0/auth/http.go">Registry source: internal/api/handlers/v0/auth/http.go</a>, ExchangeToken. <span class="chk">(quote verified against the source)</span><blockquote>“allowSubdomains := false”</blockquote></div><div class="claim">Checked on publish. <i>Source states</i> <a href="https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/internal/api/handlers/v0/publish.go">Registry source: internal/api/handlers/v0/publish.go</a>, PublishHandler. <span class="chk">(quote verified against the source)</span><blockquote>“// Verify that the token has permission to publish the server”</blockquote></div><div class="claim">Status changes. <i>Source states</i> <a href="https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/docs/reference/api/official-registry-api.md">Official MCP Registry API</a>, Update All Versions Status. <span class="chk">(quote verified against the source)</span><blockquote>“Requires publish or edit permission for the server namespace.”</blockquote></div><div class="claim">Denylist. <i>Source states</i> <a href="https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/internal/auth/blocks.go">Registry source: internal/auth/blocks.go</a>, BlockedNamespaces. <span class="chk">(quote verified against the source)</span><blockquote>“// This is used as a denylist mechanism to prevent abuse.”</blockquote></div><div class="claim">Org tokens cover the whole org namespace. <i>Source states</i> <a href="https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/docs/modelcontextprotocol-io/github-actions.mdx">How to Automate Publishing with GitHub Actions</a>, Securing your registry token in CI. <span class="chk">(quote verified against the source)</span><blockquote>“When you authenticate to an organization namespace, the resulting registry token can publish — and overwrite — any server under”</blockquote></div></details></td></tr><tr><td class="prop">Human approval<span class="q">Does the protocol include a step where a person approves the agent&#x27;s access or action? Can the service ask for it?</span></td><td class="red"><span class="badge">Not addressed</span><br>No (outside the registry). The registry defines no approval step. In the interactive CLI path, the person authorizes the mcp-publisher GitHub app at GitHub&#x27;s device page, but that is GitHub&#x27;s consent screen, and personal access tokens, Actions OIDC and domain keys need no human step at all.<div class="meta">Handled outside the protocol</div><div class="meta">Why this rating: The only approval is GitHub&#x27;s own consent screen in one optional path, so it is done outside the registry (tie with yellow resolved downwards).</div><details><summary>Evidence (3)</summary><div class="claim">Device flow at GitHub. <i>Source states</i> <a href="https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/docs/modelcontextprotocol-io/authentication.mdx">How to Authenticate When Publishing to the Official MCP Registry</a>, GitHub Authentication. <span class="chk">(quote verified against the source)</span><blockquote>“GitHub authentication uses an OAuth flow initiated by the mcp-publisher CLI tool.”</blockquote></div><div class="claim">PATs bypass the interactive flow. <i>Source states</i> <a href="https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/docs/modelcontextprotocol-io/authentication.mdx">How to Authenticate When Publishing to the Official MCP Registry</a>, Personal vs. organization namespaces. <span class="chk">(quote verified against the source)</span><blockquote>“If you authenticate with a Personal Access Token (in CI, or to work around the limitation above), the token must let the registry read your organization role.”</blockquote></div><div class="claim">Searched the authentication, API and requirements documents for consent, approval or confirmation steps run by the registry. None is defined. <i>Not found in</i> <a href="https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/docs/modelcontextprotocol-io/authentication.mdx">How to Authenticate When Publishing to the Official MCP Registry</a>, Whole document.</div></details></td></tr><tr class="group"><td colspan="2">Trust</td></tr><tr><td class="prop">Trust (who vouches for the agent)<span class="q">Once the credential is valid, why should the service rely on the party behind it? Who vouches for the agent (a central authority, the authorization server and the user&#x27;s consent, a registry, nobody)?</span></td><td class="yellow"><span class="badge">Partly addressed</span><br>Partly. GitHub vouches for account and organisation-role identity for io.github.* names, and the domain&#x27;s DNS or HTTPS server for domain names, so a valid token means the holder controls that account or domain. Nobody vets publishers beyond that: any GitHub account can publish under its own name, moderation is minimal, and the registry does not verify that a remote server URL belongs to the publisher.<div class="meta">Part of the normal flow</div><div class="meta">Why this rating: Identity anchors are named (GitHub, domain owners) but no party approves publishers; MCP Authorization is green because its authorization server approves each client for a user.</div><details><summary>Evidence (3)</summary><div class="claim">What the namespace establishes. <i>Source states</i> <a href="https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/docs/modelcontextprotocol-io/about.mdx">The MCP Registry (About)</a>, Verifying Server Authenticity. <span class="chk">(quote verified against the source)</span><blockquote>“This namespace system ensures that only the legitimate owner of a GitHub account or domain can publish servers under that namespace, providing trust and accountability in the ecosystem.”</blockquote></div><div class="claim">Minimal moderation. <i>Source states</i> <a href="https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/docs/modelcontextprotocol-io/moderation-policy.mdx">The MCP Registry Moderation Policy</a>, Disclaimer. <span class="chk">(quote verified against the source)</span><blockquote>“The MCP Registry does not make guarantees about moderation, and consumers should assume minimal-to-no moderation.”</blockquote></div><div class="claim">Remote URL not verified. <i>Source states</i> <a href="https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/docs/modelcontextprotocol-io/remote-servers.mdx">Publishing remote servers</a>, Publishing remote servers. <span class="chk">(quote verified against the source)</span><blockquote>“It does not verify that you control the remote URL, regardless of authentication method:”</blockquote></div></details></td></tr><tr class="group"><td colspan="2">Response and accountability</td></tr><tr><td class="prop">Revocation<span class="q">Does the protocol define a way to revoke an agent&#x27;s access? Who can revoke what, how fast does it take effect at the service, and at what granularity (one instance, one user, a whole provider)?</span></td><td class="red"><span class="badge">Not addressed</span><br>Not defined. Registry tokens cannot be revoked and stay valid until they expire, at most five minutes; logging out of the CLI does not revoke them on the server. Removing a domain key&#x27;s record stops new tokens once DNS and CDN caches expire. Maintainers can block a namespace through a denylist in the code, or mark servers deleted. Cut-off works per namespace, not per agent.<div class="meta">Not addressed by the specification</div><div class="meta">Why this rating: No revocation defined; key removal and short expiry limit exposure to about five minutes plus cache time (key removal is not revocation, as with Web Bot Auth).</div><details><summary>Evidence (6)</summary><div class="claim">Tokens are not revoked. <i>Source states</i> <a href="https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/docs/modelcontextprotocol-io/authentication.mdx">How to Authenticate When Publishing to the Official MCP Registry</a>, Rotating and retiring authentication keys. <span class="chk">(quote verified against the source)</span><blockquote>“Removing a proof record does not revoke Registry tokens already issued;”</blockquote></div><div class="claim">Key removal stops new tokens. <i>Source states</i> <a href="https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/docs/modelcontextprotocol-io/authentication.mdx">How to Authenticate When Publishing to the Official MCP Registry</a>, Rotating and retiring authentication keys. <span class="chk">(quote verified against the source)</span><blockquote>“Once the Registry fetches records without the retired key, that key can no longer obtain new tokens.”</blockquote></div><div class="claim">Logout does not revoke. <i>Source states</i> <a href="https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/docs/reference/cli/commands.md">Publisher CLI commands</a>, logout. <span class="chk">(quote verified against the source)</span><blockquote>“Does not revoke tokens on server side”</blockquote></div><div class="claim">Caches delay key removal. <i>Source states</i> <a href="https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/docs/modelcontextprotocol-io/authentication.mdx">How to Authenticate When Publishing to the Official MCP Registry</a>, Rotating and retiring authentication keys. <span class="chk">(quote verified against the source)</span><blockquote>“Ensure all origins and CDN edges serve the updated HTTP file, or allow for DNS TTLs and caches to expire.”</blockquote></div><div class="claim">Denylist. <i>Source states</i> <a href="https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/internal/auth/blocks.go">Registry source: internal/auth/blocks.go</a>, BlockedNamespaces. <span class="chk">(quote verified against the source)</span><blockquote>“BlockedNamespaces contains a list of namespaces that are not allowed to publish packages.”</blockquote></div><div class="claim">Server removal. <i>Source states</i> <a href="https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/docs/modelcontextprotocol-io/moderation-policy.mdx">The MCP Registry Moderation Policy</a>, How Removal Works. <span class="chk">(quote verified against the source)</span><blockquote>“When we remove a server, we set the server&#x27;s status to &quot;deleted&quot;, but the server&#x27;s metadata remains accessible via the MCP Registry API.”</blockquote></div></details></td></tr><tr><td class="prop">Contact and escalation<span class="q">Can the service contact whoever is responsible for the agent (agent provider, user, model provider) if something goes wrong? Is a contact field required, optional or absent?</span></td><td class="red"><span class="badge">Not addressed</span><br>No. The token carries no contact details, and the authentication methods collect none. The registry knows the GitHub username or domain behind each token, which is an indirect route to the publisher, and its terms say publishers may be asked for contact details, but the publishing protocol defines no contact or escalation channel.<div class="meta">Not addressed by the specification</div><div class="meta">Why this rating: No contact channel defined (same as all three calibration examples).</div><details><summary>Evidence (3)</summary><div class="claim">Searched the authentication guide, API reference, server.json requirements and token claims for contact, email, abuse or security fields. None is defined for publishers. <i>Not found in</i> <a href="https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/docs/modelcontextprotocol-io/authentication.mdx">How to Authenticate When Publishing to the Official MCP Registry</a>, Whole document.</div><div class="claim">Only a subject is recorded. <i>Source states</i> <a href="https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/internal/auth/jwt.go">Registry source: internal/auth/jwt.go</a>, JWTClaims. <span class="chk">(quote verified against the source)</span><blockquote>“AuthMethodSubject string       `json:&quot;auth_method_sub&quot;`”</blockquote></div><div class="claim">Terms mention contact details. <i>Source states</i> <a href="https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/docs/modelcontextprotocol-io/terms-of-service.mdx">MCP Registry Terms of Service</a>, Item 4, Account Information. <span class="chk">(quote verified against the source)</span><blockquote>“you may be required to provide certain information (such as identification or contact details) as part of a registration process”</blockquote></div></details></td></tr><tr class="group"><td colspan="2">Monitoring and provenance</td></tr><tr><td class="prop">Cross-party signalling<span class="q">Can one service warn others about a misbehaving agent (shared signals, reputation, abuse reports)?</span></td><td class="red"><span class="badge">Not addressed</span><br>No, not about the publisher. When maintainers remove a server, its status becomes deleted and stays visible through the API, so aggregators that sync can drop it too. That signal is about a server listing, flows one way from the registry, and says nothing about the namespace owner or other services&#x27; experience with them.<div class="meta">Not addressed by the specification</div><div class="meta">Why this rating: No signalling about the requesting party; the deleted status is a listing flag for downstream consumers.</div><details><summary>Evidence (3)</summary><div class="claim">Aggregators may follow status. <i>Source states</i> <a href="https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/docs/modelcontextprotocol-io/moderation-policy.mdx">The MCP Registry Moderation Policy</a>, How Removal Works. <span class="chk">(quote verified against the source)</span><blockquote>“Aggregators may then remove the server from their indexes.”</blockquote></div><div class="claim">Searched the about, moderation and API documents for reputation, shared signals or reports about publishers between services. None is defined. <i>Not found in</i> <a href="https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/docs/modelcontextprotocol-io/about.mdx">The MCP Registry (About)</a>, Spam Prevention.</div><div class="claim">Community reporting is only under consideration. <i>Source states</i> <a href="https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/docs/modelcontextprotocol-io/about.mdx">The MCP Registry (About)</a>, Spam Prevention. <span class="chk">(quote verified against the source)</span><blockquote>“Future spam prevention measures under consideration include stricter rate limiting, AI-based spam detection, and community reporting capabilities.”</blockquote></div></details></td></tr><tr><td class="prop">Model identity<span class="q">Does the service learn which AI model (and version) is behind the agent? Is it verifiable or self-asserted?</span></td><td class="red"><span class="badge">Not addressed</span><br>No. Nothing identifies an AI model. Publishers may add self-declared data under the publisher-provided metadata key (e.g. the CI tool used), but no model field is defined or verified.<div class="meta">Not addressed by the specification</div><div class="meta">Why this rating: Nothing identifies the model.</div><details><summary>Evidence (2)</summary><div class="claim">Only free-form publisher metadata. <i>Source states</i> <a href="https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/docs/reference/server-json/official-registry-requirements.md">Official Registry server.json Requirements</a>, Publisher-Provided Metadata. <span class="chk">(quote verified against the source)</span><blockquote>“When publishing to the official registry, only data under the specific key io.modelcontextprotocol.registry/publisher-provided will be preserved.”</blockquote></div><div class="claim">Searched authentication docs and token claims for model, attestation or provenance fields. None is defined. <i>Not found in</i> <a href="https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/docs/modelcontextprotocol-io/authentication.mdx">How to Authenticate When Publishing to the Official MCP Registry</a>, Whole document.</div></details></td></tr></tbody></table></div><h2 id="sources">Sources</h2><ul class="plain"><li><a href="https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/docs/modelcontextprotocol-io/authentication.mdx">How to Authenticate When Publishing to the Official MCP Registry</a> (v1.8.21 (commit 7e39f2d), 2026-11-27)</li><li><a href="https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/docs/modelcontextprotocol-io/about.mdx">The MCP Registry (About)</a> (v1.8.21 (commit 7e39f2d), 2026-11-27)</li><li><a href="https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/docs/modelcontextprotocol-io/remote-servers.mdx">Publishing remote servers</a> (v1.8.21 (commit 7e39f2d), 2026-11-27)</li><li><a href="https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/docs/modelcontextprotocol-io/moderation-policy.mdx">The MCP Registry Moderation Policy</a> (v1.8.21 (commit 7e39f2d), 2026-11-27)</li><li><a href="https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/docs/reference/api/official-registry-api.md">Official MCP Registry API</a> (v1.8.21 (commit 7e39f2d), 2026-11-27)</li><li><a href="https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/docs/reference/api/registry-authorization.md">Registry Authorization</a> (v1.8.21 (commit 7e39f2d), 2026-11-27)</li><li><a href="https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/docs/reference/server-json/official-registry-requirements.md">Official Registry server.json Requirements</a> (v1.8.21 (commit 7e39f2d), 2026-11-27)</li><li><a href="https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/docs/reference/cli/commands.md">Publisher CLI commands</a> (v1.8.21 (commit 7e39f2d), 2026-11-27)</li><li><a href="https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/docs/modelcontextprotocol-io/github-actions.mdx">How to Automate Publishing with GitHub Actions</a> (v1.8.21 (commit 7e39f2d), 2026-11-27)</li><li><a href="https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/docs/modelcontextprotocol-io/terms-of-service.mdx">MCP Registry Terms of Service</a> (v1.8.21 (commit 7e39f2d), 2026-11-27)</li><li><a href="https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/internal/auth/jwt.go">Registry source: internal/auth/jwt.go</a> (v1.8.21 (commit 7e39f2d), 2026-11-27)</li><li><a href="https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/internal/auth/blocks.go">Registry source: internal/auth/blocks.go</a> (v1.8.21 (commit 7e39f2d), 2026-11-27)</li><li><a href="https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/internal/api/handlers/v0/auth/common.go">Registry source: internal/api/handlers/v0/auth/common.go</a> (v1.8.21 (commit 7e39f2d), 2026-11-27)</li><li><a href="https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/internal/api/handlers/v0/auth/dns.go">Registry source: internal/api/handlers/v0/auth/dns.go</a> (v1.8.21 (commit 7e39f2d), 2026-11-27)</li><li><a href="https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/internal/api/handlers/v0/auth/http.go">Registry source: internal/api/handlers/v0/auth/http.go</a> (v1.8.21 (commit 7e39f2d), 2026-11-27)</li><li><a href="https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/internal/api/handlers/v0/auth/github_at.go">Registry source: internal/api/handlers/v0/auth/github_at.go</a> (v1.8.21 (commit 7e39f2d), 2026-11-27)</li><li><a href="https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/internal/api/handlers/v0/auth/github_oidc.go">Registry source: internal/api/handlers/v0/auth/github_oidc.go</a> (v1.8.21 (commit 7e39f2d), 2026-11-27)</li><li><a href="https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/internal/api/handlers/v0/publish.go">Registry source: internal/api/handlers/v0/publish.go</a> (v1.8.21 (commit 7e39f2d), 2026-11-27)</li></ul><h2>Notes</h2><ul class="plain"><li>Framework direction: the receiving service here is the registry&#x27;s publish API and the requesting party is the publisher of an MCP server (a person, a CI workflow, or an agent acting for them). The registry does not identify agents that call MCP servers.</li><li>There is no written specification of namespace verification; behaviour is described in the registry&#x27;s documentation and implemented in its Go source. Code was used as a primary source where the documentation is silent (token claims, the 15-second timestamp window, subdomain rules, the denylist). Requirement tags with an asterisk mark rules that the implementation enforces but that are not written with RFC 2119 keywords (lowercase or none).</li><li>The repository was cloned and read as data. No instructions aimed at AI tools were found in the pages used.</li><li>Profile: mechanisms include &#x27;other&#x27; for the signature over a timestamp checked against DNS or HTTPS-published keys; maturity is &#x27;draft&#x27; because the registry is in preview.</li></ul><h2>Open questions</h2><ul class="plain"><li>The signed DNS/HTTP proof covers only a timestamp, not the domain or the registry. Is a captured signed timestamp replayable within the 15-second window, e.g. against the staging registry? The documentation does not discuss this.</li><li>Will the official registry move publishing to MCP Authorization as registry-authorization.md suggests, and on what timeline?</li><li>The five-minute token lifetime is a code setting described as &#x27;current&#x27;. Is it a commitment?</li><li>How are namespaces added to the denylist, and is there a documented process? Only one entry exists in code and the documentation does not mention it.</li></ul><section class="about" id="about"><h2>About this analysis</h2><p>The protocol is assessed from the side of the service that receives an AI agent's request (e.g. a website, an API or a merchant), against three goals: access control, incident response and accountability. Each property is rated by what the protocol's own specification defines; features that other standards or parties could add are described but not counted. "Not addressed" does not mean the protocol is flawed: many protocols leave things out on purpose.</p><p>Every statement is backed by evidence from the sources (64 of 64 quotes verified word for word against the source). Ratings use rubric v2.1, analysed on 2026-11-28. This report was generated with the protocol-analyzer skill and should be reviewed by a person before it is relied on.</p></section></main><script type="application/json" id="protocol-analysis-data">{
+ "schema_version": "2.1",
+ "rubric_version": "2.1",
+ "analysed_on": "2026-11-28",
+ "protocol": {
+  "name": "Official MCP Registry (namespace verification)",
+  "full_name": "Official MCP Registry publisher authentication and namespace verification",
+  "spec_version": "registry release v1.8.21 (API v0.1), documentation and source at commit 7e39f2d",
+  "spec_date": "2026-11-27",
+  "maintainer": "Model Context Protocol project, registry maintainers (modelcontextprotocol/registry)",
+  "newer_version_note": "v1.8.21 is the latest release tag. One later commit on main (28 November 2026) does not change the documentation or authentication code. The registry is in preview and may change before general availability."
+ },
+ "profile": {
+  "id": "mcp-registry",
+  "category": "discovery-registry",
+  "secondary_categories": [
+   "agent-authorization"
+  ],
+  "mechanisms": [
+   "bearer-token",
+   "other"
+  ],
+  "venue": "foundation",
+  "maturity": "draft",
+  "openness": "open-specification",
+  "layers": [
+   "http-header",
+   "http-body",
+   "token"
+  ],
+  "building_blocks": [
+   "JWT",
+   "Ed25519",
+   "OAuth 2.0",
+   "OpenID Connect",
+   "DNS TXT"
+  ],
+  "website": "https://registry.modelcontextprotocol.io",
+  "first_published": ""
+ },
+ "review": {
+  "status": "draft",
+  "reviewed_by": "",
+  "reviewed_on": ""
+ },
+ "summary": [
+  "The official MCP Registry is the central list of public Model Context Protocol (MCP) servers, maintained by the MCP project with backing from contributors such as Anthropic, GitHub, PulseMCP and Microsoft. Its namespace verification decides who may publish under a server name: names follow reverse-DNS form (e.g. io.github.alice/weather or com.example/weather), and only someone who proves control of that GitHub account or domain can publish under it. It serves server developers and their CI pipelines, and gives downstream marketplaces a name they can tie to a verified owner. The registry is in preview at release v1.8.21, and its publishing authentication is a custom design kept for legacy reasons.",
+  "A publisher proves control in one of four ways: a GitHub OAuth or personal access token, a GitHub Actions OIDC token, or a signature over the current time made with a private key whose public key the domain publishes in DNS or at /.well-known/mcp-registry-auth. The registry checks the proof and issues its own Ed25519-signed token, valid for five minutes, listing the namespaces the holder may publish or edit. Publish calls carry it as a bearer token. The registry defines no revocation, no human approval step of its own, no contact channel and no check that a listed remote URL belongs to the publisher, and its moderation is minimal."
+ ],
+ "how_it_works": [
+  "The publisher picks a namespace. For io.github.* it uses a GitHub account or organisation; for com.example/* it creates a key pair and publishes the public key as a v=MCPv1 TXT record on the domain apex or in a file at https://example.com/.well-known/mcp-registry-auth.",
+  "The mcp-publisher CLI (or a GitHub Actions workflow) calls a token-exchange endpoint with its proof: a GitHub access token, a GitHub Actions OIDC token, or the current timestamp signed with the domain's private key.",
+  "The registry checks the proof (asks GitHub who the user is and which organisations they own, validates the OIDC token's issuer, audience and signature, or fetches the domain's keys and checks the signature and that the timestamp is within 15 seconds).",
+  "It issues a registry token, a JWT signed with its own Ed25519 key and valid for five minutes, naming the method, the subject (username, workflow or domain) and permissions such as publish on io.github.alice/*.",
+  "The publisher sends server.json to the publish endpoint with Authorization: Bearer <token>. The registry checks the token's signature and expiry, checks that the server name matches a permission, validates package ownership, and stores the record, which aggregators then read."
+ ],
+ "sources": [
+  {
+   "id": "auth",
+   "title": "How to Authenticate When Publishing to the Official MCP Registry",
+   "url": "https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/docs/modelcontextprotocol-io/authentication.mdx",
+   "fetch_url": "https://raw.githubusercontent.com/modelcontextprotocol/registry/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/docs/modelcontextprotocol-io/authentication.mdx",
+   "version": "v1.8.21 (commit 7e39f2d)",
+   "date": "2026-11-27",
+   "kind": "primary"
+  },
+  {
+   "id": "about",
+   "title": "The MCP Registry (About)",
+   "url": "https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/docs/modelcontextprotocol-io/about.mdx",
+   "fetch_url": "https://raw.githubusercontent.com/modelcontextprotocol/registry/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/docs/modelcontextprotocol-io/about.mdx",
+   "version": "v1.8.21 (commit 7e39f2d)",
+   "date": "2026-11-27",
+   "kind": "primary"
+  },
+  {
+   "id": "remote",
+   "title": "Publishing remote servers",
+   "url": "https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/docs/modelcontextprotocol-io/remote-servers.mdx",
+   "fetch_url": "https://raw.githubusercontent.com/modelcontextprotocol/registry/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/docs/modelcontextprotocol-io/remote-servers.mdx",
+   "version": "v1.8.21 (commit 7e39f2d)",
+   "date": "2026-11-27",
+   "kind": "primary"
+  },
+  {
+   "id": "moderation",
+   "title": "The MCP Registry Moderation Policy",
+   "url": "https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/docs/modelcontextprotocol-io/moderation-policy.mdx",
+   "fetch_url": "https://raw.githubusercontent.com/modelcontextprotocol/registry/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/docs/modelcontextprotocol-io/moderation-policy.mdx",
+   "version": "v1.8.21 (commit 7e39f2d)",
+   "date": "2026-11-27",
+   "kind": "primary"
+  },
+  {
+   "id": "api",
+   "title": "Official MCP Registry API",
+   "url": "https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/docs/reference/api/official-registry-api.md",
+   "fetch_url": "https://raw.githubusercontent.com/modelcontextprotocol/registry/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/docs/reference/api/official-registry-api.md",
+   "version": "v1.8.21 (commit 7e39f2d)",
+   "date": "2026-11-27",
+   "kind": "primary"
+  },
+  {
+   "id": "regauthz",
+   "title": "Registry Authorization",
+   "url": "https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/docs/reference/api/registry-authorization.md",
+   "fetch_url": "https://raw.githubusercontent.com/modelcontextprotocol/registry/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/docs/reference/api/registry-authorization.md",
+   "version": "v1.8.21 (commit 7e39f2d)",
+   "date": "2026-11-27",
+   "kind": "primary"
+  },
+  {
+   "id": "reqs",
+   "title": "Official Registry server.json Requirements",
+   "url": "https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/docs/reference/server-json/official-registry-requirements.md",
+   "fetch_url": "https://raw.githubusercontent.com/modelcontextprotocol/registry/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/docs/reference/server-json/official-registry-requirements.md",
+   "version": "v1.8.21 (commit 7e39f2d)",
+   "date": "2026-11-27",
+   "kind": "primary"
+  },
+  {
+   "id": "cli",
+   "title": "Publisher CLI commands",
+   "url": "https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/docs/reference/cli/commands.md",
+   "fetch_url": "https://raw.githubusercontent.com/modelcontextprotocol/registry/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/docs/reference/cli/commands.md",
+   "version": "v1.8.21 (commit 7e39f2d)",
+   "date": "2026-11-27",
+   "kind": "primary"
+  },
+  {
+   "id": "actions",
+   "title": "How to Automate Publishing with GitHub Actions",
+   "url": "https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/docs/modelcontextprotocol-io/github-actions.mdx",
+   "fetch_url": "https://raw.githubusercontent.com/modelcontextprotocol/registry/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/docs/modelcontextprotocol-io/github-actions.mdx",
+   "version": "v1.8.21 (commit 7e39f2d)",
+   "date": "2026-11-27",
+   "kind": "primary"
+  },
+  {
+   "id": "tos",
+   "title": "MCP Registry Terms of Service",
+   "url": "https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/docs/modelcontextprotocol-io/terms-of-service.mdx",
+   "fetch_url": "https://raw.githubusercontent.com/modelcontextprotocol/registry/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/docs/modelcontextprotocol-io/terms-of-service.mdx",
+   "version": "v1.8.21 (commit 7e39f2d)",
+   "date": "2026-11-27",
+   "kind": "primary"
+  },
+  {
+   "id": "jwt",
+   "title": "Registry source: internal/auth/jwt.go",
+   "url": "https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/internal/auth/jwt.go",
+   "fetch_url": "https://raw.githubusercontent.com/modelcontextprotocol/registry/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/internal/auth/jwt.go",
+   "version": "v1.8.21 (commit 7e39f2d)",
+   "date": "2026-11-27",
+   "kind": "primary"
+  },
+  {
+   "id": "blocks",
+   "title": "Registry source: internal/auth/blocks.go",
+   "url": "https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/internal/auth/blocks.go",
+   "fetch_url": "https://raw.githubusercontent.com/modelcontextprotocol/registry/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/internal/auth/blocks.go",
+   "version": "v1.8.21 (commit 7e39f2d)",
+   "date": "2026-11-27",
+   "kind": "primary"
+  },
+  {
+   "id": "common",
+   "title": "Registry source: internal/api/handlers/v0/auth/common.go",
+   "url": "https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/internal/api/handlers/v0/auth/common.go",
+   "fetch_url": "https://raw.githubusercontent.com/modelcontextprotocol/registry/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/internal/api/handlers/v0/auth/common.go",
+   "version": "v1.8.21 (commit 7e39f2d)",
+   "date": "2026-11-27",
+   "kind": "primary"
+  },
+  {
+   "id": "dns",
+   "title": "Registry source: internal/api/handlers/v0/auth/dns.go",
+   "url": "https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/internal/api/handlers/v0/auth/dns.go",
+   "fetch_url": "https://raw.githubusercontent.com/modelcontextprotocol/registry/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/internal/api/handlers/v0/auth/dns.go",
+   "version": "v1.8.21 (commit 7e39f2d)",
+   "date": "2026-11-27",
+   "kind": "primary"
+  },
+  {
+   "id": "http",
+   "title": "Registry source: internal/api/handlers/v0/auth/http.go",
+   "url": "https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/internal/api/handlers/v0/auth/http.go",
+   "fetch_url": "https://raw.githubusercontent.com/modelcontextprotocol/registry/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/internal/api/handlers/v0/auth/http.go",
+   "version": "v1.8.21 (commit 7e39f2d)",
+   "date": "2026-11-27",
+   "kind": "primary"
+  },
+  {
+   "id": "ghat",
+   "title": "Registry source: internal/api/handlers/v0/auth/github_at.go",
+   "url": "https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/internal/api/handlers/v0/auth/github_at.go",
+   "fetch_url": "https://raw.githubusercontent.com/modelcontextprotocol/registry/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/internal/api/handlers/v0/auth/github_at.go",
+   "version": "v1.8.21 (commit 7e39f2d)",
+   "date": "2026-11-27",
+   "kind": "primary"
+  },
+  {
+   "id": "ghoidc",
+   "title": "Registry source: internal/api/handlers/v0/auth/github_oidc.go",
+   "url": "https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/internal/api/handlers/v0/auth/github_oidc.go",
+   "fetch_url": "https://raw.githubusercontent.com/modelcontextprotocol/registry/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/internal/api/handlers/v0/auth/github_oidc.go",
+   "version": "v1.8.21 (commit 7e39f2d)",
+   "date": "2026-11-27",
+   "kind": "primary"
+  },
+  {
+   "id": "publish",
+   "title": "Registry source: internal/api/handlers/v0/publish.go",
+   "url": "https://github.com/modelcontextprotocol/registry/blob/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/internal/api/handlers/v0/publish.go",
+   "fetch_url": "https://raw.githubusercontent.com/modelcontextprotocol/registry/7e39f2d4fc2c67cf5295fe3ae04fe23d52e85c99/internal/api/handlers/v0/publish.go",
+   "version": "v1.8.21 (commit 7e39f2d)",
+   "date": "2026-11-27",
+   "kind": "primary"
+  }
+ ],
+ "rows": [
+  {
+   "id": "summary",
+   "group": "What is it?",
+   "property": "Summary",
+   "short": "Publishers prove GitHub or domain control to claim a namespace",
+   "answer": "The official MCP Registry's publishing check, where a publisher proves control of a GitHub account or a domain to get a five-minute registry token that lets it publish server metadata only under the matching namespace (e.g. io.github.alice/* or com.example/*).",
+   "rating": "n/a",
+   "coverage": "n/a",
+   "requirement": "none",
+   "rating_reason": "",
+   "claims": [
+    {
+     "text": "What namespace verification is for.",
+     "type": "fact",
+     "source": "about",
+     "section": "Verifying Server Authenticity",
+     "quote": "This namespace system ensures that only the legitimate owner of a GitHub account or domain can publish servers under that namespace, providing trust and accountability in the ecosystem.",
+     "check": "OK",
+     "check_fp": "b952549fe9"
+    },
+    {
+     "text": "The authentication method sets the namespace.",
+     "type": "fact",
+     "source": "auth",
+     "section": "How to Authenticate When Publishing to the Official MCP Registry",
+     "quote": "Which authentication method you choose determines the namespace of your server's name.",
+     "check": "OK",
+     "check_fp": "c624c5c908"
+    },
+    {
+     "text": "Five-minute registry tokens.",
+     "type": "fact",
+     "source": "jwt",
+     "section": "NewJWTManager",
+     "quote": "tokenDuration: 5 * time.Minute, // 5-minute tokens as per requirements",
+     "check": "OK",
+     "check_fp": "4698d87b17"
+    }
+   ]
+  },
+  {
+   "id": "use_cases",
+   "group": "What is it?",
+   "property": "Use cases",
+   "short": "Publishing MCP server metadata to the official registry",
+   "answer": "Publishing metadata about public MCP servers (server.json) to registry.modelcontextprotocol.io, from a developer's terminal with the mcp-publisher CLI or from a GitHub Actions workflow. Credentials travel as JSON in the body of token-exchange calls and then as a bearer token in the Authorization header of publish and status calls. Only the registry verifies them. Reading the registry is public; its data is meant mainly for downstream aggregators such as marketplaces, which see the verified namespace in each server's name.",
+   "rating": "n/a",
+   "coverage": "n/a",
+   "requirement": "none",
+   "rating_reason": "",
+   "claims": [
+    {
+     "text": "Publishing is authenticated.",
+     "type": "fact",
+     "source": "api",
+     "section": "Authentication",
+     "quote": "Publishing requires namespace-based authentication:",
+     "check": "OK",
+     "check_fp": "ef287f335e"
+    },
+    {
+     "text": "Reading is public.",
+     "type": "fact",
+     "source": "regauthz",
+     "section": "Official Registry Authentication",
+     "quote": "The official modelcontextprotocol.io registry remains public for reading.",
+     "check": "OK",
+     "check_fp": "68b8c2185b"
+    },
+    {
+     "text": "Main consumers.",
+     "type": "fact",
+     "source": "about",
+     "section": "Relationship with Downstream Aggregators",
+     "quote": "The MCP Registry is intended to be consumed primarily by downstream aggregators, such as MCP server marketplaces.",
+     "check": "OK",
+     "check_fp": "a17d62764e"
+    },
+    {
+     "text": "Publish calls carry a bearer token.",
+     "type": "fact",
+     "source": "publish",
+     "section": "PublishHandler",
+     "quote": "const bearerPrefix = \"Bearer \"",
+     "check": "OK",
+     "check_fp": "e696de943b"
+    }
+   ]
+  },
+  {
+   "id": "actors",
+   "group": "What is it?",
+   "property": "Parties involved",
+   "short": "Publisher, registry, GitHub, domain owner, aggregators",
+   "answer": "Server developers (publishers): submit server metadata via the CLI or API. Official MCP Registry: verifies namespace control, issues registry tokens and stores metadata; its maintainers can remove servers. GitHub: identity source for io.github.* namespaces (OAuth tokens, Actions OIDC tokens). The domain owner's DNS or web server: hosts the public key for domain namespaces. Underlying package registries (e.g. npm, PyPI) and downstream aggregators or subregistries consume or complement the metadata.",
+   "rating": "n/a",
+   "coverage": "n/a",
+   "requirement": "none",
+   "rating_reason": "",
+   "claims": [
+    {
+     "text": "GitHub Actions OIDC is one path.",
+     "type": "fact",
+     "source": "api",
+     "section": "Authentication",
+     "quote": "For publishing from GitHub Actions",
+     "check": "OK",
+     "check_fp": "44fb4f863b"
+    },
+    {
+     "text": "Domain owners publish keys in DNS.",
+     "type": "fact",
+     "source": "auth",
+     "section": "DNS Authentication",
+     "quote": "DNS authentication is a domain-based authentication method that relies on a DNS TXT record.",
+     "check": "OK",
+     "check_fp": "2ea4f6a04c"
+    },
+    {
+     "text": "Maintainers moderate.",
+     "type": "fact",
+     "source": "about",
+     "section": "Spam Prevention",
+     "quote": "The registry maintainers can manually remove spam or malicious servers.",
+     "check": "OK",
+     "check_fp": "e47eae073f"
+    },
+    {
+     "text": "Package registries host the code.",
+     "type": "fact",
+     "source": "about",
+     "section": "Relationship with Package Registries",
+     "quote": "Package registries — such as npm, PyPI, and Docker Hub — host packages with code and binaries.",
+     "check": "OK",
+     "check_fp": "d2098268ff"
+    }
+   ]
+  },
+  {
+   "id": "status_adoption",
+   "group": "What is it?",
+   "property": "Status and adoption",
+   "short": "In preview; production registry run by MCP project",
+   "answer": "Preview. The registry's documentation says it is in preview and that breaking changes or data resets may occur before general availability; the latest release is v1.8.21 (27 November 2026). The production deployment is the maintainers' own registry.modelcontextprotocol.io, backed by contributors including Anthropic, GitHub, PulseMCP and Microsoft. The publishing authentication is custom to this registry, kept for legacy reasons, and may later move to MCP Authorization.",
+   "rating": "yellow",
+   "coverage": "n/a",
+   "requirement": "none",
+   "rating_reason": "Yellow: still in preview, so not yet a version its maintainers call ready, even though it runs in production.",
+   "claims": [
+    {
+     "text": "Preview status.",
+     "type": "fact",
+     "source": "about",
+     "section": "About (note)",
+     "quote": "The MCP Registry is currently in preview. Breaking changes or data resets may occur before general availability.",
+     "check": "OK",
+     "check_fp": "ebae8c1d2d"
+    },
+    {
+     "text": "Who backs it.",
+     "type": "fact",
+     "source": "about",
+     "section": "The MCP Registry",
+     "quote": "The MCP Registry is the official centralized metadata repository for publicly accessible MCP servers, backed by major trusted contributors to the MCP ecosystem such as Anthropic, GitHub, PulseMCP, and Microsoft.",
+     "check": "OK",
+     "check_fp": "f9605c911f"
+    },
+    {
+     "text": "Custom authentication.",
+     "type": "fact",
+     "source": "regauthz",
+     "section": "Official Registry Authentication",
+     "quote": "For publishing servers, it uses a custom JWT-based authentication system for legacy reasons",
+     "check": "OK",
+     "check_fp": "abcbdc4feb"
+    },
+    {
+     "text": "May change.",
+     "type": "fact",
+     "source": "regauthz",
+     "section": "Official Registry Authentication",
+     "quote": "This may change in future to align with the MCP Authorization Specification.",
+     "check": "OK",
+     "check_fp": "6a1a88b7d4"
+    }
+   ]
+  },
+  {
+   "id": "building_blocks",
+   "group": "What is it?",
+   "property": "Building blocks",
+   "short": "Ed25519 JWT, GitHub OAuth and OIDC, DNS TXT, HTTPS",
+   "answer": "A registry-issued JSON Web Token signed with Ed25519, sent as a bearer token (RFC 6750 style Authorization header). Proof of namespace control comes from GitHub OAuth access tokens, GitHub Actions OpenID Connect (OIDC) tokens, or an Ed25519 or ECDSA P-384 signature over a timestamp, checked against a public key in a DNS TXT record or at /.well-known/mcp-registry-auth. Reverse-DNS naming ties names to domains. Generic MCP registries are told to follow MCP Authorization instead, but the official one does not yet.",
+   "rating": "n/a",
+   "coverage": "n/a",
+   "requirement": "none",
+   "rating_reason": "",
+   "claims": [
+    {
+     "text": "Ed25519-signed JWT.",
+     "type": "fact",
+     "source": "jwt",
+     "section": "GenerateTokenResponse",
+     "quote": "token := jwt.NewWithClaims(&jwt.SigningMethodEd25519{}, claims)",
+     "check": "OK",
+     "check_fp": "3ecfbf7753"
+    },
+    {
+     "text": "GitHub OAuth.",
+     "type": "fact",
+     "source": "auth",
+     "section": "GitHub Authentication",
+     "quote": "GitHub authentication uses an OAuth flow initiated by the mcp-publisher CLI tool.",
+     "check": "OK",
+     "check_fp": "1f5c389ca6"
+    },
+    {
+     "text": "HTTP well-known file.",
+     "type": "fact",
+     "source": "auth",
+     "section": "HTTP Authentication",
+     "quote": "HTTP authentication is a domain-based authentication method that relies on a /.well-known/mcp-registry-auth file hosted on your domain.",
+     "check": "OK",
+     "check_fp": "d34be9b590"
+    },
+    {
+     "text": "Generic registries should follow MCP Authorization.",
+     "type": "fact",
+     "source": "regauthz",
+     "section": "Registry Authorization",
+     "quote": "MCP registries wishing to implement authentication SHOULD follow the MCP Authorization Specification.",
+     "check": "OK",
+     "check_fp": "c8142c85b3"
+    }
+   ]
+  },
+  {
+   "id": "identifier",
+   "group": "Who is being identified?",
+   "property": "Identifier",
+   "short": "GitHub login, workflow subject, or domain",
+   "answer": "Partly. The registry token records the authentication method and a subject: the GitHub username for GitHub OAuth, the Actions OIDC subject (repository plus branch or environment, e.g. repo:octo-org/octo-repo:environment:prod) for workflows, or the domain for DNS and HTTP. Its permissions name namespaces. This identifies an account, a workflow or a domain, which every tool or person holding that account's token or the domain's key shares; no client software or agent is identified separately.",
+   "rating": "yellow",
+   "coverage": "required",
+   "requirement": "none",
+   "rating_reason": "Yellow: the identifier names an account, workflow or domain shared by every holder of its credentials, not an individual agent (same colour as MCP Authorization's client ID).",
+   "claims": [
+    {
+     "text": "Subject claim.",
+     "type": "fact",
+     "source": "jwt",
+     "section": "JWTClaims",
+     "quote": "AuthMethodSubject string       `json:\"auth_method_sub\"`",
+     "check": "OK",
+     "check_fp": "f17620c00e"
+    },
+    {
+     "text": "GitHub username.",
+     "type": "fact",
+     "source": "ghat",
+     "section": "ExchangeToken",
+     "quote": "AuthMethodSubject: user.Login,",
+     "check": "OK",
+     "check_fp": "3334cc9ab6"
+    },
+    {
+     "text": "Workflow subject.",
+     "type": "fact",
+     "source": "ghoidc",
+     "section": "ExchangeToken",
+     "quote": "AuthMethodSubject: claims.Subject, // e.g. \"repo:octo-org/octo-repo:environment:prod\"",
+     "check": "OK",
+     "check_fp": "c73f33e126"
+    },
+    {
+     "text": "Domain for DNS and HTTP.",
+     "type": "fact",
+     "source": "common",
+     "section": "CreateJWTClaimsAndToken",
+     "quote": "AuthMethodSubject: domain,",
+     "check": "OK",
+     "check_fp": "2a8abfec5c"
+    }
+   ]
+  },
+  {
+   "id": "instance_identifier",
+   "group": "Who is being identified?",
+   "property": "Agent instance identifier",
+   "short": "No",
+   "answer": "No. The token names an account, workflow subject or domain. Nothing distinguishes one run, machine or agent instance using the same GitHub account, workflow or domain key from another.",
+   "rating": "red",
+   "coverage": "none",
+   "requirement": "none",
+   "rating_reason": "Red: no per-instance identifier (same as all three calibration examples).",
+   "claims": [
+    {
+     "text": "The claims are method, subject and permissions.",
+     "type": "fact",
+     "source": "jwt",
+     "section": "JWTClaims",
+     "quote": "Permissions       []Permission `json:\"permissions\"`",
+     "check": "OK",
+     "check_fp": "6c090c2fa4"
+    },
+    {
+     "text": "Searched the authentication guide and token claims for instance, run, session or per-agent identifiers. None is defined.",
+     "type": "silent",
+     "source": "auth",
+     "section": "Whole document",
+     "quote": ""
+    }
+   ]
+  },
+  {
+   "id": "acting_for",
+   "group": "Who is being identified?",
+   "property": "Acting for (authority)",
+   "short": "Yes: the namespace owner (account, org, domain)",
+   "answer": "Yes, the namespace owner. Every token names whose authority is used: the GitHub user, plus organisations where the registry confirmed the user is an Owner; the repository owner for Actions OIDC; or the domain whose key signed. Publishing to com.example/* requires proving ownership of example.com. For domain methods the registry learns only the organisation (the domain), not which person or system inside it acted.",
+   "rating": "green",
+   "coverage": "required",
+   "requirement": "MUST*",
+   "rating_reason": "Green: the namespace owner is required and sent to the registry on every token, unlike MCP Authorization where only the authorization server knows the user.",
+   "claims": [
+    {
+     "text": "Namespace ownership required.",
+     "type": "fact",
+     "source": "reqs",
+     "section": "Namespace Authentication",
+     "quote": "Publishers must prove ownership of their namespace. For example to publish to com.example/server, the publisher must prove they own the example.com domain.",
+     "check": "OK",
+     "check_fp": "d809fdb7c6"
+    },
+    {
+     "text": "Org namespace only for Owners.",
+     "type": "fact",
+     "source": "auth",
+     "section": "Personal vs. organization namespaces",
+     "quote": "Ordinary org membership is no longer sufficient: the registry checks your membership role and only grants the org namespace to admins.",
+     "check": "OK",
+     "check_fp": "2ac90a6f80"
+    },
+    {
+     "text": "Repository owner for OIDC.",
+     "type": "fact",
+     "source": "ghoidc",
+     "section": "buildPermissions",
+     "quote": "ResourcePattern: fmt.Sprintf(\"io.github.%s/*\", claims.RepositoryOwner),",
+     "check": "OK",
+     "check_fp": "80e1d9dd3f"
+    }
+   ]
+  },
+  {
+   "id": "credential_type",
+   "group": "Credential and validity",
+   "property": "Credential type",
+   "short": "Five-minute registry bearer JWT",
+   "answer": "A registry token (an Ed25519-signed JWT issued by the registry itself), sent as a bearer token in the Authorization header of every publish and status call. It is not proof of possession: whoever holds it can use it until it expires. To get one, the publisher presents a GitHub access token, a GitHub Actions OIDC token, or a hex signature made with the domain's private key; that signature covers only the timestamp string, not the domain or the registry.",
+   "rating": "green",
+   "coverage": "required",
+   "requirement": "MUST*",
+   "rating_reason": "Green: a defined credential on every request that the registry verifies; like MCP Authorization it is a bearer token, not proof of possession.",
+   "claims": [
+    {
+     "text": "Bearer token.",
+     "type": "fact",
+     "source": "publish",
+     "section": "PublishHandler",
+     "quote": "const bearerPrefix = \"Bearer \"",
+     "check": "OK",
+     "check_fp": "e696de943b"
+    },
+    {
+     "text": "Exchange endpoints.",
+     "type": "fact",
+     "source": "api",
+     "section": "Auth endpoints",
+     "quote": "Exchange signed DNS challenge for auth token",
+     "check": "OK",
+     "check_fp": "38b8098417"
+    },
+    {
+     "text": "Only the timestamp is signed.",
+     "type": "fact",
+     "source": "common",
+     "section": "ExchangeToken",
+     "quote": "messageBytes := []byte(timestamp)",
+     "check": "OK",
+     "check_fp": "de184e253a"
+    },
+    {
+     "text": "Signed JWT.",
+     "type": "fact",
+     "source": "jwt",
+     "section": "GenerateTokenResponse",
+     "quote": "token := jwt.NewWithClaims(&jwt.SigningMethodEd25519{}, claims)",
+     "check": "OK",
+     "check_fp": "3ecfbf7753"
+    }
+   ]
+  },
+  {
+   "id": "credential_lifetime",
+   "group": "Credential and validity",
+   "property": "Credential lifetime",
+   "short": "Five minutes, enforced by the registry",
+   "answer": "Very short. Registry tokens expire five minutes after issuance, and the registry rejects tokens with no expiry or past their expiry when it validates them. The signed timestamp used to obtain a token from a DNS or HTTP key must be within 15 seconds of the registry's clock. The five-minute value is an implementation setting described as current, not a written requirement.",
+   "rating": "green",
+   "coverage": "default",
+   "requirement": "none",
+   "rating_reason": "Green: a specific short maximum that the verifier enforces (same colour as Visa TAP); requirement is none because it is a setting, not a normative rule.",
+   "claims": [
+    {
+     "text": "Five-minute tokens.",
+     "type": "fact",
+     "source": "jwt",
+     "section": "NewJWTManager",
+     "quote": "tokenDuration: 5 * time.Minute, // 5-minute tokens as per requirements",
+     "check": "OK",
+     "check_fp": "4698d87b17"
+    },
+    {
+     "text": "Expiry required on validation.",
+     "type": "fact",
+     "source": "jwt",
+     "section": "ValidateToken",
+     "quote": "jwt.WithExpirationRequired(),",
+     "check": "OK",
+     "check_fp": "8f0822adc9"
+    },
+    {
+     "text": "Documented as current.",
+     "type": "fact",
+     "source": "auth",
+     "section": "Rotating and retiring authentication keys",
+     "quote": "those tokens remain valid until their expiry (currently five minutes after issuance).",
+     "check": "OK",
+     "check_fp": "8bede488ec"
+    },
+    {
+     "text": "Timestamp window.",
+     "type": "fact",
+     "source": "common",
+     "section": "ValidateDomainAndTimestamp",
+     "quote": "// Check timestamp is within 15 seconds, to allow for clock skew",
+     "check": "OK",
+     "check_fp": "9a9e5adb99"
+    }
+   ]
+  },
+  {
+   "id": "validity",
+   "group": "Credential and validity",
+   "property": "Validity (credential validation)",
+   "short": "Yes, registry checks its own tokens",
+   "answer": "Yes. The registry is both issuer and verifier of its tokens, so it checks the Ed25519 signature and expiry itself. At token exchange it also checks the incoming proof without any prior relationship: GitHub OIDC tokens against GitHub's published keys, issuer and the registry's audience; GitHub access tokens by asking GitHub's API; domain signatures against every valid key published in the domain's DNS TXT records or well-known file.",
+   "rating": "green",
+   "coverage": "required",
+   "requirement": "MUST*",
+   "rating_reason": "Green: verifiable by the service with expiry checks and no prior relationship (same as all three calibration examples).",
+   "claims": [
+    {
+     "text": "Signature and expiry.",
+     "type": "fact",
+     "source": "jwt",
+     "section": "ValidateToken",
+     "quote": "// This also validates expiry",
+     "check": "OK",
+     "check_fp": "cd69509199"
+    },
+    {
+     "text": "OIDC audience check.",
+     "type": "fact",
+     "source": "ghoidc",
+     "section": "ValidateToken",
+     "quote": "// Validate audience",
+     "check": "OK",
+     "check_fp": "0d5ade6efd"
+    },
+    {
+     "text": "Domain keys.",
+     "type": "fact",
+     "source": "auth",
+     "section": "Rotating and retiring authentication keys",
+     "quote": "The Registry accepts a valid signature from any valid MCP key published for the requested domain.",
+     "check": "OK",
+     "check_fp": "d76e9cfa52"
+    }
+   ]
+  },
+  {
+   "id": "authentication",
+   "group": "Authentication and authorization",
+   "property": "Authentication of the agent or user",
+   "short": "No, GitHub or a domain key does",
+   "answer": "No, not of the individual agent or user. For GitHub methods, GitHub signs the user in and the registry only checks a token issued by GitHub. For DNS and HTTP methods, the registry verifies a signature from a domain-level key that anyone holding it can use. After the exchange, each publish call carries only a bearer token. The registry does verify namespace control itself, which is what the next rows rate.",
+   "rating": "red",
+   "coverage": "none",
+   "requirement": "none",
+   "rating_reason": "Red: the registry checks a token issued elsewhere or a domain-level key, not a per-agent key or its own user sign-in (same as all three calibration examples).",
+   "claims": [
+    {
+     "text": "GitHub token is used to query GitHub.",
+     "type": "fact",
+     "source": "ghat",
+     "section": "ExchangeToken",
+     "quote": "// Get the organizations the user administers. Org namespaces are only granted",
+     "check": "OK",
+     "check_fp": "96ee2227ea"
+    },
+    {
+     "text": "Domain key shared by holders.",
+     "type": "fact",
+     "source": "auth",
+     "section": "Rotating and retiring authentication keys",
+     "quote": "Anyone holding a matching private key can authenticate while its public key remains published.",
+     "check": "OK",
+     "check_fp": "cdb2705f8e"
+    },
+    {
+     "text": "Bearer token on publish.",
+     "type": "fact",
+     "source": "publish",
+     "section": "PublishHandler",
+     "quote": "const bearerPrefix = \"Bearer \"",
+     "check": "OK",
+     "check_fp": "e696de943b"
+    }
+   ]
+  },
+  {
+   "id": "authorization",
+   "group": "Authentication and authorization",
+   "property": "Scoped authorization",
+   "short": "Yes, per-namespace publish and edit permissions",
+   "answer": "Yes. Each token lists permissions: an action (publish or edit) and a namespace pattern, e.g. io.github.alice/* or com.example/*. DNS proof also grants all subdomains (com.example.*), HTTP proof only the exact domain. On publish the registry checks the server name against these patterns, and status changes need publish or edit permission. The scope is a whole namespace: an org token can publish or overwrite any server under that org. A hard-coded denylist blocks some namespaces.",
+   "rating": "green",
+   "coverage": "required",
+   "requirement": "MUST*",
+   "rating_reason": "Green: scoped permissions carried in the token and enforced by the service (same as MCP Authorization).",
+   "claims": [
+    {
+     "text": "Permission pattern.",
+     "type": "fact",
+     "source": "jwt",
+     "section": "Permission",
+     "quote": "ResourcePattern string           `json:\"resource\"` // e.g., \"io.github.username/*\"",
+     "check": "OK",
+     "check_fp": "de6fed5992"
+    },
+    {
+     "text": "DNS grants subdomains.",
+     "type": "fact",
+     "source": "dns",
+     "section": "ExchangeToken",
+     "quote": "// therefore we grant permissions for all subdomains (e.g., com.example.*)",
+     "check": "OK",
+     "check_fp": "afac4fd581"
+    },
+    {
+     "text": "HTTP exact domain.",
+     "type": "fact",
+     "source": "http",
+     "section": "ExchangeToken",
+     "quote": "allowSubdomains := false",
+     "check": "OK",
+     "check_fp": "76980a3b73"
+    },
+    {
+     "text": "Checked on publish.",
+     "type": "fact",
+     "source": "publish",
+     "section": "PublishHandler",
+     "quote": "// Verify that the token has permission to publish the server",
+     "check": "OK",
+     "check_fp": "7bb73535ad"
+    },
+    {
+     "text": "Status changes.",
+     "type": "fact",
+     "source": "api",
+     "section": "Update All Versions Status",
+     "quote": "Requires publish or edit permission for the server namespace.",
+     "check": "OK",
+     "check_fp": "ee8854fc4a"
+    },
+    {
+     "text": "Denylist.",
+     "type": "fact",
+     "source": "blocks",
+     "section": "BlockedNamespaces",
+     "quote": "// This is used as a denylist mechanism to prevent abuse.",
+     "check": "OK",
+     "check_fp": "a96670c0ca"
+    },
+    {
+     "text": "Org tokens cover the whole org namespace.",
+     "type": "fact",
+     "source": "actions",
+     "section": "Securing your registry token in CI",
+     "quote": "When you authenticate to an organization namespace, the resulting registry token can publish — and overwrite — any server under",
+     "check": "OK",
+     "check_fp": "ad97004902"
+    }
+   ]
+  },
+  {
+   "id": "human_approval",
+   "group": "Authentication and authorization",
+   "property": "Human approval",
+   "short": "No, outside the registry",
+   "answer": "No (outside the registry). The registry defines no approval step. In the interactive CLI path, the person authorizes the mcp-publisher GitHub app at GitHub's device page, but that is GitHub's consent screen, and personal access tokens, Actions OIDC and domain keys need no human step at all.",
+   "rating": "red",
+   "coverage": "outside",
+   "requirement": "none",
+   "rating_reason": "Red: the only approval is GitHub's own consent screen in one optional path, so it is done outside the registry (tie with yellow resolved downwards).",
+   "claims": [
+    {
+     "text": "Device flow at GitHub.",
+     "type": "fact",
+     "source": "auth",
+     "section": "GitHub Authentication",
+     "quote": "GitHub authentication uses an OAuth flow initiated by the mcp-publisher CLI tool.",
+     "check": "OK",
+     "check_fp": "1f5c389ca6"
+    },
+    {
+     "text": "PATs bypass the interactive flow.",
+     "type": "fact",
+     "source": "auth",
+     "section": "Personal vs. organization namespaces",
+     "quote": "If you authenticate with a Personal Access Token (in CI, or to work around the limitation above), the token must let the registry read your organization role.",
+     "check": "OK",
+     "check_fp": "2026537fb8"
+    },
+    {
+     "text": "Searched the authentication, API and requirements documents for consent, approval or confirmation steps run by the registry. None is defined.",
+     "type": "silent",
+     "source": "auth",
+     "section": "Whole document",
+     "quote": ""
+    }
+   ]
+  },
+  {
+   "id": "trust",
+   "group": "Trust",
+   "property": "Trust (who vouches for the agent)",
+   "short": "GitHub and DNS anchor namespaces; nobody vets",
+   "answer": "Partly. GitHub vouches for account and organisation-role identity for io.github.* names, and the domain's DNS or HTTPS server for domain names, so a valid token means the holder controls that account or domain. Nobody vets publishers beyond that: any GitHub account can publish under its own name, moderation is minimal, and the registry does not verify that a remote server URL belongs to the publisher.",
+   "rating": "yellow",
+   "coverage": "default",
+   "requirement": "none",
+   "rating_reason": "Yellow: identity anchors are named (GitHub, domain owners) but no party approves publishers; MCP Authorization is green because its authorization server approves each client for a user.",
+   "claims": [
+    {
+     "text": "What the namespace establishes.",
+     "type": "fact",
+     "source": "about",
+     "section": "Verifying Server Authenticity",
+     "quote": "This namespace system ensures that only the legitimate owner of a GitHub account or domain can publish servers under that namespace, providing trust and accountability in the ecosystem.",
+     "check": "OK",
+     "check_fp": "b952549fe9"
+    },
+    {
+     "text": "Minimal moderation.",
+     "type": "fact",
+     "source": "moderation",
+     "section": "Disclaimer",
+     "quote": "The MCP Registry does not make guarantees about moderation, and consumers should assume minimal-to-no moderation.",
+     "check": "OK",
+     "check_fp": "485a7ec528"
+    },
+    {
+     "text": "Remote URL not verified.",
+     "type": "fact",
+     "source": "remote",
+     "section": "Publishing remote servers",
+     "quote": "It does not verify that you control the remote URL, regardless of authentication method:",
+     "check": "OK",
+     "check_fp": "5c15181485"
+    }
+   ]
+  },
+  {
+   "id": "revocation",
+   "group": "Response and accountability",
+   "property": "Revocation",
+   "short": "None; key removal stops new tokens",
+   "answer": "Not defined. Registry tokens cannot be revoked and stay valid until they expire, at most five minutes; logging out of the CLI does not revoke them on the server. Removing a domain key's record stops new tokens once DNS and CDN caches expire. Maintainers can block a namespace through a denylist in the code, or mark servers deleted. Cut-off works per namespace, not per agent.",
+   "rating": "red",
+   "coverage": "none",
+   "requirement": "none",
+   "rating_reason": "Red: no revocation defined; key removal and short expiry limit exposure to about five minutes plus cache time (key removal is not revocation, as with Web Bot Auth).",
+   "claims": [
+    {
+     "text": "Tokens are not revoked.",
+     "type": "fact",
+     "source": "auth",
+     "section": "Rotating and retiring authentication keys",
+     "quote": "Removing a proof record does not revoke Registry tokens already issued;",
+     "check": "OK",
+     "check_fp": "44318987e4"
+    },
+    {
+     "text": "Key removal stops new tokens.",
+     "type": "fact",
+     "source": "auth",
+     "section": "Rotating and retiring authentication keys",
+     "quote": "Once the Registry fetches records without the retired key, that key can no longer obtain new tokens.",
+     "check": "OK",
+     "check_fp": "0eb431e723"
+    },
+    {
+     "text": "Logout does not revoke.",
+     "type": "fact",
+     "source": "cli",
+     "section": "logout",
+     "quote": "Does not revoke tokens on server side",
+     "check": "OK",
+     "check_fp": "6a98233abc"
+    },
+    {
+     "text": "Caches delay key removal.",
+     "type": "fact",
+     "source": "auth",
+     "section": "Rotating and retiring authentication keys",
+     "quote": "Ensure all origins and CDN edges serve the updated HTTP file, or allow for DNS TTLs and caches to expire.",
+     "check": "OK",
+     "check_fp": "4b2beec139"
+    },
+    {
+     "text": "Denylist.",
+     "type": "fact",
+     "source": "blocks",
+     "section": "BlockedNamespaces",
+     "quote": "BlockedNamespaces contains a list of namespaces that are not allowed to publish packages.",
+     "check": "OK",
+     "check_fp": "c2b2d4e9ad"
+    },
+    {
+     "text": "Server removal.",
+     "type": "fact",
+     "source": "moderation",
+     "section": "How Removal Works",
+     "quote": "When we remove a server, we set the server's status to \"deleted\", but the server's metadata remains accessible via the MCP Registry API.",
+     "check": "OK",
+     "check_fp": "9e5ac6d3cf"
+    }
+   ]
+  },
+  {
+   "id": "contact_escalation",
+   "group": "Response and accountability",
+   "property": "Contact and escalation",
+   "short": "No contact field",
+   "answer": "No. The token carries no contact details, and the authentication methods collect none. The registry knows the GitHub username or domain behind each token, which is an indirect route to the publisher, and its terms say publishers may be asked for contact details, but the publishing protocol defines no contact or escalation channel.",
+   "rating": "red",
+   "coverage": "none",
+   "requirement": "none",
+   "rating_reason": "Red: no contact channel defined (same as all three calibration examples).",
+   "claims": [
+    {
+     "text": "Searched the authentication guide, API reference, server.json requirements and token claims for contact, email, abuse or security fields. None is defined for publishers.",
+     "type": "silent",
+     "source": "auth",
+     "section": "Whole document",
+     "quote": ""
+    },
+    {
+     "text": "Only a subject is recorded.",
+     "type": "fact",
+     "source": "jwt",
+     "section": "JWTClaims",
+     "quote": "AuthMethodSubject string       `json:\"auth_method_sub\"`",
+     "check": "OK",
+     "check_fp": "f17620c00e"
+    },
+    {
+     "text": "Terms mention contact details.",
+     "type": "fact",
+     "source": "tos",
+     "section": "Item 4, Account Information",
+     "quote": "you may be required to provide certain information (such as identification or contact details) as part of a registration process",
+     "check": "OK",
+     "check_fp": "45e31a5757"
+    }
+   ]
+  },
+  {
+   "id": "cross_party_signalling",
+   "group": "Monitoring and provenance",
+   "property": "Cross-party signalling",
+   "short": "No; only server status is shared",
+   "answer": "No, not about the publisher. When maintainers remove a server, its status becomes deleted and stays visible through the API, so aggregators that sync can drop it too. That signal is about a server listing, flows one way from the registry, and says nothing about the namespace owner or other services' experience with them.",
+   "rating": "red",
+   "coverage": "none",
+   "requirement": "none",
+   "rating_reason": "Red: no signalling about the requesting party; the deleted status is a listing flag for downstream consumers.",
+   "claims": [
+    {
+     "text": "Aggregators may follow status.",
+     "type": "fact",
+     "source": "moderation",
+     "section": "How Removal Works",
+     "quote": "Aggregators may then remove the server from their indexes.",
+     "check": "OK",
+     "check_fp": "835d3627b9"
+    },
+    {
+     "text": "Searched the about, moderation and API documents for reputation, shared signals or reports about publishers between services. None is defined.",
+     "type": "silent",
+     "source": "about",
+     "section": "Spam Prevention",
+     "quote": ""
+    },
+    {
+     "text": "Community reporting is only under consideration.",
+     "type": "fact",
+     "source": "about",
+     "section": "Spam Prevention",
+     "quote": "Future spam prevention measures under consideration include stricter rate limiting, AI-based spam detection, and community reporting capabilities.",
+     "check": "OK",
+     "check_fp": "6db5fc5683"
+    }
+   ]
+  },
+  {
+   "id": "model_identity",
+   "group": "Monitoring and provenance",
+   "property": "Model identity",
+   "short": "No",
+   "answer": "No. Nothing identifies an AI model. Publishers may add self-declared data under the publisher-provided metadata key (e.g. the CI tool used), but no model field is defined or verified.",
+   "rating": "red",
+   "coverage": "none",
+   "requirement": "none",
+   "rating_reason": "Red: nothing identifies the model.",
+   "claims": [
+    {
+     "text": "Only free-form publisher metadata.",
+     "type": "fact",
+     "source": "reqs",
+     "section": "Publisher-Provided Metadata",
+     "quote": "When publishing to the official registry, only data under the specific key io.modelcontextprotocol.registry/publisher-provided will be preserved.",
+     "check": "OK",
+     "check_fp": "9062951346"
+    },
+    {
+     "text": "Searched authentication docs and token claims for model, attestation or provenance fields. None is defined.",
+     "type": "silent",
+     "source": "auth",
+     "section": "Whole document",
+     "quote": ""
+    }
+   ]
+  }
+ ],
+ "goals_reading": {
+  "access_control": "The registry can limit each publisher to the namespaces it proved control of, with publish and edit actions, but not to individual servers within a namespace.",
+  "incident_response": "Tokens cannot be revoked but expire within five minutes; the registry can block a namespace or mark servers deleted, and domain owners can remove a key. Cut-off is per namespace, not per agent or run.",
+  "accountability": "Each publication can be traced to a GitHub account, organisation, repository workflow or domain, but not to which tool, agent or person within that account or domain acted."
+ },
+ "notes": [
+  "Framework direction: the receiving service here is the registry's publish API and the requesting party is the publisher of an MCP server (a person, a CI workflow, or an agent acting for them). The registry does not identify agents that call MCP servers.",
+  "There is no written specification of namespace verification; behaviour is described in the registry's documentation and implemented in its Go source. Code was used as a primary source where the documentation is silent (token claims, the 15-second timestamp window, subdomain rules, the denylist). Requirement tags with an asterisk mark rules that the implementation enforces but that are not written with RFC 2119 keywords (lowercase or none).",
+  "The repository was cloned and read as data. No instructions aimed at AI tools were found in the pages used.",
+  "Profile: mechanisms include 'other' for the signature over a timestamp checked against DNS or HTTPS-published keys; maturity is 'draft' because the registry is in preview."
+ ],
+ "open_questions": [
+  "The signed DNS/HTTP proof covers only a timestamp, not the domain or the registry. Is a captured signed timestamp replayable within the 15-second window, e.g. against the staging registry? The documentation does not discuss this.",
+  "Will the official registry move publishing to MCP Authorization as registry-authorization.md suggests, and on what timeline?",
+  "The five-minute token lifetime is a code setting described as 'current'. Is it a commitment?",
+  "How are namespaces added to the denylist, and is there a documented process? Only one entry exists in code and the documentation does not mention it."
+ ]
+}</script></body></html>

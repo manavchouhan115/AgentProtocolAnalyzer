@@ -1,0 +1,931 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ANP (did:wba): protocol analysis</title><style>
+:root{--bg:#ffffff;--fg:#1d2127;--muted:#5d6470;--line:#d5d9df;--soft:#f5f6f8;--head:#1f3a5f;--headfg:#ffffff;
+--group:#e3eaf4;--green:#cfe8c4;--yellow:#fbecb3;--red:#f6c9c4;--link:#1a5bb8;--accent:#1f3a5f}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#14171b;--fg:#e5e7ea;--muted:#a2a9b3;
+--line:#343a42;--soft:#1c2026;--head:#2a4a75;--group:#212b38;--green:#284a2b;--yellow:#55481a;--red:#5a2a27;
+--link:#8db8f5;--accent:#8db8f5}}
+:root[data-theme="dark"]{--bg:#14171b;--fg:#e5e7ea;--muted:#a2a9b3;--line:#343a42;--soft:#1c2026;--head:#2a4a75;
+--group:#212b38;--green:#284a2b;--yellow:#55481a;--red:#5a2a27;--link:#8db8f5;--accent:#8db8f5}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+main{max-width:1080px;margin:0 auto;padding:32px 16px 64px}
+header{border-bottom:1px solid var(--line);padding-bottom:18px;margin-bottom:8px}
+.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
+h1{font-size:30px;line-height:1.2;margin:0 0 6px}h1 small{display:block;font-size:17px;font-weight:400;color:var(--muted);margin-top:4px}
+h2{font-size:21px;margin:40px 0 12px;padding-top:4px}
+.facts{display:flex;flex-wrap:wrap;gap:8px 18px;margin:14px 0 0;padding:0;list-style:none;font-size:14px;color:var(--muted)}
+.facts b{color:var(--fg);font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0}.chip{font-size:12.5px;padding:2px 9px;border-radius:12px;
+border:1px solid var(--line);background:var(--soft)}.chip b{font-weight:600}
+.review{display:inline-block;font-size:12.5px;font-weight:600;padding:2px 9px;border-radius:12px;margin-top:10px}
+.review.draft{background:var(--yellow)}.review.reviewed{background:var(--green)}
+nav{font-size:14px;margin:14px 0 0;display:flex;flex-wrap:wrap;gap:6px 14px}nav a{color:var(--link);text-decoration:none}
+a{color:var(--link)}p{margin:0 0 12px;max-width:760px}
+ol.steps{padding-left:22px;max-width:780px}ol.steps li{margin:6px 0;padding-left:4px}
+.wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:15px}
+th,td{border:1px solid var(--line);padding:9px 11px;vertical-align:top;text-align:left}
+th{background:var(--head);color:var(--headfg);font-weight:600}
+tr.group td{background:var(--group);font-weight:700;font-size:14px;letter-spacing:.02em}
+td.prop{width:27%;font-weight:600}td.prop .q{display:block;font-weight:400;font-size:13px;color:var(--muted);margin-top:3px}
+td.green{background:var(--green)}td.yellow{background:var(--yellow)}td.red{background:var(--red)}
+.badge{display:inline-block;font-size:12px;font-weight:700;padding:1px 7px;border-radius:10px;margin-bottom:5px;
+border:1px solid currentColor;opacity:.85}
+.meta{font-size:13px;color:var(--fg);opacity:.8;margin-top:7px}
+details{margin-top:8px}summary{cursor:pointer;font-size:13px;color:var(--fg);opacity:.85}
+.claim{font-size:13px;margin:8px 0 0}.claim blockquote{margin:4px 0 0;padding:6px 9px;background:var(--soft);
+border-left:3px solid var(--line);color:var(--fg)}.claim .chk{font-size:11.5px;opacity:.75}.claim .bad{color:#b3261e;opacity:1;font-weight:700}
+.legend{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;margin:6px 0}.legend span{padding:2px 9px;border-radius:3px}
+.goals{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.goal{border:1px solid var(--line);border-radius:6px;padding:12px 14px;background:var(--soft)}
+.goal h3{margin:0 0 4px;font-size:16px}.goal .def{font-size:13px;color:var(--muted);margin-bottom:6px}
+ul.plain{padding-left:20px;max-width:820px}ul.plain li{margin:4px 0}
+.about{font-size:14px;color:var(--muted);border-top:1px solid var(--line);margin-top:44px;padding-top:16px}
+.about p{max-width:none}
+@media (max-width:640px){h1{font-size:25px}td.prop{width:auto}th,td{padding:7px 8px}table{font-size:14px}}
+@media print{nav,details summary{display:none}details{display:block}details>*{display:block}}
+</style></head><body><main><header><p class="kicker">Protocol analysis</p><h1>ANP (did:wba)<small>Agent Network Protocol: DID Authentication (ANP-02) and did:wba method (ANP-03)</small></h1><ul class="facts"><li><b>Specification:</b> ANP 1.2: ANP-02 v1.2 and ANP-03 v1.2 (Released)</li><li><b>Date:</b> 2026-09-24</li><li><b>Maintainer:</b> ANP Open Source Community (initiated by Gaowei Chang)</li><li><b>Analysed:</b> 2026-11-28</li><li><b>Version note:</b> Analysed at commit 0837cfd (23 October 2026). Since the v1.2 tag (24 September 2026) ANP-02 is unchanged and ANP-03 changed only its copyright line. ANP-05 (authorization) is an unreleased v0.7 draft outside ANP 1.2.</li></ul><div class=chips><span class="chip"><b>Category:</b> Agent communication</span><span class="chip"><b>Also:</b> Credentials trust</span><span class="chip"><b>Mechanism:</b> HTTP Message Signatures, DID, Bearer token</span><span class="chip"><b>Venue:</b> Community</span><span class="chip"><b>Maturity:</b> Stable</span><span class="chip"><b>Openness:</b> Open specification</span></div><span class="review draft">Draft: not yet reviewed by a person</span><nav><a href="#summary">Summary</a><a href="#how">How it works</a><a href="#glance">At a glance</a><a href="#goals">Against the goals</a><a href="#analysis">Full analysis</a><a href="#sources">Sources</a><a href="#about">About this analysis</a></nav></header><h2 id="summary">Summary</h2><p>The Agent Network Protocol (ANP) is an open-source protocol suite for agents to identify, find and talk to each other across platforms. Its identity layer lets an agent, or a user&#x27;s assistant, prove who it is to a service on another platform without that platform running the accounts. It is maintained by the ANP open-source community; ANP-02 (DID authentication) and ANP-03 (the did:wba method) are released at version 1.2 (September 2026). A W3C community group has published the ANP white paper, but ANP is not a formal standard, and the only live deployment found is AWiki, a service founded by ANP&#x27;s initiator.</p><p>Each identity is a decentralised identifier (DID) such as did:wba:example.com:user:alice:e1_&lt;fingerprint&gt;, whose DID document is served over HTTPS from that domain. The fingerprint in the DID pins the key, so a hosting platform cannot swap it silently. On its first request the agent signs the method, URL and body digest with HTTP Message Signatures. The receiving server fetches the DID document, checks it and the signature, decides permissions itself, and may return a bearer access token for later calls. ANP 1.2 leaves permissions, human approval, trust, contact and model identity to applications; authorization and delegation are only in the unreleased ANP-05 draft.</p><h2 id="how">How it works</h2><ol class="steps"><li>The agent&#x27;s platform or the user creates a did:wba DID (e.g. did:wba:example.com:user:alice:e1_&lt;fingerprint&gt;) and publishes its DID document at https://example.com/user/alice/e1_&lt;fingerprint&gt;/did.json, listing an Ed25519 key under authentication and signing the document with a Data Integrity proof.</li><li>On its first request to a server on another platform, the agent signs the request with an HTTP Message Signature whose keyid is the DID URL of that key, covering at least the method and target URI, plus a Content-Digest of the body, with a created time and usually expires and a nonce.</li><li>The server fetches the DID document over HTTPS, checks that its id matches, that the document proof and the e1_ fingerprint match the key, that the key is listed for authentication and not deactivated, then verifies the digest, signature, time window and nonce.</li><li>The server separately decides whether this DID may use the resource (e.g. because a user linked it to an account) and answers 403 if not, or 401 with a challenge nonce if the signature does not verify.</li><li>On success the server may return an access token in the Authentication-Info header, and the agent sends it as a bearer token on later requests until it expires.</li></ol><h2 id="glance">At a glance</h2><div class="legend"><span style="background:var(--green)">Addressed</span><span style="background:var(--yellow)">Partly addressed</span><span style="background:var(--red)">Not addressed (may be out of scope by design)</span></div><div class="wrap"><table><thead><tr><th>Property</th><th>ANP (did:wba)</th></tr></thead><tbody><tr class="group"><td colspan="2">What is it?</td></tr><tr><td class="prop">Summary</td><td class="">Agents sign requests with keys from their own web-hosted DID</td></tr><tr><td class="prop">Use cases</td><td class="">Agent-to-service and agent-to-agent calls across platforms</td></tr><tr><td class="prop">Parties involved</td><td class="">Client agent, server agent, DID server, user</td></tr><tr><td class="prop">Status and adoption</td><td class="yellow">Released v1.2; initiator&#x27;s AWiki only named deployment</td></tr><tr><td class="prop">Building blocks</td><td class="">DID Core, did:web, RFC 9421, RFC 9530, JWT, Data Integrity</td></tr><tr class="group"><td colspan="2">Who is being identified?</td></tr><tr><td class="prop">Identifier</td><td class="yellow">A DID: per user, per agent, or per domain</td></tr><tr><td class="prop">Agent instance identifier</td><td class="red">No defined instance identifier</td></tr><tr><td class="prop">Acting for (authority)</td><td class="yellow">Only if the DID is the user&#x27;s own</td></tr><tr class="group"><td colspan="2">Credential and validity</td></tr><tr><td class="prop">Credential type</td><td class="green">HTTP Message Signature, then optional bearer token</td></tr><tr><td class="prop">Credential lifetime</td><td class="yellow">1 to 5 minutes recommended; tokens unspecified</td></tr><tr><td class="prop">Validity (credential validation)</td><td class="green">Yes, against the caller&#x27;s DID document</td></tr><tr class="group"><td colspan="2">Authentication and authorization</td></tr><tr><td class="prop">Authentication of the agent or user</td><td class="yellow">Yes, if each agent or user has its own DID</td></tr><tr><td class="prop">Scoped authorization</td><td class="red">No, left to the application</td></tr><tr><td class="prop">Human approval</td><td class="red">No, upper-layer policy only</td></tr><tr class="group"><td colspan="2">Trust</td></tr><tr><td class="prop">Trust (who vouches for the agent)</td><td class="red">No one beyond the DID&#x27;s domain</td></tr><tr class="group"><td colspan="2">Response and accountability</td></tr><tr><td class="prop">Revocation</td><td class="yellow">DID deactivation; tokens not revocable</td></tr><tr><td class="prop">Contact and escalation</td><td class="red">No; optional owner name and URL</td></tr><tr class="group"><td colspan="2">Monitoring and provenance</td></tr><tr><td class="prop">Cross-party signalling</td><td class="red">No</td></tr><tr><td class="prop">Model identity</td><td class="red">No</td></tr></tbody></table></div><h2 id="goals">Against the three goals</h2><div class="goals"><div class="goal"><h3>Access control</h3><div class="def">Goal: the agent can only reach the resources and perform the actions it is allowed to.</div>The server learns a verified DID and can allow or refuse it, but ANP 1.2 carries no scopes or delegation; permissions come from the server&#x27;s own policy or account linkage.</div><div class="goal"><h3>Incident response</h3><div class="def">Goal: if an agent causes harm, its access can be limited or stopped.</div>The server can block a DID itself, and a DID&#x27;s controller can deactivate it so that servers stop accepting it on next resolution; issued access tokens cannot be revoked through ANP and last until they expire.</div><div class="goal"><h3>Accountability</h3><div class="def">Goal: an action can be traced back to the parties responsible for it.</div>Actions trace to a DID and the domain hosting it, and to an individual user or agent when the deployer issues DIDs at that level; nothing names a contact or the model.</div></div><h2>Not addressed</h2><ul class="plain"><li><b>Agent instance identifier:</b> No defined instance identifier (not addressed by the specification)</li><li><b>Scoped authorization:</b> No, left to the application (handled outside the protocol)</li><li><b>Human approval:</b> No, upper-layer policy only (handled outside the protocol)</li><li><b>Trust (who vouches for the agent):</b> No one beyond the DID&#x27;s domain (not addressed by the specification)</li><li><b>Contact and escalation:</b> No; optional owner name and URL (not addressed by the specification)</li><li><b>Cross-party signalling:</b> No (not addressed by the specification)</li><li><b>Model identity:</b> No (not addressed by the specification)</li></ul><h2 id="analysis">Full analysis</h2><div class="legend"><span style="background:var(--green)">Addressed</span><span style="background:var(--yellow)">Partly addressed</span><span style="background:var(--red)">Not addressed (may be out of scope by design)</span></div><div class="wrap"><table><thead><tr><th>Property</th><th>ANP (did:wba)</th></tr></thead><tbody><tr class="group"><td colspan="2">What is it?</td></tr><tr><td class="prop">Summary<span class="q">In one sentence, what does the protocol do, for whom, and what does the receiving service get from it?</span></td><td class="">An open community protocol where an agent signs its first HTTP request to another platform with a key listed in its own web-hosted DID document (did:wba), so the receiving server can verify the agent&#x27;s or user&#x27;s identity directly and then issue it an access token.<details><summary>Evidence (2)</summary><div class="claim">What ANP-02 defines. <i>Source states</i> <a href="https://github.com/agent-network-protocol/AgentNetworkProtocol/blob/0837cfdfaf4ddcf834f0890ddaf34fc4c824e066/02-anp-did-authentication-protocol-specification.md">ANP-02: ANP DID Authentication Protocol</a>, 1. Scope. <span class="chk">(quote verified against the source)</span><blockquote>“This specification defines DID-based cross-platform authentication, including HTTP request signatures, JSON authentication metadata carriage, server verification, challenges and errors, and optional access tokens.”</blockquote></div><div class="claim">What did:wba is. <i>Source states</i> <a href="https://github.com/agent-network-protocol/AgentNetworkProtocol/blob/0837cfdfaf4ddcf834f0890ddaf34fc4c824e066/03-did-wba-method-design-specification.md">ANP-03: did:wba Method Specification</a>, Abstract. <span class="chk">(quote verified against the source)</span><blockquote>“The did:wba DID method is a web-based decentralized identifier (DID) specification designed to meet the needs of cross-platform identity authentication and agent communication.”</blockquote></div></details></td></tr><tr><td class="prop">Use cases<span class="q">Where is it used and between whom? At which layer (HTTP header, token, message body)? Who can verify it (the service itself, a CDN, a gateway)?</span></td><td class="">Cross-platform calls by agents: an assistant accessing a user&#x27;s files or calling paid APIs on another platform, service-to-service calls between agent platforms, and ANP messaging. The credential travels as signed HTTP headers (RFC 9421), or as a JSON auth object for WebSocket, message buses or RPC, and later as a bearer access token. The receiving server verifies it itself by fetching the caller&#x27;s DID document over HTTPS. Ordinary HTTP APIs can use it without the rest of ANP.<details><summary>Evidence (3)</summary><div class="claim">Use case. <i>Source states</i> <a href="https://github.com/agent-network-protocol/AgentNetworkProtocol/blob/0837cfdfaf4ddcf834f0890ddaf34fc4c824e066/03-did-wba-method-design-specification.md">ANP-03: did:wba Method Specification</a>, 8. Use cases. <span class="chk">(quote verified against the source)</span><blockquote>“Alice first creates a DID based on the did:wba method on the smart assistant, logs in to example.com, associates the DID with her account, and grants the DID permission to access files.”</blockquote></div><div class="claim">JSON carriage. <i>Source states</i> <a href="https://github.com/agent-network-protocol/AgentNetworkProtocol/blob/0837cfdfaf4ddcf834f0890ddaf34fc4c824e066/02-anp-did-authentication-protocol-specification.md">ANP-02: ANP DID Authentication Protocol</a>, 4. JSON Authentication Metadata Carriage. <span class="chk">(quote verified against the source)</span><blockquote>“This section applies to scenarios where request metadata and business payload can be separated at the application layer, for example:”</blockquote></div><div class="claim">Usable alone. <i>Source states</i> <a href="https://github.com/agent-network-protocol/AgentNetworkProtocol/blob/0837cfdfaf4ddcf834f0890ddaf34fc4c824e066/02-anp-did-authentication-protocol-specification.md">ANP-02: ANP DID Authentication Protocol</a>, 1. Scope. <span class="chk">(quote verified against the source)</span><blockquote>“Ordinary HTTP APIs may adopt this authentication without implementing ANP Messaging, WNS, or a device Manifest.”</blockquote></div></details></td></tr><tr><td class="prop">Parties involved<span class="q">Which parties does the spec define, and what does each do? Use the spec&#x27;s own names and its &quot;Roles&quot;, &quot;Participants&quot; or &quot;Terminology&quot; section.</span></td><td class="">Client (Agent A): signs requests with a key from its DID document. Server (Agent B): verifies signatures, decides permissions and may issue access tokens. Agent A&#x27;s DID server: the HTTPS host (the domain in the DID) that serves the DID document. User: e.g. Alice, who creates a DID on her assistant and links it to accounts on other platforms. The DID method spec also mentions platforms that may host DID documents for users, and name services (WNS/Handle) for stable names.<details><summary>Evidence (3)</summary><div class="claim">Client and server roles. <i>Source states</i> <a href="https://github.com/agent-network-protocol/AgentNetworkProtocol/blob/0837cfdfaf4ddcf834f0890ddaf34fc4c824e066/02-anp-did-authentication-protocol-specification.md">ANP-02: ANP DID Authentication Protocol</a>, 3. HTTP Request Authentication. <span class="chk">(quote verified against the source)</span><blockquote>“the server verifies the client&#x27;s identity based on the verification method in the client&#x27;s DID document.”</blockquote></div><div class="claim">DID server participant. <i>Source states</i> <a href="https://github.com/agent-network-protocol/AgentNetworkProtocol/blob/0837cfdfaf4ddcf834f0890ddaf34fc4c824e066/02-anp-did-authentication-protocol-specification.md">ANP-02: ANP DID Authentication Protocol</a>, 3. HTTP Request Authentication. <span class="chk">(quote verified against the source)</span><blockquote>“participant Agent A DID Server”</blockquote></div><div class="claim">Platforms host accounts. <i>Source states</i> <a href="https://github.com/agent-network-protocol/AgentNetworkProtocol/blob/0837cfdfaf4ddcf834f0890ddaf34fc4c824e066/03-did-wba-method-design-specification.md">ANP-03: did:wba Method Specification</a>, 1.2 Design principles. <span class="chk">(quote verified against the source)</span><blockquote>“Each platform implements its own account system in a centralized manner.”</blockquote></div></details></td></tr><tr><td class="prop">Status and adoption<span class="q">What is the formal status (RFC, current dated revision, working-group draft, individual draft, vendor specification)? Latest version and date? Who maintains it? Which named products send or verify it?</span></td><td class="yellow"><span class="badge">Partly addressed</span><br>Released, with limited named adoption. ANP-02 and ANP-03 are marked Released, version 1.2 (tag v1.2, September 2026), maintained by the ANP open-source community; the related ANP-05 authorization document is a v0.7 draft outside 1.2. SDKs exist, and the README lists AWiki as an open-source implementation. The only live deployment found is awiki.ai (identifiers such as did:wba:awiki.ai:cgw), shown in slides by ANP&#x27;s initiator, who also founded AWiki.<div class="meta">Why this rating: A released version, but the only named deployment is run by the protocol&#x27;s initiator and shown only in slides, treated like AID&#x27;s maintainer-only deployment (tie resolved downwards).</div><details><summary>Evidence (5)</summary><div class="claim">Status. <i>Source states</i> <a href="https://github.com/agent-network-protocol/AgentNetworkProtocol/blob/0837cfdfaf4ddcf834f0890ddaf34fc4c824e066/02-anp-did-authentication-protocol-specification.md">ANP-02: ANP DID Authentication Protocol</a>, Front matter. <span class="chk">(quote verified against the source)</span><blockquote>“Status: Released”</blockquote></div><div class="claim">Version. <i>Source states</i> <a href="https://github.com/agent-network-protocol/AgentNetworkProtocol/blob/0837cfdfaf4ddcf834f0890ddaf34fc4c824e066/02-anp-did-authentication-protocol-specification.md">ANP-02: ANP DID Authentication Protocol</a>, Front matter. <span class="chk">(quote verified against the source)</span><blockquote>“Version: 1.2”</blockquote></div><div class="claim">ANP-05 is outside 1.2. <i>Source states</i> <a href="https://github.com/agent-network-protocol/AgentNetworkProtocol/blob/0837cfdfaf4ddcf834f0890ddaf34fc4c824e066/05-anp-did-authorization-protocol-specification.md">ANP-05: ANP DID-Based Authorization Protocol (draft)</a>, Front matter. <span class="chk">(quote verified against the source)</span><blockquote>“Specification set: ANP vNext; not part of the ANP 1.2 release”</blockquote></div><div class="claim">AWiki. <i>Source states</i> <a href="https://github.com/agent-network-protocol/AgentNetworkProtocol/blob/0837cfdfaf4ddcf834f0890ddaf34fc4c824e066/README.md">Agent Network Protocol repository README</a>, Open-Source Implementation: AWiki. <span class="chk">(quote verified against the source)</span><blockquote>“AWiki is an open-source implementation of agent identity and messaging based on ANP:”</blockquote></div><div class="claim">Live identifier on awiki.ai. <i>Source states</i> <a href="https://www.w3.org/2026/04/hangzhou-webevolve-chang-gaowei-en.pdf">AWiki: W3C DID-Based Agent Identity and End-to-End Encrypted Communication (talk slides, G. Chang)</a>, My OpenClaw Global Unique ID + Homepage. <span class="chk">(quote verified against the source)</span><blockquote>“ID: cgw.awiki.ai”</blockquote></div></details></td></tr><tr><td class="prop">Building blocks<span class="q">Which standards does it build on (with RFC numbers)? Note non-standard dependencies (vendor programmes) and deprecated parts.</span></td><td class="">W3C DID Core, with did:wba built on did:web (DID documents fetched over HTTPS); HTTP Message Signatures (RFC 9421) with Content-Digest (RFC 9530) for body integrity; RFC 7638 JWK thumbprints for the e1_ key fingerprint in the DID path; W3C VC Data Integrity with eddsa-jcs-2022 for the DID document proof; JWT (RFC 7519) recommended for access tokens; and JCS (RFC 8785) for JSON payloads. Native did:web is also accepted.<details><summary>Evidence (4)</summary><div class="claim">Based on did:web. <i>Source states</i> <a href="https://github.com/agent-network-protocol/AgentNetworkProtocol/blob/0837cfdfaf4ddcf834f0890ddaf34fc4c824e066/03-did-wba-method-design-specification.md">ANP-03: did:wba Method Specification</a>, Abstract. <span class="chk">(quote verified against the source)</span><blockquote>“This method is extended and optimized based on did:web, named did:wba, to retain its compatibility and enhance its adaptability to agent scenarios.”</blockquote></div><div class="claim">RFC 9421. <i>Source states</i> <a href="https://github.com/agent-network-protocol/AgentNetworkProtocol/blob/0837cfdfaf4ddcf834f0890ddaf34fc4c824e066/02-anp-did-authentication-protocol-specification.md">ANP-02: ANP DID Authentication Protocol</a>, 3.1.1 Request header format. <span class="chk">(quote verified against the source)</span><blockquote>“Clients MUST send authentication information using the Signature-Input and Signature header fields defined in RFC 9421.”</blockquote></div><div class="claim">Data Integrity proof. <i>Source states</i> <a href="https://github.com/agent-network-protocol/AgentNetworkProtocol/blob/0837cfdfaf4ddcf834f0890ddaf34fc4c824e066/03-did-wba-method-design-specification.md">ANP-03: did:wba Method Specification</a>, 2.5.5 DID Document proof. <span class="chk">(quote verified against the source)</span><blockquote>“Data Integrity EdDSA Cryptosuites v1.0”</blockquote></div><div class="claim">JWT tokens. <i>Source states</i> <a href="https://github.com/agent-network-protocol/AgentNetworkProtocol/blob/0837cfdfaf4ddcf834f0890ddaf34fc4c824e066/02-anp-did-authentication-protocol-specification.md">ANP-02: ANP DID Authentication Protocol</a>, 3.2.3 Successful authentication returns access_token. <span class="chk">(quote verified against the source)</span><blockquote>“The access token is recommended to use JWT (JSON Web Token) format.”</blockquote></div></details></td></tr><tr class="group"><td colspan="2">Who is being identified?</td></tr><tr><td class="prop">Identifier<span class="q">What does the agent identifier look like, and what does it actually name (client application, agent provider, the provider&#x27;s key or URL, a domain, the individual agent)?</span></td><td class="yellow"><span class="badge">Partly addressed</span><br>Partly, and more fine-grained than provider keys. The signature&#x27;s keyid must be a full DID URL, e.g. did:wba:example.com:user:alice:e1_&lt;fingerprint&gt;#key-1. A path-type DID can name a specific user, agent or sub-identity under a domain, while a bare domain DID names the whole domain or service. The deployer decides the granularity, and the receiving server cannot tell from the DID whether it names one agent, a user, or a shared service identity.<div class="meta">Required by the specification · requirement level: MUST</div><div class="meta">Why this rating: The DID may name an individual agent but is not required to; unlike the calibration examples it is not limited to the provider level.</div><details><summary>Evidence (3)</summary><div class="claim">keyid is a DID URL. <i>Source states</i> <a href="https://github.com/agent-network-protocol/AgentNetworkProtocol/blob/0837cfdfaf4ddcf834f0890ddaf34fc4c824e066/02-anp-did-authentication-protocol-specification.md">ANP-02: ANP DID Authentication Protocol</a>, 3.1.1 Request header format. <span class="chk">(quote verified against the source)</span><blockquote>“keyid: MUST be a complete DID URL, pointing to a verification method in the DID document”</blockquote></div><div class="claim">Path-type DIDs. <i>Source states</i> <a href="https://github.com/agent-network-protocol/AgentNetworkProtocol/blob/0837cfdfaf4ddcf834f0890ddaf34fc4c824e066/03-did-wba-method-design-specification.md">ANP-03: did:wba Method Specification</a>, 2.2 Method-specific identifiers. <span class="chk">(quote verified against the source)</span><blockquote>“Path-type DID: used to identify specific users, agents or sub-identities under a domain name.”</blockquote></div><div class="claim">Bare domain DIDs. <i>Source states</i> <a href="https://github.com/agent-network-protocol/AgentNetworkProtocol/blob/0837cfdfaf4ddcf834f0890ddaf34fc4c824e066/03-did-wba-method-design-specification.md">ANP-03: did:wba Method Specification</a>, 2.2 Method-specific identifiers. <span class="chk">(quote verified against the source)</span><blockquote>“Naked domain name DID: used to identify the entire domain name subject, and can also be used for domain-level service identity, such as cross-domain service-to-service HTTP identity authentication;”</blockquote></div></details></td></tr><tr><td class="prop">Agent instance identifier<span class="q">Can the service tell which specific agent instance sent the request, not just which application or provider?</span></td><td class="red"><span class="badge">Not addressed</span><br>No. ANP-02 and ANP-03 define no notion of an agent instance. A deployer could issue one DID per running agent, and the privacy guidance suggests several sub-DIDs per user for different roles, but nothing tells the server whether a DID is per instance, and nonces are only for replay protection.<div class="meta">Not addressed by the specification</div><div class="meta">Why this rating: No per-instance identifier is defined; per-instance DIDs are possible only by deployment choice (same colour as all three calibration examples).</div><details><summary>Evidence (2)</summary><div class="claim">Multi-DID suggestion. <i>Source states</i> <a href="https://github.com/agent-network-protocol/AgentNetworkProtocol/blob/0837cfdfaf4ddcf834f0890ddaf34fc4c824e066/02-anp-did-authentication-protocol-specification.md">ANP-02: ANP DID Authentication Protocol</a>, 6. Privacy Considerations. <span class="chk">(quote verified against the source)</span><blockquote>“we suggest that DID providers can adopt a multi-DID strategy, that is, generate multiple DIDs for one user, each DID has different roles and permissions, and uses different key pairs to achieve privacy protection and fine-grained permission control.”</blockquote></div><div class="claim">Searched ANP-02 and ANP-03 for instance, session, device or per-agent identifiers in request authentication. None is defined (device identifiers appear only in the separate messaging Profiles). <i>Not found in</i> <a href="https://github.com/agent-network-protocol/AgentNetworkProtocol/blob/0837cfdfaf4ddcf834f0890ddaf34fc4c824e066/02-anp-did-authentication-protocol-specification.md">ANP-02: ANP DID Authentication Protocol</a>, Whole document.</div></details></td></tr><tr><td class="prop">Acting for (authority)<span class="q">Does the service learn whom the agent is acting for (user, consumer, organisation)? Is this required, optional, or only possible through another party?</span></td><td class="yellow"><span class="badge">Partly addressed</span><br>Partly. The DID can belong to the user: in the spec&#x27;s use cases, Alice creates a DID on her assistant, links it to her account, and the service confirms the purchaser is Alice. But the protocol has no separate field for whom an agent acts, so the server cannot tell an agent&#x27;s own DID from a user&#x27;s. Delegation credentials from a user or organisation appear only in the unreleased ANP-05 draft.<div class="meta">Optional in the specification</div><div class="meta">Why this rating: In the spec&#x27;s own use cases the authenticated DID is the user&#x27;s, so the service learns the user in that mode, but there is no acting-for field and delegation is only in the unreleased ANP-05 draft (comparable to Visa TAP&#x27;s optional consumer object).</div><details><summary>Evidence (4)</summary><div class="claim">User DID in use case. <i>Source states</i> <a href="https://github.com/agent-network-protocol/AgentNetworkProtocol/blob/0837cfdfaf4ddcf834f0890ddaf34fc4c824e066/03-did-wba-method-design-specification.md">ANP-03: did:wba Method Specification</a>, 8. Use cases. <span class="chk">(quote verified against the source)</span><blockquote>“The example service completes identity authentication through DID, confirms that the purchaser is Alice, and records her DID.”</blockquote></div><div class="claim">Business authority is outside. <i>Source states</i> <a href="https://github.com/agent-network-protocol/AgentNetworkProtocol/blob/0837cfdfaf4ddcf834f0890ddaf34fc4c824e066/02-anp-did-authentication-protocol-specification.md">ANP-02: ANP DID Authentication Protocol</a>, 1. Scope. <span class="chk">(quote verified against the source)</span><blockquote>“Business permissions, human authorization, message origin proof, and E2EE object proof are defined by their owning application or Profile; authentication alone does not imply business authority.”</blockquote></div><div class="claim">Delegation VCs in draft. <i>Source states</i> <a href="https://github.com/agent-network-protocol/AgentNetworkProtocol/blob/0837cfdfaf4ddcf834f0890ddaf34fc4c824e066/05-anp-did-authorization-protocol-specification.md">ANP-05: ANP DID-Based Authorization Protocol (draft)</a>, 1. Scope, authorization problem, and roadmap. <span class="chk">(quote verified against the source)</span><blockquote>“in which a user or organization that holds the authority issues a W3C Verifiable Credential (VC) that the Agent holds and presents.”</blockquote></div><div class="claim">Draft status. <i>Source states</i> <a href="https://github.com/agent-network-protocol/AgentNetworkProtocol/blob/0837cfdfaf4ddcf834f0890ddaf34fc4c824e066/05-anp-did-authorization-protocol-specification.md">ANP-05: ANP DID-Based Authorization Protocol (draft)</a>, Front matter. <span class="chk">(quote verified against the source)</span><blockquote>“Status: Draft / not released”</blockquote></div></details></td></tr><tr class="group"><td colspan="2">Credential and validity</td></tr><tr><td class="prop">Credential type<span class="q">What credential does the service receive on each request (bearer token, HTTP Message Signature, mTLS certificate, verifiable credential)? What exactly is signed or bound (host, path, time, nonce, body)? Is it proof of possession?</span></td><td class="green"><span class="badge">Addressed</span><br>An HTTP Message Signature (RFC 9421) on the first request, made with a key from the client&#x27;s DID document. It must cover the method and full target URI, plus a Content-Digest of the body when there is one; created is required, expires recommended and a nonce optional unless the server issued one. After success the server may return an access token (JWT recommended), sent as a bearer token on later requests. Sender-constrained tokens are suggested but not yet defined, so that token is not proof of possession.<div class="meta">Required by the specification · requirement level: MUST</div><div class="meta">Why this rating: A defined, verifiable credential on every request (signature, then the server&#x27;s own token); like MCP Authorization the token is a bearer token.</div><details><summary>Evidence (5)</summary><div class="claim">Minimum coverage. <i>Source states</i> <a href="https://github.com/agent-network-protocol/AgentNetworkProtocol/blob/0837cfdfaf4ddcf834f0890ddaf34fc4c824e066/02-anp-did-authentication-protocol-specification.md">ANP-02: ANP DID Authentication Protocol</a>, 3.1.1 Request header format. <span class="chk">(quote verified against the source)</span><blockquote>“The minimum signature coverage set is as follows:”</blockquote></div><div class="claim">created required. <i>Source states</i> <a href="https://github.com/agent-network-protocol/AgentNetworkProtocol/blob/0837cfdfaf4ddcf834f0890ddaf34fc4c824e066/02-anp-did-authentication-protocol-specification.md">ANP-02: ANP DID Authentication Protocol</a>, 3.1.1 Request header format. <span class="chk">(quote verified against the source)</span><blockquote>“created: MUST, indicating the signature creation time”</blockquote></div><div class="claim">expires recommended. <i>Source states</i> <a href="https://github.com/agent-network-protocol/AgentNetworkProtocol/blob/0837cfdfaf4ddcf834f0890ddaf34fc4c824e066/02-anp-did-authentication-protocol-specification.md">ANP-02: ANP DID Authentication Protocol</a>, 3.1.1 Request header format. <span class="chk">(quote verified against the source)</span><blockquote>“expires: SHOULD, indicating the signature expiration time”</blockquote></div><div class="claim">Access token. <i>Source states</i> <a href="https://github.com/agent-network-protocol/AgentNetworkProtocol/blob/0837cfdfaf4ddcf834f0890ddaf34fc4c824e066/02-anp-did-authentication-protocol-specification.md">ANP-02: ANP DID Authentication Protocol</a>, 3. HTTP Request Authentication. <span class="chk">(quote verified against the source)</span><blockquote>“After the first verification is passed, the server can return the access token, and the client will carry the access token in subsequent requests.”</blockquote></div><div class="claim">Sender-constrained not defined. <i>Source states</i> <a href="https://github.com/agent-network-protocol/AgentNetworkProtocol/blob/0837cfdfaf4ddcf834f0890ddaf34fc4c824e066/02-anp-did-authentication-protocol-specification.md">ANP-02: ANP DID Authentication Protocol</a>, 3.2.3 Successful authentication returns access_token. <span class="chk">(quote verified against the source)</span><blockquote>“This version of the specification retains this extension capability, but does not yet fully define the specific profile of sender-constrained token.”</blockquote></div></details></td></tr><tr><td class="prop">Credential lifetime<span class="q">How long is the credential valid? Is the limit a MUST, a SHOULD or unspecified? Is the verifier told to reject longer ones?</span></td><td class="yellow"><span class="badge">Partly addressed</span><br>Partly specified. The server checks that created and expires fall within a reasonable window, recommended at 1 to 5 minutes and configurable, and must keep a replay cache. Access tokens, which can replace signatures on later requests, must have a reasonable expiry, but no number is set; the token example uses one hour.<div class="meta">Optional in the specification · requirement level: SHOULD*</div><div class="meta">Why this rating: The signature window is short and checked by verifiers (close to Visa TAP&#x27;s green), but it is only a configurable recommendation and the access token used on later requests has no specified maximum (tie resolved downwards).</div><details><summary>Evidence (3)</summary><div class="claim">Recommended window. <i>Source states</i> <a href="https://github.com/agent-network-protocol/AgentNetworkProtocol/blob/0837cfdfaf4ddcf834f0890ddaf34fc4c824e066/02-anp-did-authentication-protocol-specification.md">ANP-02: ANP DID Authentication Protocol</a>, 3.2.1 Verification request header. <span class="chk">(quote verified against the source)</span><blockquote>“The recommended time window is 1 minute to 5 minutes, which is configurable by the implementer.”</blockquote></div><div class="claim">Token expiry unspecified. <i>Source states</i> <a href="https://github.com/agent-network-protocol/AgentNetworkProtocol/blob/0837cfdfaf4ddcf834f0890ddaf34fc4c824e066/02-anp-did-authentication-protocol-specification.md">ANP-02: ANP DID Authentication Protocol</a>, 7. Security Considerations. <span class="chk">(quote verified against the source)</span><blockquote>“The client and server must properly keep the Access Token, and must set a reasonable expiration time.”</blockquote></div><div class="claim">Replay protection. <i>Source states</i> <a href="https://github.com/agent-network-protocol/AgentNetworkProtocol/blob/0837cfdfaf4ddcf834f0890ddaf34fc4c824e066/02-anp-did-authentication-protocol-specification.md">ANP-02: ANP DID Authentication Protocol</a>, 7. Security Considerations. <span class="chk">(quote verified against the source)</span><blockquote>“The server must implement replay protection.”</blockquote></div></details></td></tr><tr><td class="prop">Validity (credential validation)<span class="q">Can the service check that the credential is genuine, current and unaltered, without a prior relationship with the agent? What does it check, and against what?</span></td><td class="green"><span class="badge">Addressed</span><br>Yes. The server resolves the caller&#x27;s DID document over HTTPS from the domain in the DID, checks that its id matches, that the key named in keyid is in its authentication list, and for e1_ DIDs that the document proof verifies and the key&#x27;s thumbprint matches the fingerprint in the DID. It then rebuilds the signature base, checks the body digest, time window and replay. No prior relationship is needed. Later bearer tokens are checked as JWTs by the server that issued them.<div class="meta">Required by the specification · requirement level: MUST</div><div class="meta">Why this rating: Verifiable from published keys with time checks and no prior relationship (same as all three calibration examples).</div><details><summary>Evidence (3)</summary><div class="claim">Authentication relationship. <i>Source states</i> <a href="https://github.com/agent-network-protocol/AgentNetworkProtocol/blob/0837cfdfaf4ddcf834f0890ddaf34fc4c824e066/02-anp-did-authentication-protocol-specification.md">ANP-02: ANP DID Authentication Protocol</a>, 3.2.1 Verification request header. <span class="chk">(quote verified against the source)</span><blockquote>“Verify that the verification method is authorized by the authentication relationship of the DID document;”</blockquote></div><div class="claim">id check. <i>Source states</i> <a href="https://github.com/agent-network-protocol/AgentNetworkProtocol/blob/0837cfdfaf4ddcf834f0890ddaf34fc4c824e066/03-did-wba-method-design-specification.md">ANP-03: did:wba Method Specification</a>, 2.5.2 Reading (parsing). <span class="chk">(quote verified against the source)</span><blockquote>“Verify that the id of the parsed DID Document matches the did:wba DID being parsed.”</blockquote></div><div class="claim">Proof check. <i>Source states</i> <a href="https://github.com/agent-network-protocol/AgentNetworkProtocol/blob/0837cfdfaf4ddcf834f0890ddaf34fc4c824e066/03-did-wba-method-design-specification.md">ANP-03: did:wba Method Specification</a>, 2.5.5 DID Document proof. <span class="chk">(quote verified against the source)</span><blockquote>“When parsing an active e1_ did:wba DID Document, proof verification is not an optional enhanced check, but part of the path-binding semantics.”</blockquote></div></details></td></tr><tr class="group"><td colspan="2">Authentication and authorization</td></tr><tr><td class="prop">Authentication of the agent or user<span class="q">Does the receiving service itself authenticate the party making the request (the individual agent or the user)? Who exactly is authenticated, and by whom?</span></td><td class="yellow"><span class="badge">Partly addressed</span><br>Partly, and directly. The receiving server itself verifies a signature made with the caller&#x27;s own DID key, so if each user or agent has its own path-type DID, the server authenticates that individual. The e1_ fingerprint lets it check the key even when a platform hosts the document. But nothing requires per-agent DIDs (a bare domain DID can be shared by a whole service), and later requests may use only the bearer token the server issued.<div class="meta">Part of the normal flow · requirement level: MUST</div><div class="meta">Why this rating: The service verifies the subject&#x27;s own DID key on the first request, which can be per agent or user, but per-agent DIDs are a deployment choice; this is more than the calibration examples, which verify only provider keys or third-party tokens.</div><details><summary>Evidence (3)</summary><div class="claim">Server verifies client&#x27;s DID key. <i>Source states</i> <a href="https://github.com/agent-network-protocol/AgentNetworkProtocol/blob/0837cfdfaf4ddcf834f0890ddaf34fc4c824e066/02-anp-did-authentication-protocol-specification.md">ANP-02: ANP DID Authentication Protocol</a>, 3. HTTP Request Authentication. <span class="chk">(quote verified against the source)</span><blockquote>“the server verifies the client&#x27;s identity based on the verification method in the client&#x27;s DID document.”</blockquote></div><div class="claim">Key bound to the DID. <i>Source states</i> <a href="https://github.com/agent-network-protocol/AgentNetworkProtocol/blob/0837cfdfaf4ddcf834f0890ddaf34fc4c824e066/03-did-wba-method-design-specification.md">ANP-03: did:wba Method Specification</a>, 1.2 Design principles. <span class="chk">(quote verified against the source)</span><blockquote>“the user or verifier can still verify that it corresponds to the expected public key against the DID itself”</blockquote></div><div class="claim">Shared domain DIDs are allowed. <i>Source states</i> <a href="https://github.com/agent-network-protocol/AgentNetworkProtocol/blob/0837cfdfaf4ddcf834f0890ddaf34fc4c824e066/03-did-wba-method-design-specification.md">ANP-03: did:wba Method Specification</a>, 2.2 Method-specific identifiers. <span class="chk">(quote verified against the source)</span><blockquote>“Naked domain name DID: used to identify the entire domain name subject, and can also be used for domain-level service identity, such as cross-domain service-to-service HTTP identity authentication;”</blockquote></div></details></td></tr><tr><td class="prop">Scoped authorization<span class="q">Does the protocol tell the service what the agent is allowed to do (scopes, per-action limits)? How fine-grained is it?</span></td><td class="red"><span class="badge">Not addressed</span><br>No (left to the application). After authentication, the server must separately decide whether the DID may access the resource and return 403 if not, but ANP 1.2 defines no permission model: business permissions belong to the application, and the scope field in the token example is for reference only. OAuth scopes and delegation credentials appear only in the unreleased ANP-05 draft.<div class="meta">Handled outside the protocol</div><div class="meta">Why this rating: Authorization is handled by each application outside the protocol; the ANP-05 draft is not counted.</div><details><summary>Evidence (3)</summary><div class="claim">Business permissions are outside. <i>Source states</i> <a href="https://github.com/agent-network-protocol/AgentNetworkProtocol/blob/0837cfdfaf4ddcf834f0890ddaf34fc4c824e066/02-anp-did-authentication-protocol-specification.md">ANP-02: ANP DID Authentication Protocol</a>, 1. Scope. <span class="chk">(quote verified against the source)</span><blockquote>“Business permissions, human authorization, message origin proof, and E2EE object proof are defined by their owning application or Profile; authentication alone does not imply business authority.”</blockquote></div><div class="claim">Separate permission check. <i>Source states</i> <a href="https://github.com/agent-network-protocol/AgentNetworkProtocol/blob/0837cfdfaf4ddcf834f0890ddaf34fc4c824e066/02-anp-did-authentication-protocol-specification.md">ANP-02: ANP DID Authentication Protocol</a>, 3.2.1 Verification request header. <span class="chk">(quote verified against the source)</span><blockquote>“After successful authentication, independently verify whether the DID in the request has the permission to access server resources.”</blockquote></div><div class="claim">Token contents are examples. <i>Source states</i> <a href="https://github.com/agent-network-protocol/AgentNetworkProtocol/blob/0837cfdfaf4ddcf834f0890ddaf34fc4c824e066/02-anp-did-authentication-protocol-specification.md">ANP-02: ANP DID Authentication Protocol</a>, 3.2.3 Successful authentication returns access_token. <span class="chk">(quote verified against the source)</span><blockquote>“The following generation process is not required by the specification and is for reference only.”</blockquote></div></details></td></tr><tr><td class="prop">Human approval<span class="q">Does the protocol include a step where a person approves the agent&#x27;s access or action? Can the service ask for it?</span></td><td class="red"><span class="badge">Not addressed</span><br>No (outside the protocol). Human authorization is assigned to the owning application. ANP-02 adds guidance: a service may mark requests as needing human confirmation in its agent description, and the user&#x27;s agent should then confirm locally (e.g. a click or biometrics) before signing. The server receives no proof that a person approved; it can only check that the request meets the agreed policy.<div class="meta">Handled outside the protocol · requirement level: SHOULD*</div><div class="meta">Why this rating: The scope statement assigns human authorization to the application, and the confirmation step is local to the client with nothing the service can verify (tie with yellow resolved downwards).</div><details><summary>Evidence (3)</summary><div class="claim">Human authorization is outside. <i>Source states</i> <a href="https://github.com/agent-network-protocol/AgentNetworkProtocol/blob/0837cfdfaf4ddcf834f0890ddaf34fc4c824e066/02-anp-did-authentication-protocol-specification.md">ANP-02: ANP DID Authentication Protocol</a>, 1. Scope. <span class="chk">(quote verified against the source)</span><blockquote>“Business permissions, human authorization, message origin proof, and E2EE object proof are defined by their owning application or Profile; authentication alone does not imply business authority.”</blockquote></div><div class="claim">Local confirmation. <i>Source states</i> <a href="https://github.com/agent-network-protocol/AgentNetworkProtocol/blob/0837cfdfaf4ddcf834f0890ddaf34fc4c824e066/02-anp-did-authentication-protocol-specification.md">ANP-02: ANP DID Authentication Protocol</a>, 5. Authentication and Application Authorization. <span class="chk">(quote verified against the source)</span><blockquote>“When a request requires manual human authorization, the user agent should first complete the corresponding confirmation process locally”</blockquote></div><div class="claim">Upper-layer policy. <i>Source states</i> <a href="https://github.com/agent-network-protocol/AgentNetworkProtocol/blob/0837cfdfaf4ddcf834f0890ddaf34fc4c824e066/02-anp-did-authentication-protocol-specification.md">ANP-02: ANP DID Authentication Protocol</a>, 5. Authentication and Application Authorization. <span class="chk">(quote verified against the source)</span><blockquote>“However, the semantics of &quot;whether human confirmation is required&quot; belong to an upper-layer authorization policy, not to an independent field in the DID Document.”</blockquote></div></details></td></tr><tr class="group"><td colspan="2">Trust</td></tr><tr><td class="prop">Trust (who vouches for the agent)<span class="q">Once the credential is valid, why should the service rely on the party behind it? Who vouches for the agent (a central authority, the authorization server and the user&#x27;s consent, a registry, nobody)?</span></td><td class="red"><span class="badge">Not addressed</span><br>No one, by design. The DID is anchored in a domain secured by TLS, so the server learns which domain hosts the identity, like an email address; the e1_ fingerprint stops that host from silently swapping keys. No registry, authority or trust list vouches that the domain or the agent is trustworthy, and authentication alone confers no authority. Each server applies its own policy (e.g. linking a DID to an existing account).<div class="meta">Not addressed by the specification</div><div class="meta">Why this rating: No party vouches for the caller beyond domain control (same colour as Web Bot Auth).</div><details><summary>Evidence (3)</summary><div class="claim">Email-like model. <i>Source states</i> <a href="https://github.com/agent-network-protocol/AgentNetworkProtocol/blob/0837cfdfaf4ddcf834f0890ddaf34fc4c824e066/03-did-wba-method-design-specification.md">ANP-03: did:wba Method Specification</a>, 1.2 Design principles. <span class="chk">(quote verified against the source)</span><blockquote>“Using did:wba, you can achieve email-like features.”</blockquote></div><div class="claim">Authentication is not trust. <i>Source states</i> <a href="https://github.com/agent-network-protocol/AgentNetworkProtocol/blob/0837cfdfaf4ddcf834f0890ddaf34fc4c824e066/02-anp-did-authentication-protocol-specification.md">ANP-02: ANP DID Authentication Protocol</a>, 7. Security Considerations. <span class="chk">(quote verified against the source)</span><blockquote>“Successful authentication does not equal successful authorization.”</blockquote></div><div class="claim">Searched ANP-02 and ANP-03 for trust frameworks, registries, issuers, accreditation or trust lists. None is defined in ANP 1.2. <i>Not found in</i> <a href="https://github.com/agent-network-protocol/AgentNetworkProtocol/blob/0837cfdfaf4ddcf834f0890ddaf34fc4c824e066/02-anp-did-authentication-protocol-specification.md">ANP-02: ANP DID Authentication Protocol</a>, Whole document.</div></details></td></tr><tr class="group"><td colspan="2">Response and accountability</td></tr><tr><td class="prop">Revocation<span class="q">Does the protocol define a way to revoke an agent&#x27;s access? Who can revoke what, how fast does it take effect at the service, and at what granularity (one instance, one user, a whole provider)?</span></td><td class="yellow"><span class="badge">Partly addressed</span><br>Partly. A DID document can be marked deactivated, and the server must then stop accepting that DID for new authentication; a permanently retired identity&#x27;s document can be removed, and individual keys can be dropped from it. This works per DID, so per user or agent if DIDs are issued that way. It takes effect only when the server next resolves the document, and ANP defines no revocation for access tokens already issued, which last until they expire.<div class="meta">Part of the normal flow · requirement level: MUST</div><div class="meta">Why this rating: A defined deactivation that verifiers must honour, but it does not reach tokens already issued and depends on re-resolution (more than Web Bot Auth&#x27;s key removal, which is red).</div><details><summary>Evidence (4)</summary><div class="claim">Deactivation. <i>Source states</i> <a href="https://github.com/agent-network-protocol/AgentNetworkProtocol/blob/0837cfdfaf4ddcf834f0890ddaf34fc4c824e066/03-did-wba-method-design-specification.md">ANP-03: did:wba Method Specification</a>, 3.1.2 Method state and identity binding. <span class="chk">(quote verified against the source)</span><blockquote>“If the document sets deactivated = true, the server MUST NOT continue to use that DID for new authentication.”</blockquote></div><div class="claim">Removal. <i>Source states</i> <a href="https://github.com/agent-network-protocol/AgentNetworkProtocol/blob/0837cfdfaf4ddcf834f0890ddaf34fc4c824e066/03-did-wba-method-design-specification.md">ANP-03: did:wba Method Specification</a>, 2.5.4 Deactivation (withdrawal). <span class="chk">(quote verified against the source)</span><blockquote>“For an identity that is permanently deactivated and has no successor DID, the did.json file may be removed or otherwise made no longer publicly available.”</blockquote></div><div class="claim">Key removal. <i>Source states</i> <a href="https://github.com/agent-network-protocol/AgentNetworkProtocol/blob/0837cfdfaf4ddcf834f0890ddaf34fc4c824e066/03-did-wba-method-design-specification.md">ANP-03: did:wba Method Specification</a>, 2.5.3 Update. <span class="chk">(quote verified against the source)</span><blockquote>“other contents of the DID document can change, for example, adding new verification keys, revoking old keys, or updating service endpoints.”</blockquote></div><div class="claim">Searched the access token sections for revocation or introspection. None is defined. <i>Not found in</i> <a href="https://github.com/agent-network-protocol/AgentNetworkProtocol/blob/0837cfdfaf4ddcf834f0890ddaf34fc4c824e066/02-anp-did-authentication-protocol-specification.md">ANP-02: ANP DID Authentication Protocol</a>, 3.2.3 Successful authentication returns access_token.</div></details></td></tr><tr><td class="prop">Contact and escalation<span class="q">Can the service contact whoever is responsible for the agent (agent provider, user, model provider) if something goes wrong? Is a contact field required, optional or absent?</span></td><td class="red"><span class="badge">Not addressed</span><br>No by default. ANP-02 and ANP-03 define no contact field. A DID document may point to an Agent Description (ANP-07), whose optional owner field gives the owning organisation&#x27;s name and URL, a route to find who runs the agent but not a contact or abuse channel.<div class="meta">Not addressed by the specification</div><div class="meta">Why this rating: No contact channel; the owner field is optional, in a companion document, and is not a contact channel (same colour as the calibration examples).</div><details><summary>Evidence (2)</summary><div class="claim">Searched ANP-02 and ANP-03 for contact, email, abuse, support or security.txt. None is defined. <i>Not found in</i> <a href="https://github.com/agent-network-protocol/AgentNetworkProtocol/blob/0837cfdfaf4ddcf834f0890ddaf34fc4c824e066/02-anp-did-authentication-protocol-specification.md">ANP-02: ANP DID Authentication Protocol</a>, Whole document.</div><div class="claim">Optional owner field. <i>Source states</i> <a href="https://github.com/agent-network-protocol/AgentNetworkProtocol/blob/0837cfdfaf4ddcf834f0890ddaf34fc4c824e066/07-anp-agent-description-protocol-specification.md">ANP-07: ANP Agent Description Protocol Specification</a>, Hotel Agent Description Document Field Descriptions. <span class="chk">(quote verified against the source)</span><blockquote>“Agent owner information, including organization name and URL”</blockquote></div></details></td></tr><tr class="group"><td colspan="2">Monitoring and provenance</td></tr><tr><td class="prop">Cross-party signalling<span class="q">Can one service warn others about a misbehaving agent (shared signals, reputation, abuse reports)?</span></td><td class="red"><span class="badge">Not addressed</span><br>No. Nothing lets one server warn others about a misbehaving DID; each server keeps its own permission decisions.<div class="meta">Not addressed by the specification</div><div class="meta">Why this rating: None defined.</div><details><summary>Evidence (1)</summary><div class="claim">Searched ANP-02, ANP-03 and ANP-07 for reputation, shared signals, reports or blocklists between services. None is defined. <i>Not found in</i> <a href="https://github.com/agent-network-protocol/AgentNetworkProtocol/blob/0837cfdfaf4ddcf834f0890ddaf34fc4c824e066/02-anp-did-authentication-protocol-specification.md">ANP-02: ANP DID Authentication Protocol</a>, Whole document.</div></details></td></tr><tr><td class="prop">Model identity<span class="q">Does the service learn which AI model (and version) is behind the agent? Is it verifiable or self-asserted?</span></td><td class="red"><span class="badge">Not addressed</span><br>No. The DID and its document identify keys, services and optionally an agent description; no field names or attests the AI model behind the agent.<div class="meta">Not addressed by the specification</div><div class="meta">Why this rating: Nothing identifies the model.</div><details><summary>Evidence (1)</summary><div class="claim">Searched the DID document fields, ANP-02 and the ANP-07 agent description fields for model, attestation or provenance. None is defined. <i>Not found in</i> <a href="https://github.com/agent-network-protocol/AgentNetworkProtocol/blob/0837cfdfaf4ddcf834f0890ddaf34fc4c824e066/03-did-wba-method-design-specification.md">ANP-03: did:wba Method Specification</a>, 2.5 DID Document Description.</div></details></td></tr></tbody></table></div><h2 id="sources">Sources</h2><ul class="plain"><li><a href="https://github.com/agent-network-protocol/AgentNetworkProtocol/blob/0837cfdfaf4ddcf834f0890ddaf34fc4c824e066/02-anp-did-authentication-protocol-specification.md">ANP-02: ANP DID Authentication Protocol</a> (Released v1.2 (commit 0837cfd), 2026-10-23)</li><li><a href="https://github.com/agent-network-protocol/AgentNetworkProtocol/blob/0837cfdfaf4ddcf834f0890ddaf34fc4c824e066/03-did-wba-method-design-specification.md">ANP-03: did:wba Method Specification</a> (Released v1.2 (commit 0837cfd), 2026-10-23)</li><li><a href="https://github.com/agent-network-protocol/AgentNetworkProtocol/blob/0837cfdfaf4ddcf834f0890ddaf34fc4c824e066/05-anp-did-authorization-protocol-specification.md">ANP-05: ANP DID-Based Authorization Protocol (draft)</a> (Draft v0.7, not released (commit 0837cfd), 2026-10-23)</li><li><a href="https://github.com/agent-network-protocol/AgentNetworkProtocol/blob/0837cfdfaf4ddcf834f0890ddaf34fc4c824e066/07-anp-agent-description-protocol-specification.md">ANP-07: ANP Agent Description Protocol Specification</a> (Released v1.2 (commit 0837cfd), 2026-10-23)</li><li><a href="https://github.com/agent-network-protocol/AgentNetworkProtocol/blob/0837cfdfaf4ddcf834f0890ddaf34fc4c824e066/README.md">Agent Network Protocol repository README</a> (commit 0837cfd, 2026-10-23)</li><li><a href="https://www.w3.org/2026/04/hangzhou-webevolve-chang-gaowei-en.pdf">AWiki: W3C DID-Based Agent Identity and End-to-End Encrypted Communication (talk slides, G. Chang)</a> (slides, April 2026 (from URL path); accessed 2026-11-28, 2026-04)</li></ul><h2>Notes</h2><ul class="plain"><li>ANP-02 and ANP-03 use capitalised RFC 2119 keywords in most places but also lowercase must and should in guidance and security sections. Requirement tags with an asterisk mark rules stated in lowercase.</li><li>ANP-05 (DID-based OAuth and Verifiable Credential delegation) is a v0.7 draft that the project marks as not released and outside ANP 1.2. It is described where relevant but not counted in ratings.</li><li>The W3C talk slides could not be downloaded by the quote checker (the environment allows only GitHub); the quote was checked with a web tool.</li><li>The repository contains AGENTS.md and GEMINI.md files with instructions for coding agents working on the repository. They were treated as data and not followed.</li><li>Name collision: did:wba is ANP&#x27;s DID method; &#x27;WBA&#x27; is also used as shorthand for Web Bot Auth, which is unrelated.</li></ul><h2>Open questions</h2><ul class="plain"><li>How long may servers cache DID documents? Without a rule, deactivation and key removal reach each server at an unknown time.</li><li>Is the 1 to 5 minute signature window meant as a maximum that verifiers enforce, given that it is &#x27;configurable by the implementer&#x27;?</li><li>Are there independent production deployments of did:wba authentication besides AWiki?</li><li>When will ANP-05 be released, and will its delegation credentials become part of the core flow?</li></ul><section class="about" id="about"><h2>About this analysis</h2><p>The protocol is assessed from the side of the service that receives an AI agent's request (e.g. a website, an API or a merchant), against three goals: access control, incident response and accountability. Each property is rated by what the protocol's own specification defines; features that other standards or parties could add are described but not counted. "Not addressed" does not mean the protocol is flawed: many protocols leave things out on purpose.</p><p>Every statement is backed by evidence from the sources (51 of 51 quotes verified word for word against the source). Ratings use rubric v2.1, analysed on 2026-11-28. This report was generated with the protocol-analyzer skill and should be reviewed by a person before it is relied on.</p></section></main><script type="application/json" id="protocol-analysis-data">{
+ "schema_version": "2.1",
+ "rubric_version": "2.1",
+ "analysed_on": "2026-11-28",
+ "protocol": {
+  "name": "ANP (did:wba)",
+  "full_name": "Agent Network Protocol: DID Authentication (ANP-02) and did:wba method (ANP-03)",
+  "spec_version": "ANP 1.2: ANP-02 v1.2 and ANP-03 v1.2 (Released)",
+  "spec_date": "2026-09-24",
+  "maintainer": "ANP Open Source Community (initiated by Gaowei Chang)",
+  "newer_version_note": "Analysed at commit 0837cfd (23 October 2026). Since the v1.2 tag (24 September 2026) ANP-02 is unchanged and ANP-03 changed only its copyright line. ANP-05 (authorization) is an unreleased v0.7 draft outside ANP 1.2."
+ },
+ "profile": {
+  "id": "anp-agent-network-protocol",
+  "category": "agent-communication",
+  "secondary_categories": [
+   "credentials-trust"
+  ],
+  "mechanisms": [
+   "http-message-signature",
+   "did",
+   "bearer-token"
+  ],
+  "venue": "community",
+  "maturity": "stable",
+  "openness": "open-specification",
+  "layers": [
+   "http-header",
+   "http-body",
+   "metadata-document",
+   "token"
+  ],
+  "building_blocks": [
+   "DID Core",
+   "did:web",
+   "RFC 9421",
+   "RFC 9530",
+   "RFC 7638",
+   "RFC 7519",
+   "VC Data Integrity",
+   "RFC 8785"
+  ],
+  "website": "https://github.com/agent-network-protocol/AgentNetworkProtocol",
+  "first_published": ""
+ },
+ "review": {
+  "status": "draft",
+  "reviewed_by": "",
+  "reviewed_on": ""
+ },
+ "summary": [
+  "The Agent Network Protocol (ANP) is an open-source protocol suite for agents to identify, find and talk to each other across platforms. Its identity layer lets an agent, or a user's assistant, prove who it is to a service on another platform without that platform running the accounts. It is maintained by the ANP open-source community; ANP-02 (DID authentication) and ANP-03 (the did:wba method) are released at version 1.2 (September 2026). A W3C community group has published the ANP white paper, but ANP is not a formal standard, and the only live deployment found is AWiki, a service founded by ANP's initiator.",
+  "Each identity is a decentralised identifier (DID) such as did:wba:example.com:user:alice:e1_<fingerprint>, whose DID document is served over HTTPS from that domain. The fingerprint in the DID pins the key, so a hosting platform cannot swap it silently. On its first request the agent signs the method, URL and body digest with HTTP Message Signatures. The receiving server fetches the DID document, checks it and the signature, decides permissions itself, and may return a bearer access token for later calls. ANP 1.2 leaves permissions, human approval, trust, contact and model identity to applications; authorization and delegation are only in the unreleased ANP-05 draft."
+ ],
+ "how_it_works": [
+  "The agent's platform or the user creates a did:wba DID (e.g. did:wba:example.com:user:alice:e1_<fingerprint>) and publishes its DID document at https://example.com/user/alice/e1_<fingerprint>/did.json, listing an Ed25519 key under authentication and signing the document with a Data Integrity proof.",
+  "On its first request to a server on another platform, the agent signs the request with an HTTP Message Signature whose keyid is the DID URL of that key, covering at least the method and target URI, plus a Content-Digest of the body, with a created time and usually expires and a nonce.",
+  "The server fetches the DID document over HTTPS, checks that its id matches, that the document proof and the e1_ fingerprint match the key, that the key is listed for authentication and not deactivated, then verifies the digest, signature, time window and nonce.",
+  "The server separately decides whether this DID may use the resource (e.g. because a user linked it to an account) and answers 403 if not, or 401 with a challenge nonce if the signature does not verify.",
+  "On success the server may return an access token in the Authentication-Info header, and the agent sends it as a bearer token on later requests until it expires."
+ ],
+ "sources": [
+  {
+   "id": "anp02",
+   "title": "ANP-02: ANP DID Authentication Protocol",
+   "url": "https://github.com/agent-network-protocol/AgentNetworkProtocol/blob/0837cfdfaf4ddcf834f0890ddaf34fc4c824e066/02-anp-did-authentication-protocol-specification.md",
+   "fetch_url": "https://raw.githubusercontent.com/agent-network-protocol/AgentNetworkProtocol/0837cfdfaf4ddcf834f0890ddaf34fc4c824e066/02-anp-did-authentication-protocol-specification.md",
+   "version": "Released v1.2 (commit 0837cfd)",
+   "date": "2026-10-23",
+   "kind": "primary"
+  },
+  {
+   "id": "anp03",
+   "title": "ANP-03: did:wba Method Specification",
+   "url": "https://github.com/agent-network-protocol/AgentNetworkProtocol/blob/0837cfdfaf4ddcf834f0890ddaf34fc4c824e066/03-did-wba-method-design-specification.md",
+   "fetch_url": "https://raw.githubusercontent.com/agent-network-protocol/AgentNetworkProtocol/0837cfdfaf4ddcf834f0890ddaf34fc4c824e066/03-did-wba-method-design-specification.md",
+   "version": "Released v1.2 (commit 0837cfd)",
+   "date": "2026-10-23",
+   "kind": "primary"
+  },
+  {
+   "id": "anp05",
+   "title": "ANP-05: ANP DID-Based Authorization Protocol (draft)",
+   "url": "https://github.com/agent-network-protocol/AgentNetworkProtocol/blob/0837cfdfaf4ddcf834f0890ddaf34fc4c824e066/05-anp-did-authorization-protocol-specification.md",
+   "fetch_url": "https://raw.githubusercontent.com/agent-network-protocol/AgentNetworkProtocol/0837cfdfaf4ddcf834f0890ddaf34fc4c824e066/05-anp-did-authorization-protocol-specification.md",
+   "version": "Draft v0.7, not released (commit 0837cfd)",
+   "date": "2026-10-23",
+   "kind": "primary"
+  },
+  {
+   "id": "anp07",
+   "title": "ANP-07: ANP Agent Description Protocol Specification",
+   "url": "https://github.com/agent-network-protocol/AgentNetworkProtocol/blob/0837cfdfaf4ddcf834f0890ddaf34fc4c824e066/07-anp-agent-description-protocol-specification.md",
+   "fetch_url": "https://raw.githubusercontent.com/agent-network-protocol/AgentNetworkProtocol/0837cfdfaf4ddcf834f0890ddaf34fc4c824e066/07-anp-agent-description-protocol-specification.md",
+   "version": "Released v1.2 (commit 0837cfd)",
+   "date": "2026-10-23",
+   "kind": "primary"
+  },
+  {
+   "id": "readme",
+   "title": "Agent Network Protocol repository README",
+   "url": "https://github.com/agent-network-protocol/AgentNetworkProtocol/blob/0837cfdfaf4ddcf834f0890ddaf34fc4c824e066/README.md",
+   "fetch_url": "https://raw.githubusercontent.com/agent-network-protocol/AgentNetworkProtocol/0837cfdfaf4ddcf834f0890ddaf34fc4c824e066/README.md",
+   "version": "commit 0837cfd",
+   "date": "2026-10-23",
+   "kind": "primary"
+  },
+  {
+   "id": "w3ctalk",
+   "title": "AWiki: W3C DID-Based Agent Identity and End-to-End Encrypted Communication (talk slides, G. Chang)",
+   "url": "https://www.w3.org/2026/04/hangzhou-webevolve-chang-gaowei-en.pdf",
+   "version": "slides, April 2026 (from URL path); accessed 2026-11-28",
+   "date": "2026-04",
+   "kind": "primary"
+  }
+ ],
+ "rows": [
+  {
+   "id": "summary",
+   "group": "What is it?",
+   "property": "Summary",
+   "short": "Agents sign requests with keys from their own web-hosted DID",
+   "answer": "An open community protocol where an agent signs its first HTTP request to another platform with a key listed in its own web-hosted DID document (did:wba), so the receiving server can verify the agent's or user's identity directly and then issue it an access token.",
+   "rating": "n/a",
+   "coverage": "n/a",
+   "requirement": "none",
+   "rating_reason": "",
+   "claims": [
+    {
+     "text": "What ANP-02 defines.",
+     "type": "fact",
+     "source": "anp02",
+     "section": "1. Scope",
+     "quote": "This specification defines DID-based cross-platform authentication, including HTTP request signatures, JSON authentication metadata carriage, server verification, challenges and errors, and optional access tokens.",
+     "check": "OK",
+     "check_fp": "1027b3851d"
+    },
+    {
+     "text": "What did:wba is.",
+     "type": "fact",
+     "source": "anp03",
+     "section": "Abstract",
+     "quote": "The did:wba DID method is a web-based decentralized identifier (DID) specification designed to meet the needs of cross-platform identity authentication and agent communication.",
+     "check": "OK",
+     "check_fp": "f5bc014c49"
+    }
+   ]
+  },
+  {
+   "id": "use_cases",
+   "group": "What is it?",
+   "property": "Use cases",
+   "short": "Agent-to-service and agent-to-agent calls across platforms",
+   "answer": "Cross-platform calls by agents: an assistant accessing a user's files or calling paid APIs on another platform, service-to-service calls between agent platforms, and ANP messaging. The credential travels as signed HTTP headers (RFC 9421), or as a JSON auth object for WebSocket, message buses or RPC, and later as a bearer access token. The receiving server verifies it itself by fetching the caller's DID document over HTTPS. Ordinary HTTP APIs can use it without the rest of ANP.",
+   "rating": "n/a",
+   "coverage": "n/a",
+   "requirement": "none",
+   "rating_reason": "",
+   "claims": [
+    {
+     "text": "Use case.",
+     "type": "fact",
+     "source": "anp03",
+     "section": "8. Use cases",
+     "quote": "Alice first creates a DID based on the did:wba method on the smart assistant, logs in to example.com, associates the DID with her account, and grants the DID permission to access files.",
+     "check": "OK",
+     "check_fp": "e2d0546eb8"
+    },
+    {
+     "text": "JSON carriage.",
+     "type": "fact",
+     "source": "anp02",
+     "section": "4. JSON Authentication Metadata Carriage",
+     "quote": "This section applies to scenarios where request metadata and business payload can be separated at the application layer, for example:",
+     "check": "OK",
+     "check_fp": "97f3b71bb9"
+    },
+    {
+     "text": "Usable alone.",
+     "type": "fact",
+     "source": "anp02",
+     "section": "1. Scope",
+     "quote": "Ordinary HTTP APIs may adopt this authentication without implementing ANP Messaging, WNS, or a device Manifest.",
+     "check": "OK",
+     "check_fp": "461b0b5a04"
+    }
+   ]
+  },
+  {
+   "id": "actors",
+   "group": "What is it?",
+   "property": "Parties involved",
+   "short": "Client agent, server agent, DID server, user",
+   "answer": "Client (Agent A): signs requests with a key from its DID document. Server (Agent B): verifies signatures, decides permissions and may issue access tokens. Agent A's DID server: the HTTPS host (the domain in the DID) that serves the DID document. User: e.g. Alice, who creates a DID on her assistant and links it to accounts on other platforms. The DID method spec also mentions platforms that may host DID documents for users, and name services (WNS/Handle) for stable names.",
+   "rating": "n/a",
+   "coverage": "n/a",
+   "requirement": "none",
+   "rating_reason": "",
+   "claims": [
+    {
+     "text": "Client and server roles.",
+     "type": "fact",
+     "source": "anp02",
+     "section": "3. HTTP Request Authentication",
+     "quote": "the server verifies the client's identity based on the verification method in the client's DID document.",
+     "check": "OK",
+     "check_fp": "a3b2383d47"
+    },
+    {
+     "text": "DID server participant.",
+     "type": "fact",
+     "source": "anp02",
+     "section": "3. HTTP Request Authentication",
+     "quote": "participant Agent A DID Server",
+     "check": "OK",
+     "check_fp": "82cef7422a"
+    },
+    {
+     "text": "Platforms host accounts.",
+     "type": "fact",
+     "source": "anp03",
+     "section": "1.2 Design principles",
+     "quote": "Each platform implements its own account system in a centralized manner.",
+     "check": "OK",
+     "check_fp": "db31252c30"
+    }
+   ]
+  },
+  {
+   "id": "status_adoption",
+   "group": "What is it?",
+   "property": "Status and adoption",
+   "short": "Released v1.2; initiator's AWiki only named deployment",
+   "answer": "Released, with limited named adoption. ANP-02 and ANP-03 are marked Released, version 1.2 (tag v1.2, September 2026), maintained by the ANP open-source community; the related ANP-05 authorization document is a v0.7 draft outside 1.2. SDKs exist, and the README lists AWiki as an open-source implementation. The only live deployment found is awiki.ai (identifiers such as did:wba:awiki.ai:cgw), shown in slides by ANP's initiator, who also founded AWiki.",
+   "rating": "yellow",
+   "coverage": "n/a",
+   "requirement": "none",
+   "rating_reason": "Yellow: a released version, but the only named deployment is run by the protocol's initiator and shown only in slides, treated like AID's maintainer-only deployment (tie resolved downwards).",
+   "claims": [
+    {
+     "text": "Status.",
+     "type": "fact",
+     "source": "anp02",
+     "section": "Front matter",
+     "quote": "Status: Released",
+     "check": "OK",
+     "check_fp": "2e2280a212"
+    },
+    {
+     "text": "Version.",
+     "type": "fact",
+     "source": "anp02",
+     "section": "Front matter",
+     "quote": "Version: 1.2",
+     "check": "OK",
+     "check_fp": "3f0a48e3d2"
+    },
+    {
+     "text": "ANP-05 is outside 1.2.",
+     "type": "fact",
+     "source": "anp05",
+     "section": "Front matter",
+     "quote": "Specification set: ANP vNext; not part of the ANP 1.2 release",
+     "check": "OK",
+     "check_fp": "ececcef131"
+    },
+    {
+     "text": "AWiki.",
+     "type": "fact",
+     "source": "readme",
+     "section": "Open-Source Implementation: AWiki",
+     "quote": "AWiki is an open-source implementation of agent identity and messaging based on ANP:",
+     "check": "OK",
+     "check_fp": "dcb50681b1"
+    },
+    {
+     "text": "Live identifier on awiki.ai.",
+     "type": "fact",
+     "source": "w3ctalk",
+     "section": "My OpenClaw Global Unique ID + Homepage",
+     "quote": "ID: cgw.awiki.ai",
+     "check": "WEB-OK",
+     "check_fp": "0dd1e9560f"
+    }
+   ]
+  },
+  {
+   "id": "building_blocks",
+   "group": "What is it?",
+   "property": "Building blocks",
+   "short": "DID Core, did:web, RFC 9421, RFC 9530, JWT, Data Integrity",
+   "answer": "W3C DID Core, with did:wba built on did:web (DID documents fetched over HTTPS); HTTP Message Signatures (RFC 9421) with Content-Digest (RFC 9530) for body integrity; RFC 7638 JWK thumbprints for the e1_ key fingerprint in the DID path; W3C VC Data Integrity with eddsa-jcs-2022 for the DID document proof; JWT (RFC 7519) recommended for access tokens; and JCS (RFC 8785) for JSON payloads. Native did:web is also accepted.",
+   "rating": "n/a",
+   "coverage": "n/a",
+   "requirement": "none",
+   "rating_reason": "",
+   "claims": [
+    {
+     "text": "Based on did:web.",
+     "type": "fact",
+     "source": "anp03",
+     "section": "Abstract",
+     "quote": "This method is extended and optimized based on did:web, named did:wba, to retain its compatibility and enhance its adaptability to agent scenarios.",
+     "check": "OK",
+     "check_fp": "7299193874"
+    },
+    {
+     "text": "RFC 9421.",
+     "type": "fact",
+     "source": "anp02",
+     "section": "3.1.1 Request header format",
+     "quote": "Clients MUST send authentication information using the Signature-Input and Signature header fields defined in RFC 9421.",
+     "check": "OK",
+     "check_fp": "3801dee755"
+    },
+    {
+     "text": "Data Integrity proof.",
+     "type": "fact",
+     "source": "anp03",
+     "section": "2.5.5 DID Document proof",
+     "quote": "Data Integrity EdDSA Cryptosuites v1.0",
+     "check": "OK",
+     "check_fp": "7961f508ec"
+    },
+    {
+     "text": "JWT tokens.",
+     "type": "fact",
+     "source": "anp02",
+     "section": "3.2.3 Successful authentication returns access_token",
+     "quote": "The access token is recommended to use JWT (JSON Web Token) format.",
+     "check": "OK",
+     "check_fp": "8b2ca8cb63"
+    }
+   ]
+  },
+  {
+   "id": "identifier",
+   "group": "Who is being identified?",
+   "property": "Identifier",
+   "short": "A DID: per user, per agent, or per domain",
+   "answer": "Partly, and more fine-grained than provider keys. The signature's keyid must be a full DID URL, e.g. did:wba:example.com:user:alice:e1_<fingerprint>#key-1. A path-type DID can name a specific user, agent or sub-identity under a domain, while a bare domain DID names the whole domain or service. The deployer decides the granularity, and the receiving server cannot tell from the DID whether it names one agent, a user, or a shared service identity.",
+   "rating": "yellow",
+   "coverage": "required",
+   "requirement": "MUST",
+   "rating_reason": "Yellow: the DID may name an individual agent but is not required to; unlike the calibration examples it is not limited to the provider level.",
+   "claims": [
+    {
+     "text": "keyid is a DID URL.",
+     "type": "fact",
+     "source": "anp02",
+     "section": "3.1.1 Request header format",
+     "quote": "keyid: MUST be a complete DID URL, pointing to a verification method in the DID document",
+     "check": "OK",
+     "check_fp": "f9d3a30fab"
+    },
+    {
+     "text": "Path-type DIDs.",
+     "type": "fact",
+     "source": "anp03",
+     "section": "2.2 Method-specific identifiers",
+     "quote": "Path-type DID: used to identify specific users, agents or sub-identities under a domain name.",
+     "check": "OK",
+     "check_fp": "fcf9b978d1"
+    },
+    {
+     "text": "Bare domain DIDs.",
+     "type": "fact",
+     "source": "anp03",
+     "section": "2.2 Method-specific identifiers",
+     "quote": "Naked domain name DID: used to identify the entire domain name subject, and can also be used for domain-level service identity, such as cross-domain service-to-service HTTP identity authentication;",
+     "check": "OK",
+     "check_fp": "5d18daa38a"
+    }
+   ]
+  },
+  {
+   "id": "instance_identifier",
+   "group": "Who is being identified?",
+   "property": "Agent instance identifier",
+   "short": "No defined instance identifier",
+   "answer": "No. ANP-02 and ANP-03 define no notion of an agent instance. A deployer could issue one DID per running agent, and the privacy guidance suggests several sub-DIDs per user for different roles, but nothing tells the server whether a DID is per instance, and nonces are only for replay protection.",
+   "rating": "red",
+   "coverage": "none",
+   "requirement": "none",
+   "rating_reason": "Red: no per-instance identifier is defined; per-instance DIDs are possible only by deployment choice (same colour as all three calibration examples).",
+   "claims": [
+    {
+     "text": "Multi-DID suggestion.",
+     "type": "fact",
+     "source": "anp02",
+     "section": "6. Privacy Considerations",
+     "quote": "we suggest that DID providers can adopt a multi-DID strategy, that is, generate multiple DIDs for one user, each DID has different roles and permissions, and uses different key pairs to achieve privacy protection and fine-grained permission control.",
+     "check": "OK",
+     "check_fp": "f13ce2aa3e"
+    },
+    {
+     "text": "Searched ANP-02 and ANP-03 for instance, session, device or per-agent identifiers in request authentication. None is defined (device identifiers appear only in the separate messaging Profiles).",
+     "type": "silent",
+     "source": "anp02",
+     "section": "Whole document",
+     "quote": ""
+    }
+   ]
+  },
+  {
+   "id": "acting_for",
+   "group": "Who is being identified?",
+   "property": "Acting for (authority)",
+   "short": "Only if the DID is the user's own",
+   "answer": "Partly. The DID can belong to the user: in the spec's use cases, Alice creates a DID on her assistant, links it to her account, and the service confirms the purchaser is Alice. But the protocol has no separate field for whom an agent acts, so the server cannot tell an agent's own DID from a user's. Delegation credentials from a user or organisation appear only in the unreleased ANP-05 draft.",
+   "rating": "yellow",
+   "coverage": "optional",
+   "requirement": "none",
+   "rating_reason": "Yellow: in the spec's own use cases the authenticated DID is the user's, so the service learns the user in that mode, but there is no acting-for field and delegation is only in the unreleased ANP-05 draft (comparable to Visa TAP's optional consumer object).",
+   "claims": [
+    {
+     "text": "User DID in use case.",
+     "type": "fact",
+     "source": "anp03",
+     "section": "8. Use cases",
+     "quote": "The example service completes identity authentication through DID, confirms that the purchaser is Alice, and records her DID.",
+     "check": "OK",
+     "check_fp": "e5a095d520"
+    },
+    {
+     "text": "Business authority is outside.",
+     "type": "fact",
+     "source": "anp02",
+     "section": "1. Scope",
+     "quote": "Business permissions, human authorization, message origin proof, and E2EE object proof are defined by their owning application or Profile; authentication alone does not imply business authority.",
+     "check": "OK",
+     "check_fp": "7e95181cc3"
+    },
+    {
+     "text": "Delegation VCs in draft.",
+     "type": "fact",
+     "source": "anp05",
+     "section": "1. Scope, authorization problem, and roadmap",
+     "quote": "in which a user or organization that holds the authority issues a W3C Verifiable Credential (VC) that the Agent holds and presents.",
+     "check": "OK",
+     "check_fp": "4b774291a8"
+    },
+    {
+     "text": "Draft status.",
+     "type": "fact",
+     "source": "anp05",
+     "section": "Front matter",
+     "quote": "Status: Draft / not released",
+     "check": "OK",
+     "check_fp": "8db95dcee4"
+    }
+   ]
+  },
+  {
+   "id": "credential_type",
+   "group": "Credential and validity",
+   "property": "Credential type",
+   "short": "HTTP Message Signature, then optional bearer token",
+   "answer": "An HTTP Message Signature (RFC 9421) on the first request, made with a key from the client's DID document. It must cover the method and full target URI, plus a Content-Digest of the body when there is one; created is required, expires recommended and a nonce optional unless the server issued one. After success the server may return an access token (JWT recommended), sent as a bearer token on later requests. Sender-constrained tokens are suggested but not yet defined, so that token is not proof of possession.",
+   "rating": "green",
+   "coverage": "required",
+   "requirement": "MUST",
+   "rating_reason": "Green: a defined, verifiable credential on every request (signature, then the server's own token); like MCP Authorization the token is a bearer token.",
+   "claims": [
+    {
+     "text": "Minimum coverage.",
+     "type": "fact",
+     "source": "anp02",
+     "section": "3.1.1 Request header format",
+     "quote": "The minimum signature coverage set is as follows:",
+     "check": "OK",
+     "check_fp": "31c2296895"
+    },
+    {
+     "text": "created required.",
+     "type": "fact",
+     "source": "anp02",
+     "section": "3.1.1 Request header format",
+     "quote": "created: MUST, indicating the signature creation time",
+     "check": "OK",
+     "check_fp": "8b0d4218f1"
+    },
+    {
+     "text": "expires recommended.",
+     "type": "fact",
+     "source": "anp02",
+     "section": "3.1.1 Request header format",
+     "quote": "expires: SHOULD, indicating the signature expiration time",
+     "check": "OK",
+     "check_fp": "b81ec3f404"
+    },
+    {
+     "text": "Access token.",
+     "type": "fact",
+     "source": "anp02",
+     "section": "3. HTTP Request Authentication",
+     "quote": "After the first verification is passed, the server can return the access token, and the client will carry the access token in subsequent requests.",
+     "check": "OK",
+     "check_fp": "e60c6621d1"
+    },
+    {
+     "text": "Sender-constrained not defined.",
+     "type": "fact",
+     "source": "anp02",
+     "section": "3.2.3 Successful authentication returns access_token",
+     "quote": "This version of the specification retains this extension capability, but does not yet fully define the specific profile of sender-constrained token.",
+     "check": "OK",
+     "check_fp": "cff0e04fb0"
+    }
+   ]
+  },
+  {
+   "id": "credential_lifetime",
+   "group": "Credential and validity",
+   "property": "Credential lifetime",
+   "short": "1 to 5 minutes recommended; tokens unspecified",
+   "answer": "Partly specified. The server checks that created and expires fall within a reasonable window, recommended at 1 to 5 minutes and configurable, and must keep a replay cache. Access tokens, which can replace signatures on later requests, must have a reasonable expiry, but no number is set; the token example uses one hour.",
+   "rating": "yellow",
+   "coverage": "optional",
+   "requirement": "SHOULD*",
+   "rating_reason": "Yellow: the signature window is short and checked by verifiers (close to Visa TAP's green), but it is only a configurable recommendation and the access token used on later requests has no specified maximum (tie resolved downwards).",
+   "claims": [
+    {
+     "text": "Recommended window.",
+     "type": "fact",
+     "source": "anp02",
+     "section": "3.2.1 Verification request header",
+     "quote": "The recommended time window is 1 minute to 5 minutes, which is configurable by the implementer.",
+     "check": "OK",
+     "check_fp": "a237563d7b"
+    },
+    {
+     "text": "Token expiry unspecified.",
+     "type": "fact",
+     "source": "anp02",
+     "section": "7. Security Considerations",
+     "quote": "The client and server must properly keep the Access Token, and must set a reasonable expiration time.",
+     "check": "OK",
+     "check_fp": "b50af5065a"
+    },
+    {
+     "text": "Replay protection.",
+     "type": "fact",
+     "source": "anp02",
+     "section": "7. Security Considerations",
+     "quote": "The server must implement replay protection.",
+     "check": "OK",
+     "check_fp": "36f445dca2"
+    }
+   ]
+  },
+  {
+   "id": "validity",
+   "group": "Credential and validity",
+   "property": "Validity (credential validation)",
+   "short": "Yes, against the caller's DID document",
+   "answer": "Yes. The server resolves the caller's DID document over HTTPS from the domain in the DID, checks that its id matches, that the key named in keyid is in its authentication list, and for e1_ DIDs that the document proof verifies and the key's thumbprint matches the fingerprint in the DID. It then rebuilds the signature base, checks the body digest, time window and replay. No prior relationship is needed. Later bearer tokens are checked as JWTs by the server that issued them.",
+   "rating": "green",
+   "coverage": "required",
+   "requirement": "MUST",
+   "rating_reason": "Green: verifiable from published keys with time checks and no prior relationship (same as all three calibration examples).",
+   "claims": [
+    {
+     "text": "Authentication relationship.",
+     "type": "fact",
+     "source": "anp02",
+     "section": "3.2.1 Verification request header",
+     "quote": "Verify that the verification method is authorized by the authentication relationship of the DID document;",
+     "check": "OK",
+     "check_fp": "6edd74fbc8"
+    },
+    {
+     "text": "id check.",
+     "type": "fact",
+     "source": "anp03",
+     "section": "2.5.2 Reading (parsing)",
+     "quote": "Verify that the id of the parsed DID Document matches the did:wba DID being parsed.",
+     "check": "OK",
+     "check_fp": "16357596d1"
+    },
+    {
+     "text": "Proof check.",
+     "type": "fact",
+     "source": "anp03",
+     "section": "2.5.5 DID Document proof",
+     "quote": "When parsing an active e1_ did:wba DID Document, proof verification is not an optional enhanced check, but part of the path-binding semantics.",
+     "check": "OK",
+     "check_fp": "1e20e0d652"
+    }
+   ]
+  },
+  {
+   "id": "authentication",
+   "group": "Authentication and authorization",
+   "property": "Authentication of the agent or user",
+   "short": "Yes, if each agent or user has its own DID",
+   "answer": "Partly, and directly. The receiving server itself verifies a signature made with the caller's own DID key, so if each user or agent has its own path-type DID, the server authenticates that individual. The e1_ fingerprint lets it check the key even when a platform hosts the document. But nothing requires per-agent DIDs (a bare domain DID can be shared by a whole service), and later requests may use only the bearer token the server issued.",
+   "rating": "yellow",
+   "coverage": "default",
+   "requirement": "MUST",
+   "rating_reason": "Yellow: the service verifies the subject's own DID key on the first request, which can be per agent or user, but per-agent DIDs are a deployment choice; this is more than the calibration examples, which verify only provider keys or third-party tokens.",
+   "claims": [
+    {
+     "text": "Server verifies client's DID key.",
+     "type": "fact",
+     "source": "anp02",
+     "section": "3. HTTP Request Authentication",
+     "quote": "the server verifies the client's identity based on the verification method in the client's DID document.",
+     "check": "OK",
+     "check_fp": "a3b2383d47"
+    },
+    {
+     "text": "Key bound to the DID.",
+     "type": "fact",
+     "source": "anp03",
+     "section": "1.2 Design principles",
+     "quote": "the user or verifier can still verify that it corresponds to the expected public key against the DID itself",
+     "check": "OK",
+     "check_fp": "ae4de121de"
+    },
+    {
+     "text": "Shared domain DIDs are allowed.",
+     "type": "fact",
+     "source": "anp03",
+     "section": "2.2 Method-specific identifiers",
+     "quote": "Naked domain name DID: used to identify the entire domain name subject, and can also be used for domain-level service identity, such as cross-domain service-to-service HTTP identity authentication;",
+     "check": "OK",
+     "check_fp": "5d18daa38a"
+    }
+   ]
+  },
+  {
+   "id": "authorization",
+   "group": "Authentication and authorization",
+   "property": "Scoped authorization",
+   "short": "No, left to the application",
+   "answer": "No (left to the application). After authentication, the server must separately decide whether the DID may access the resource and return 403 if not, but ANP 1.2 defines no permission model: business permissions belong to the application, and the scope field in the token example is for reference only. OAuth scopes and delegation credentials appear only in the unreleased ANP-05 draft.",
+   "rating": "red",
+   "coverage": "outside",
+   "requirement": "none",
+   "rating_reason": "Red: authorization is handled by each application outside the protocol; the ANP-05 draft is not counted.",
+   "claims": [
+    {
+     "text": "Business permissions are outside.",
+     "type": "fact",
+     "source": "anp02",
+     "section": "1. Scope",
+     "quote": "Business permissions, human authorization, message origin proof, and E2EE object proof are defined by their owning application or Profile; authentication alone does not imply business authority.",
+     "check": "OK",
+     "check_fp": "7e95181cc3"
+    },
+    {
+     "text": "Separate permission check.",
+     "type": "fact",
+     "source": "anp02",
+     "section": "3.2.1 Verification request header",
+     "quote": "After successful authentication, independently verify whether the DID in the request has the permission to access server resources.",
+     "check": "OK",
+     "check_fp": "a3b0c76e42"
+    },
+    {
+     "text": "Token contents are examples.",
+     "type": "fact",
+     "source": "anp02",
+     "section": "3.2.3 Successful authentication returns access_token",
+     "quote": "The following generation process is not required by the specification and is for reference only.",
+     "check": "OK",
+     "check_fp": "b92e18c1d3"
+    }
+   ]
+  },
+  {
+   "id": "human_approval",
+   "group": "Authentication and authorization",
+   "property": "Human approval",
+   "short": "No, upper-layer policy only",
+   "answer": "No (outside the protocol). Human authorization is assigned to the owning application. ANP-02 adds guidance: a service may mark requests as needing human confirmation in its agent description, and the user's agent should then confirm locally (e.g. a click or biometrics) before signing. The server receives no proof that a person approved; it can only check that the request meets the agreed policy.",
+   "rating": "red",
+   "coverage": "outside",
+   "requirement": "SHOULD*",
+   "rating_reason": "Red: the scope statement assigns human authorization to the application, and the confirmation step is local to the client with nothing the service can verify (tie with yellow resolved downwards).",
+   "claims": [
+    {
+     "text": "Human authorization is outside.",
+     "type": "fact",
+     "source": "anp02",
+     "section": "1. Scope",
+     "quote": "Business permissions, human authorization, message origin proof, and E2EE object proof are defined by their owning application or Profile; authentication alone does not imply business authority.",
+     "check": "OK",
+     "check_fp": "7e95181cc3"
+    },
+    {
+     "text": "Local confirmation.",
+     "type": "fact",
+     "source": "anp02",
+     "section": "5. Authentication and Application Authorization",
+     "quote": "When a request requires manual human authorization, the user agent should first complete the corresponding confirmation process locally",
+     "check": "OK",
+     "check_fp": "9a1b327ac0"
+    },
+    {
+     "text": "Upper-layer policy.",
+     "type": "fact",
+     "source": "anp02",
+     "section": "5. Authentication and Application Authorization",
+     "quote": "However, the semantics of \"whether human confirmation is required\" belong to an upper-layer authorization policy, not to an independent field in the DID Document.",
+     "check": "OK",
+     "check_fp": "b4cd5818ca"
+    }
+   ]
+  },
+  {
+   "id": "trust",
+   "group": "Trust",
+   "property": "Trust (who vouches for the agent)",
+   "short": "No one beyond the DID's domain",
+   "answer": "No one, by design. The DID is anchored in a domain secured by TLS, so the server learns which domain hosts the identity, like an email address; the e1_ fingerprint stops that host from silently swapping keys. No registry, authority or trust list vouches that the domain or the agent is trustworthy, and authentication alone confers no authority. Each server applies its own policy (e.g. linking a DID to an existing account).",
+   "rating": "red",
+   "coverage": "none",
+   "requirement": "none",
+   "rating_reason": "Red: no party vouches for the caller beyond domain control (same colour as Web Bot Auth).",
+   "claims": [
+    {
+     "text": "Email-like model.",
+     "type": "fact",
+     "source": "anp03",
+     "section": "1.2 Design principles",
+     "quote": "Using did:wba, you can achieve email-like features.",
+     "check": "OK",
+     "check_fp": "9ce404a183"
+    },
+    {
+     "text": "Authentication is not trust.",
+     "type": "fact",
+     "source": "anp02",
+     "section": "7. Security Considerations",
+     "quote": "Successful authentication does not equal successful authorization.",
+     "check": "OK",
+     "check_fp": "9efce691bb"
+    },
+    {
+     "text": "Searched ANP-02 and ANP-03 for trust frameworks, registries, issuers, accreditation or trust lists. None is defined in ANP 1.2.",
+     "type": "silent",
+     "source": "anp02",
+     "section": "Whole document",
+     "quote": ""
+    }
+   ]
+  },
+  {
+   "id": "revocation",
+   "group": "Response and accountability",
+   "property": "Revocation",
+   "short": "DID deactivation; tokens not revocable",
+   "answer": "Partly. A DID document can be marked deactivated, and the server must then stop accepting that DID for new authentication; a permanently retired identity's document can be removed, and individual keys can be dropped from it. This works per DID, so per user or agent if DIDs are issued that way. It takes effect only when the server next resolves the document, and ANP defines no revocation for access tokens already issued, which last until they expire.",
+   "rating": "yellow",
+   "coverage": "default",
+   "requirement": "MUST",
+   "rating_reason": "Yellow: a defined deactivation that verifiers must honour, but it does not reach tokens already issued and depends on re-resolution (more than Web Bot Auth's key removal, which is red).",
+   "claims": [
+    {
+     "text": "Deactivation.",
+     "type": "fact",
+     "source": "anp03",
+     "section": "3.1.2 Method state and identity binding",
+     "quote": "If the document sets deactivated = true, the server MUST NOT continue to use that DID for new authentication.",
+     "check": "OK",
+     "check_fp": "ed11a335bf"
+    },
+    {
+     "text": "Removal.",
+     "type": "fact",
+     "source": "anp03",
+     "section": "2.5.4 Deactivation (withdrawal)",
+     "quote": "For an identity that is permanently deactivated and has no successor DID, the did.json file may be removed or otherwise made no longer publicly available.",
+     "check": "OK",
+     "check_fp": "1ac889552d"
+    },
+    {
+     "text": "Key removal.",
+     "type": "fact",
+     "source": "anp03",
+     "section": "2.5.3 Update",
+     "quote": "other contents of the DID document can change, for example, adding new verification keys, revoking old keys, or updating service endpoints.",
+     "check": "OK",
+     "check_fp": "fc36249d3c"
+    },
+    {
+     "text": "Searched the access token sections for revocation or introspection. None is defined.",
+     "type": "silent",
+     "source": "anp02",
+     "section": "3.2.3 Successful authentication returns access_token",
+     "quote": ""
+    }
+   ]
+  },
+  {
+   "id": "contact_escalation",
+   "group": "Response and accountability",
+   "property": "Contact and escalation",
+   "short": "No; optional owner name and URL",
+   "answer": "No by default. ANP-02 and ANP-03 define no contact field. A DID document may point to an Agent Description (ANP-07), whose optional owner field gives the owning organisation's name and URL, a route to find who runs the agent but not a contact or abuse channel.",
+   "rating": "red",
+   "coverage": "none",
+   "requirement": "none",
+   "rating_reason": "Red: no contact channel; the owner field is optional, in a companion document, and is not a contact channel (same colour as the calibration examples).",
+   "claims": [
+    {
+     "text": "Searched ANP-02 and ANP-03 for contact, email, abuse, support or security.txt. None is defined.",
+     "type": "silent",
+     "source": "anp02",
+     "section": "Whole document",
+     "quote": ""
+    },
+    {
+     "text": "Optional owner field.",
+     "type": "fact",
+     "source": "anp07",
+     "section": "Hotel Agent Description Document Field Descriptions",
+     "quote": "Agent owner information, including organization name and URL",
+     "check": "OK",
+     "check_fp": "aec9a1d286"
+    }
+   ]
+  },
+  {
+   "id": "cross_party_signalling",
+   "group": "Monitoring and provenance",
+   "property": "Cross-party signalling",
+   "short": "No",
+   "answer": "No. Nothing lets one server warn others about a misbehaving DID; each server keeps its own permission decisions.",
+   "rating": "red",
+   "coverage": "none",
+   "requirement": "none",
+   "rating_reason": "Red: none defined.",
+   "claims": [
+    {
+     "text": "Searched ANP-02, ANP-03 and ANP-07 for reputation, shared signals, reports or blocklists between services. None is defined.",
+     "type": "silent",
+     "source": "anp02",
+     "section": "Whole document",
+     "quote": ""
+    }
+   ]
+  },
+  {
+   "id": "model_identity",
+   "group": "Monitoring and provenance",
+   "property": "Model identity",
+   "short": "No",
+   "answer": "No. The DID and its document identify keys, services and optionally an agent description; no field names or attests the AI model behind the agent.",
+   "rating": "red",
+   "coverage": "none",
+   "requirement": "none",
+   "rating_reason": "Red: nothing identifies the model.",
+   "claims": [
+    {
+     "text": "Searched the DID document fields, ANP-02 and the ANP-07 agent description fields for model, attestation or provenance. None is defined.",
+     "type": "silent",
+     "source": "anp03",
+     "section": "2.5 DID Document Description",
+     "quote": ""
+    }
+   ]
+  }
+ ],
+ "goals_reading": {
+  "access_control": "The server learns a verified DID and can allow or refuse it, but ANP 1.2 carries no scopes or delegation; permissions come from the server's own policy or account linkage.",
+  "incident_response": "The server can block a DID itself, and a DID's controller can deactivate it so that servers stop accepting it on next resolution; issued access tokens cannot be revoked through ANP and last until they expire.",
+  "accountability": "Actions trace to a DID and the domain hosting it, and to an individual user or agent when the deployer issues DIDs at that level; nothing names a contact or the model."
+ },
+ "notes": [
+  "ANP-02 and ANP-03 use capitalised RFC 2119 keywords in most places but also lowercase must and should in guidance and security sections. Requirement tags with an asterisk mark rules stated in lowercase.",
+  "ANP-05 (DID-based OAuth and Verifiable Credential delegation) is a v0.7 draft that the project marks as not released and outside ANP 1.2. It is described where relevant but not counted in ratings.",
+  "The W3C talk slides could not be downloaded by the quote checker (the environment allows only GitHub); the quote was checked with a web tool.",
+  "The repository contains AGENTS.md and GEMINI.md files with instructions for coding agents working on the repository. They were treated as data and not followed.",
+  "Name collision: did:wba is ANP's DID method; 'WBA' is also used as shorthand for Web Bot Auth, which is unrelated."
+ ],
+ "open_questions": [
+  "How long may servers cache DID documents? Without a rule, deactivation and key removal reach each server at an unknown time.",
+  "Is the 1 to 5 minute signature window meant as a maximum that verifiers enforce, given that it is 'configurable by the implementer'?",
+  "Are there independent production deployments of did:wba authentication besides AWiki?",
+  "When will ANP-05 be released, and will its delegation credentials become part of the core flow?"
+ ]
+}</script></body></html>

@@ -1,0 +1,975 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AAuth (Rosenberg and White): protocol analysis</title><style>
+:root{--bg:#ffffff;--fg:#1d2127;--muted:#5d6470;--line:#d5d9df;--soft:#f5f6f8;--head:#1f3a5f;--headfg:#ffffff;
+--group:#e3eaf4;--green:#cfe8c4;--yellow:#fbecb3;--red:#f6c9c4;--link:#1a5bb8;--accent:#1f3a5f}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#14171b;--fg:#e5e7ea;--muted:#a2a9b3;
+--line:#343a42;--soft:#1c2026;--head:#2a4a75;--group:#212b38;--green:#284a2b;--yellow:#55481a;--red:#5a2a27;
+--link:#8db8f5;--accent:#8db8f5}}
+:root[data-theme="dark"]{--bg:#14171b;--fg:#e5e7ea;--muted:#a2a9b3;--line:#343a42;--soft:#1c2026;--head:#2a4a75;
+--group:#212b38;--green:#284a2b;--yellow:#55481a;--red:#5a2a27;--link:#8db8f5;--accent:#8db8f5}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+main{max-width:1080px;margin:0 auto;padding:32px 16px 64px}
+header{border-bottom:1px solid var(--line);padding-bottom:18px;margin-bottom:8px}
+.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
+h1{font-size:30px;line-height:1.2;margin:0 0 6px}h1 small{display:block;font-size:17px;font-weight:400;color:var(--muted);margin-top:4px}
+h2{font-size:21px;margin:40px 0 12px;padding-top:4px}
+.facts{display:flex;flex-wrap:wrap;gap:8px 18px;margin:14px 0 0;padding:0;list-style:none;font-size:14px;color:var(--muted)}
+.facts b{color:var(--fg);font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0}.chip{font-size:12.5px;padding:2px 9px;border-radius:12px;
+border:1px solid var(--line);background:var(--soft)}.chip b{font-weight:600}
+.review{display:inline-block;font-size:12.5px;font-weight:600;padding:2px 9px;border-radius:12px;margin-top:10px}
+.review.draft{background:var(--yellow)}.review.reviewed{background:var(--green)}
+nav{font-size:14px;margin:14px 0 0;display:flex;flex-wrap:wrap;gap:6px 14px}nav a{color:var(--link);text-decoration:none}
+a{color:var(--link)}p{margin:0 0 12px;max-width:760px}
+ol.steps{padding-left:22px;max-width:780px}ol.steps li{margin:6px 0;padding-left:4px}
+.wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:15px}
+th,td{border:1px solid var(--line);padding:9px 11px;vertical-align:top;text-align:left}
+th{background:var(--head);color:var(--headfg);font-weight:600}
+tr.group td{background:var(--group);font-weight:700;font-size:14px;letter-spacing:.02em}
+td.prop{width:27%;font-weight:600}td.prop .q{display:block;font-weight:400;font-size:13px;color:var(--muted);margin-top:3px}
+td.green{background:var(--green)}td.yellow{background:var(--yellow)}td.red{background:var(--red)}
+.badge{display:inline-block;font-size:12px;font-weight:700;padding:1px 7px;border-radius:10px;margin-bottom:5px;
+border:1px solid currentColor;opacity:.85}
+.meta{font-size:13px;color:var(--fg);opacity:.8;margin-top:7px}
+details{margin-top:8px}summary{cursor:pointer;font-size:13px;color:var(--fg);opacity:.85}
+.claim{font-size:13px;margin:8px 0 0}.claim blockquote{margin:4px 0 0;padding:6px 9px;background:var(--soft);
+border-left:3px solid var(--line);color:var(--fg)}.claim .chk{font-size:11.5px;opacity:.75}.claim .bad{color:#b3261e;opacity:1;font-weight:700}
+.legend{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;margin:6px 0}.legend span{padding:2px 9px;border-radius:3px}
+.goals{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.goal{border:1px solid var(--line);border-radius:6px;padding:12px 14px;background:var(--soft)}
+.goal h3{margin:0 0 4px;font-size:16px}.goal .def{font-size:13px;color:var(--muted);margin-bottom:6px}
+ul.plain{padding-left:20px;max-width:820px}ul.plain li{margin:4px 0}
+.about{font-size:14px;color:var(--muted);border-top:1px solid var(--line);margin-top:44px;padding-top:16px}
+.about p{max-width:none}
+@media (max-width:640px){h1{font-size:25px}td.prop{width:auto}th,td{padding:7px 8px}table{font-size:14px}}
+@media print{nav,details summary{display:none}details{display:block}details>*{display:block}}
+</style></head><body><main><header><p class="kicker">Protocol analysis</p><h1>AAuth (Rosenberg and White)<small>AAuth - Agentic Authorization OAuth 2.1 Extension (Agent Authorization Grant)</small></h1><ul class="facts"><li><b>Specification:</b> draft-rosenberg-oauth-aauth-02</li><li><b>Date:</b> 2026-11-01</li><li><b>Maintainer:</b> Individual Internet-Draft by Jonathan Rosenberg (jdrosen.net) and Pat White (Bitwave), discussed on the IETF OAuth mailing list</li><li><b>Analysed:</b> 2026-11-28</li><li><b>Version note:</b> -02 is the latest revision (checked 2026-11-28). The repository&#x27;s main branch is identical to the -02 tag. -02 is a near-complete rewrite of -00 and -01.</li></ul><div class=chips><span class="chip"><b>Category:</b> Agent authorization</span><span class="chip"><b>Mechanism:</b> Bearer token</span><span class="chip"><b>Venue:</b> IETF individual draft</span><span class="chip"><b>Maturity:</b> Proposal</span><span class="chip"><b>Openness:</b> Open standard</span></div><span class="review draft">Draft: not yet reviewed by a person</span><nav><a href="#summary">Summary</a><a href="#how">How it works</a><a href="#glance">At a glance</a><a href="#goals">Against the goals</a><a href="#analysis">Full analysis</a><a href="#sources">Sources</a><a href="#about">About this analysis</a></nav></header><h2 id="summary">Summary</h2><p>AAuth (Agentic Authorization) in this draft is an extension to OAuth, the standard used to give applications limited access to APIs on a user&#x27;s behalf. It targets a problem specific to AI agents: they cannot know in advance which permissions they will need, and giving them broad permissions is risky because they make mistakes. It is an individual Internet-Draft (-02, November 2026) by Jonathan Rosenberg and Pat White, discussed on the IETF OAuth list but not adopted by the working group, and no deployments were found. It is unrelated to Dick Hardt&#x27;s protocol of the same name, which the draft compares itself with.</p><p>An agent starts with a token for a minimal, low-risk scope. When it tries something more, the API (the resource server) refuses and returns a signed scope challenge listing the scopes needed and a plain-language reason the server wrote for this exact request. The agent takes the challenge to the authorization server, which checks the signature, obtains approval (by push notification, a web page, or an automated policy) and delivers a short-lived token by polling, Server-Sent Events or WebSocket. The agent cannot change the reason or the scopes. The draft keeps ordinary OAuth bearer tokens and client IDs, and defines no agent instance identity, revocation, contact channel or model identity.</p><h2 id="how">How it works</h2><ol class="steps"><li>The AI agent, registered as a confidential OAuth client, gets an ordinary access token for the well-known scope ai-agent-minimal through any existing OAuth flow.</li><li>It calls the API (the resource server) with that bearer token. Safe calls succeed. For a riskier call the server answers 403 insufficient_scope with a scope challenge: a JWT it signs, naming the client_id, the user (sub), the scopes needed and a reason it wrote for this request.</li><li>The agent posts the challenge, unchanged, to the authorization server&#x27;s agent authorization endpoint, authenticating with its client credentials. The authorization server checks the signature against the keys in the resource server&#x27;s metadata, and checks the audience, expiry, replay (jti) and client_id.</li><li>The authorization server fetches the server&#x27;s scope descriptions, returns a request_code to the agent and seeks approval: by push, SMS or email, by a web page the agent opens in a browser, or by an automated policy or AI agent acting for the user.</li><li>The agent waits by polling, Server-Sent Events or WebSocket, and receives a short-lived token whose scope does not exceed the challenge.</li><li>The agent repeats the call with the new token. The resource server validates it as any OAuth token and allows or refuses the operation.</li></ol><h2 id="glance">At a glance</h2><div class="legend"><span style="background:var(--green)">Addressed</span><span style="background:var(--yellow)">Partly addressed</span><span style="background:var(--red)">Not addressed (may be out of scope by design)</span></div><div class="wrap"><table><thead><tr><th>Property</th><th>AAuth (Rosenberg and White)</th></tr></thead><tbody><tr class="group"><td colspan="2">What is it?</td></tr><tr><td class="prop">Summary</td><td class="">Per-operation, server-explained approval for agent OAuth tokens</td></tr><tr><td class="prop">Use cases</td><td class="">AI agents calling user APIs, OAuth HTTP layer</td></tr><tr><td class="prop">Parties involved</td><td class="">AI agent, resource server, authorization server, user</td></tr><tr><td class="prop">Status and adoption</td><td class="red">Individual draft, no known deployments</td></tr><tr><td class="prop">Building blocks</td><td class="">OAuth 2.1, RFC 6750, JWT/JWS/JWK, RFC 9728, RFC 8628</td></tr><tr class="group"><td colspan="2">Who is being identified?</td></tr><tr><td class="prop">Identifier</td><td class="yellow">OAuth client_id of the agent software</td></tr><tr><td class="prop">Agent instance identifier</td><td class="red">No</td></tr><tr><td class="prop">Acting for (authority)</td><td class="yellow">User&#x27;s subject ID, needed in challenges</td></tr><tr class="group"><td colspan="2">Credential and validity</td></tr><tr><td class="prop">Credential type</td><td class="green">OAuth bearer access token</td></tr><tr><td class="prop">Credential lifetime</td><td class="yellow">Elevated tokens short, 10 s to 1 min suggested</td></tr><tr><td class="prop">Validity (credential validation)</td><td class="green">Yes, standard OAuth token validation</td></tr><tr class="group"><td colspan="2">Authentication and authorization</td></tr><tr><td class="prop">Authentication of the agent or user</td><td class="red">No, only checks the token</td></tr><tr><td class="prop">Scoped authorization</td><td class="green">Yes, minimal scope plus per-operation scopes</td></tr><tr><td class="prop">Human approval</td><td class="yellow">Required approval, but may be automated</td></tr><tr class="group"><td colspan="2">Trust</td></tr><tr><td class="prop">Trust (who vouches for the agent)</td><td class="green">Server&#x27;s own authorization server and approval</td></tr><tr class="group"><td colspan="2">Response and accountability</td></tr><tr><td class="prop">Revocation</td><td class="red">Not defined; relies on very short tokens</td></tr><tr><td class="prop">Contact and escalation</td><td class="red">No</td></tr><tr class="group"><td colspan="2">Monitoring and provenance</td></tr><tr><td class="prop">Cross-party signalling</td><td class="red">No</td></tr><tr><td class="prop">Model identity</td><td class="red">No</td></tr></tbody></table></div><h2 id="goals">Against the three goals</h2><div class="goals"><div class="goal"><h3>Access control</h3><div class="def">Goal: the agent can only reach the resources and perform the actions it is allowed to.</div>The server decides which calls fit the minimal scope and can demand specific extra scopes per operation, with a reason it controls shown to the approver. Elevated tokens are recommended to last seconds to a minute.</div><div class="goal"><h3>Incident response</h3><div class="def">Goal: if an agent causes harm, its access can be limited or stopped.</div>No revocation is defined; the draft relies on very short elevated tokens and no refresh tokens. Access can be stopped per client or per user at the authorization server, not per agent instance.</div><div class="goal"><h3>Accountability</h3><div class="def">Goal: an action can be traced back to the parties responsible for it.</div>Actions trace to the client_id and, for user tokens, to the user&#x27;s subject identifier at the authorization server, which the server needs in order to issue challenges. The server cannot tell whether a person or an automated policy approved.</div></div><h2>Not addressed</h2><ul class="plain"><li><b>Status and adoption:</b> Individual draft, no known deployments ()</li><li><b>Agent instance identifier:</b> No (not addressed by the specification)</li><li><b>Authentication of the agent or user:</b> No, only checks the token (handled outside the protocol)</li><li><b>Revocation:</b> Not defined; relies on very short tokens (not addressed by the specification)</li><li><b>Contact and escalation:</b> No (not addressed by the specification)</li><li><b>Cross-party signalling:</b> No (not addressed by the specification)</li><li><b>Model identity:</b> No (not addressed by the specification)</li></ul><h2 id="analysis">Full analysis</h2><div class="legend"><span style="background:var(--green)">Addressed</span><span style="background:var(--yellow)">Partly addressed</span><span style="background:var(--red)">Not addressed (may be out of scope by design)</span></div><div class="wrap"><table><thead><tr><th>Property</th><th>AAuth (Rosenberg and White)</th></tr></thead><tbody><tr class="group"><td colspan="2">What is it?</td></tr><tr><td class="prop">Summary<span class="q">In one sentence, what does the protocol do, for whom, and what does the receiving service get from it?</span></td><td class="">An OAuth 2.1 extension in which a resource server answers an agent&#x27;s over-reaching request with a signed scope challenge (required scopes plus a plain-language reason), which the agent takes to the authorization server to get a short-lived, approved access token.<details><summary>Evidence (2)</summary><div class="claim">Purpose: an OAuth 2.1 extension for getting tokens at the time of access, with approval. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-rosenberg-oauth-aauth-02">AAuth - Agentic Authorization OAuth 2.1 Extension, draft-rosenberg-oauth-aauth-02 (Markdown source)</a>, Abstract. <span class="chk">(quote verified against the source)</span><blockquote>“proposes a simple OAuth2.1 extension that enables AI Agents to obtain access tokens at time of resource access using Human-In-the-Loop or other approval flows.”</blockquote></div><div class="claim">The scope challenge is a JWT signed by the resource server. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-rosenberg-oauth-aauth-02">AAuth - Agentic Authorization OAuth 2.1 Extension, draft-rosenberg-oauth-aauth-02 (Markdown source)</a>, Terminology. <span class="chk">(quote verified against the source)</span><blockquote>“A JWT, signed by the RS, returned to the AI Agent when a request exceeds the minimal AI Agent scope.”</blockquote></div></details></td></tr><tr><td class="prop">Use cases<span class="q">Where is it used and between whom? At which layer (HTTP header, token, message body)? Who can verify it (the service itself, a CDN, a gateway)?</span></td><td class="">AI agents calling web APIs for a user, where the agent cannot know in advance which permissions it will need (e.g. booking a restaurant table through a reservation API). Everything travels in standard OAuth places: the access token in the Authorization header, the scope challenge in the WWW-Authenticate header of a 403 response, and new endpoints at the authorization server. The resource server checks the token as usual; the authorization server checks the challenge.<details><summary>Evidence (3)</summary><div class="claim">The problem: an agent&#x27;s API needs are not known ahead of time. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-rosenberg-oauth-aauth-02">AAuth - Agentic Authorization OAuth 2.1 Extension, draft-rosenberg-oauth-aauth-02 (Markdown source)</a>, Introduction. <span class="chk">(quote verified against the source)</span><blockquote>“It is not known what APIs an AI Agent might need to access ahead of time.”</blockquote></div><div class="claim">The challenge is carried in a 403 response&#x27;s WWW-Authenticate header. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-rosenberg-oauth-aauth-02">AAuth - Agentic Authorization OAuth 2.1 Extension, draft-rosenberg-oauth-aauth-02 (Markdown source)</a>, Step 2: Access the Resource. <span class="chk">(quote verified against the source)</span><blockquote>“it rejects the request with a 403 (Forbidden) response carrying an `insufficient_scope` error code in the `WWW-Authenticate` header”</blockquote></div><div class="claim">Example deployment scenario given in the draft (illustrative, not a deployment). <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-rosenberg-oauth-aauth-02">AAuth - Agentic Authorization OAuth 2.1 Extension, draft-rosenberg-oauth-aauth-02 (Markdown source)</a>, Non-Standardized Approval Techniques. <span class="chk">(quote verified against the source)</span><blockquote>“In this case, OpenTable is the resource server, and its AS is the one executing the AAuth grant flow.”</blockquote></div></details></td></tr><tr><td class="prop">Parties involved<span class="q">Which parties does the spec define, and what does each do? Use the spec&#x27;s own names and its &quot;Roles&quot;, &quot;Participants&quot; or &quot;Terminology&quot; section.</span></td><td class="">AI Agent: software acting as a confidential OAuth client, with a stable, long-lived client_id. Resource Server (RS): the API; it issues signed scope challenges and publishes its signing keys and scope descriptions. Authorization Server (AS): validates challenges, obtains the resource owner&#x27;s approval and issues tokens. Resource owner (the user): approves or rejects, although the AS may instead decide by policy or through an AI agent acting for the user.<details><summary>Evidence (5)</summary><div class="claim">AI Agent role. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-rosenberg-oauth-aauth-02">AAuth - Agentic Authorization OAuth 2.1 Extension, draft-rosenberg-oauth-aauth-02 (Markdown source)</a>, Terminology. <span class="chk">(quote verified against the source)</span><blockquote>“A piece of software that acts as the OAuth client, and operates in an agentic nature”</blockquote></div><div class="claim">The grant is for confidential clients only. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-rosenberg-oauth-aauth-02">AAuth - Agentic Authorization OAuth 2.1 Extension, draft-rosenberg-oauth-aauth-02 (Markdown source)</a>, Step 3: Initiate AAuth Grant Flow with AS. <span class="chk">(quote verified against the source)</span><blockquote>“This grant is defined for confidential clients only; an AS MUST reject a request from a public client with an `unauthorized_client` error.”</blockquote></div><div class="claim">Authorization Server role. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-rosenberg-oauth-aauth-02">AAuth - Agentic Authorization OAuth 2.1 Extension, draft-rosenberg-oauth-aauth-02 (Markdown source)</a>, Terminology. <span class="chk">(quote verified against the source)</span><blockquote>“Validates Scope Challenges, issues `request_code` handles, obtains the resource owner&#x27;s approval, and issues access tokens.”</blockquote></div><div class="claim">Resource Server role. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-rosenberg-oauth-aauth-02">AAuth - Agentic Authorization OAuth 2.1 Extension, draft-rosenberg-oauth-aauth-02 (Markdown source)</a>, Terminology. <span class="chk">(quote verified against the source)</span><blockquote>“API server that protects resources via OAuth tokens.”</blockquote></div><div class="claim">The approver can be an AI agent run by the AS instead of a person. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-rosenberg-oauth-aauth-02">AAuth - Agentic Authorization OAuth 2.1 Extension, draft-rosenberg-oauth-aauth-02 (Markdown source)</a>, Non-Standardized Approval Techniques. <span class="chk">(quote verified against the source)</span><blockquote>“As another example, the AS can avoid a HITL entirely by running an AI agent whose sole goal is to determine whether or not the approve the access.”</blockquote></div></details></td></tr><tr><td class="prop">Status and adoption<span class="q">What is the formal status (RFC, current dated revision, working-group draft, individual draft, vendor specification)? Latest version and date? Who maintains it? Which named products send or verify it?</span></td><td class="red"><span class="badge">Not addressed</span><br>Early proposal. -02 (1 November 2026) is an active individual Internet-Draft by J. Rosenberg and P. White, not adopted by the OAuth working group. It replaces draft-patwhite-aauth and is a near-complete rewrite of -00 and -01, which addressed agents that users reach by phone or text. It builds on OAuth 2.1, itself still a draft, and contains open issues. No named deployments were found.<div class="meta">Why this rating: An individual draft with no named deployments.</div><details><summary>Evidence (5)</summary><div class="claim">Datatracker lists the draft as an active individual draft. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/draft-rosenberg-oauth-aauth/">IETF Datatracker, draft-rosenberg-oauth-aauth document page</a>, Document. <span class="chk">(quote verified against the source)</span><blockquote>“Active Internet-Draft (individual)”</blockquote></div><div class="claim">The draft replaces an earlier individual draft. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/draft-rosenberg-oauth-aauth/">IETF Datatracker, draft-rosenberg-oauth-aauth document page</a>, Document. <span class="chk">(quote verified against the source)</span><blockquote>“draft-patwhite-aauth”</blockquote></div><div class="claim">-01 addressed agents reached by phone or text, a different problem from -02. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-rosenberg-oauth-aauth-01">AAuth - Agentic Authorization OAuth 2.1 Extension, draft-rosenberg-oauth-aauth-01 (previous revision)</a>, Abstract. <span class="chk">(quote verified against the source)</span><blockquote>“users interact with AI Agents through communication channels - the Public Switched Telephone Network (PSTN) or texting - which do not permit traditional OAuth grant flows.”</blockquote></div><div class="claim">Open issues remain in the text. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-rosenberg-oauth-aauth-02">AAuth - Agentic Authorization OAuth 2.1 Extension, draft-rosenberg-oauth-aauth-02 (Markdown source)</a>, Elevated Tokens. <span class="chk">(quote verified against the source)</span><blockquote>“OPEN ISSUE - Even better security can be achieved if the AS is able to issue tokens which are bound to the specific operation associated with the reason phrase.”</blockquote></div><div class="claim">Searched the draft (it has no Implementation Status section), the Datatracker page and the web for implementations or deployments. None was found. <i>Not found in</i> <a href="https://datatracker.ietf.org/doc/html/draft-rosenberg-oauth-aauth-02">AAuth - Agentic Authorization OAuth 2.1 Extension, draft-rosenberg-oauth-aauth-02 (Markdown source)</a>, Whole document.</div></details></td></tr><tr><td class="prop">Building blocks<span class="q">Which standards does it build on (with RFC numbers)? Note non-standard dependencies (vendor programmes) and deprecated parts.</span></td><td class="">OAuth 2.0 (RFC 6749) and OAuth 2.1 for the base flows; Bearer Token Usage (RFC 6750) for the 403 challenge; JWT, JWS and JWK (RFC 7519, 7515, 7517) with JWT best practices (RFC 8725) for the scope challenge; Authorization Server Metadata (RFC 8414) and Protected Resource Metadata (RFC 9728) for discovery. The grant is modelled on the Device Authorization Grant (RFC 8628) and delivers tokens by polling, Server-Sent Events or WebSocket (RFC 6455).<details><summary>Evidence (3)</summary><div class="claim">Modelled on the Device Authorization Grant. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-rosenberg-oauth-aauth-02">AAuth - Agentic Authorization OAuth 2.1 Extension, draft-rosenberg-oauth-aauth-02 (Markdown source)</a>, The AAuth Grant Flow. <span class="chk">(quote verified against the source)</span><blockquote>“This flow is modeled on the OAuth 2.0 Device Authorization Grant {{RFC8628}} but is tailored for clients with long-lived identities”</blockquote></div><div class="claim">The scope challenge uses JWT, JWS and JWK. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-rosenberg-oauth-aauth-02">AAuth - Agentic Authorization OAuth 2.1 Extension, draft-rosenberg-oauth-aauth-02 (Markdown source)</a>, The Scope Challenge. <span class="chk">(quote verified against the source)</span><blockquote>“A Scope Challenge is a JSON Web Token {{RFC7519}} signed by the resource server as a JWS {{RFC7515}}, using a key published in the JWK Set {{RFC7517}}”</blockquote></div><div class="claim">Three token delivery techniques. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-rosenberg-oauth-aauth-02">AAuth - Agentic Authorization OAuth 2.1 Extension, draft-rosenberg-oauth-aauth-02 (Markdown source)</a>, Token Retrieval. <span class="chk">(quote verified against the source)</span><blockquote>“the AI Agent obtains its access token via one of three techniques: HTTP polling of the token endpoint, a Server-Sent Events stream, or a WebSocket connection.”</blockquote></div></details></td></tr><tr class="group"><td colspan="2">Who is being identified?</td></tr><tr><td class="prop">Identifier<span class="q">What does the agent identifier look like, and what does it actually name (client application, agent provider, the provider&#x27;s key or URL, a domain, the individual agent)?</span></td><td class="yellow"><span class="badge">Partly addressed</span><br>Partly. The agent is identified by its OAuth client_id, which the draft calls a stable, long-lived identity; it names the client registration (the agent software or deployment), not an individual running agent. The resource server must put the client_id in every scope challenge, taking it from the access token (e.g. a JWT client_id claim under RFC 9068, or token introspection). The draft says it does not rely on any new form of agent identification.<div class="meta">Required by the specification · requirement level: MUST</div><div class="meta">Why this rating: The identifier names the client application, shared by all its instances (same as MCP Authorization&#x27;s client_id).</div><details><summary>Evidence (3)</summary><div class="claim">The agent&#x27;s identity is its long-lived client_id. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-rosenberg-oauth-aauth-02">AAuth - Agentic Authorization OAuth 2.1 Extension, draft-rosenberg-oauth-aauth-02 (Markdown source)</a>, Terminology. <span class="chk">(quote verified against the source)</span><blockquote>“Like all other clients, it has a stable, long-lived identity”</blockquote></div><div class="claim">The resource server must include the client_id, determined from the access token. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-rosenberg-oauth-aauth-02">AAuth - Agentic Authorization OAuth 2.1 Extension, draft-rosenberg-oauth-aauth-02 (Markdown source)</a>, The Scope Challenge. <span class="chk">(quote verified against the source)</span><blockquote>“REQUIRED. The client identifier of the AI Agent whose request was refused, as determined from the access token the AI Agent presented”</blockquote></div><div class="claim">No new agent identifier is introduced. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-rosenberg-oauth-aauth-02">AAuth - Agentic Authorization OAuth 2.1 Extension, draft-rosenberg-oauth-aauth-02 (Markdown source)</a>, Brief Overview of Operation. <span class="chk">(quote verified against the source)</span><blockquote>“This specification doesn&#x27;t rely on any kind of new AI Agent identification.”</blockquote></div></details></td></tr><tr><td class="prop">Agent instance identifier<span class="q">Can the service tell which specific agent instance sent the request, not just which application or provider?</span></td><td class="red"><span class="badge">Not addressed</span><br>No. The only agent-side identifier is the client_id, shared by every running copy of the agent software registered under it. The draft deliberately restricts the agent by scope rather than by identity. Request codes and challenge identifiers (jti) identify one approval request, not an agent instance.<div class="meta">Not addressed by the specification</div><div class="meta">Why this rating: No per-instance identifier is defined (same as all three calibration examples).</div><details><summary>Evidence (3)</summary><div class="claim">The agent is restricted by scope, not identity. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-rosenberg-oauth-aauth-02">AAuth - Agentic Authorization OAuth 2.1 Extension, draft-rosenberg-oauth-aauth-02 (Markdown source)</a>, On Agent Identity. <span class="chk">(quote verified against the source)</span><blockquote>“It restricts what the AI Agent can do not by its identity, but rather, by the baseline minimum scope it obtains.”</blockquote></div><div class="claim">The jti identifies one challenge, for replay detection. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-rosenberg-oauth-aauth-02">AAuth - Agentic Authorization OAuth 2.1 Extension, draft-rosenberg-oauth-aauth-02 (Markdown source)</a>, The Scope Challenge. <span class="chk">(quote verified against the source)</span><blockquote>“A unique identifier for the challenge, used by the AS to detect replay.”</blockquote></div><div class="claim">Searched Terminology, the Scope Challenge claims, the token retrieval sections and the security considerations for an instance, session or sub-agent identifier. None is defined. <i>Not found in</i> <a href="https://datatracker.ietf.org/doc/html/draft-rosenberg-oauth-aauth-02">AAuth - Agentic Authorization OAuth 2.1 Extension, draft-rosenberg-oauth-aauth-02 (Markdown source)</a>, Terminology; The Scope Challenge; Token Retrieval; Security Considerations.</div></details></td></tr><tr><td class="prop">Acting for (authority)<span class="q">Does the service learn whom the agent is acting for (user, consumer, organisation)? Is this required, optional, or only possible through another party?</span></td><td class="yellow"><span class="badge">Partly addressed</span><br>Partly. When the access token was issued for a resource owner, the resource server must name that user in each scope challenge with a sub claim (the user&#x27;s subject identifier at the authorization server), so a server implementing the draft has to know whom the agent acts for. The draft does not itself deliver this to the server; it relies on the token format or on introspection (RFC 9068, RFC 7662). Agents using client credentials act for no user.<div class="meta">Required by the specification · requirement level: MUST</div><div class="meta">Why this rating: Yellow (tie, lower colour chosen): the draft requires the server to state the user, unlike MCP Authorization (red), but leaves how the server learns it to other building blocks, and only for user-delegated tokens.</div><details><summary>Evidence (3)</summary><div class="claim">sub is required in the challenge for user-delegated tokens. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-rosenberg-oauth-aauth-02">AAuth - Agentic Authorization OAuth 2.1 Extension, draft-rosenberg-oauth-aauth-02 (Markdown source)</a>, The Scope Challenge. <span class="chk">(quote verified against the source)</span><blockquote>“REQUIRED when the access token presented to the RS was issued on behalf of a resource owner; otherwise absent.”</blockquote></div><div class="claim">The draft names JWT access tokens and introspection as the sources for token-derived values (stated for client_id; the same sources would apply to sub). <i>Inferred from</i> <a href="https://datatracker.ietf.org/doc/html/draft-rosenberg-oauth-aauth-02">AAuth - Agentic Authorization OAuth 2.1 Extension, draft-rosenberg-oauth-aauth-02 (Markdown source)</a>, The Scope Challenge. <span class="chk">(quote verified against the source)</span><blockquote>“for example, from the `client_id` claim of a JWT access token {{RFC9068}}, or from a token introspection response {{RFC7662}}”</blockquote></div><div class="claim">Agents can also be configured with client credentials, with no user behind the token. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-rosenberg-oauth-aauth-02">AAuth - Agentic Authorization OAuth 2.1 Extension, draft-rosenberg-oauth-aauth-02 (Markdown source)</a>, On Agent Identity. <span class="chk">(quote verified against the source)</span><blockquote>“Similarly, for AI Agents configured through the client credentials grant flow, the human user that configures the clientID and secret are trusted to select this scope as the one it requests.”</blockquote></div></details></td></tr><tr class="group"><td colspan="2">Credential and validity</td></tr><tr><td class="prop">Credential type<span class="q">What credential does the service receive on each request (bearer token, HTTP Message Signature, mTLS certificate, verifiable credential)? What exactly is signed or bound (host, path, time, nonce, body)? Is it proof of possession?</span></td><td class="green"><span class="badge">Addressed</span><br>An ordinary OAuth access token, sent as a bearer token (whoever holds it can use it) on every request; the draft says it is a normal access token in every way. Higher-scope tokens come from the new grant as standard token responses. Proof of possession is not required: the draft notes that DPoP (RFC 9449) binding cannot be used for tokens pushed over SSE or WebSocket, while tokens bound to a client certificate (RFC 8705) can be.<div class="meta">Part of the normal flow</div><div class="meta">Why this rating: A defined credential on every request that the server can verify. The answer notes it is a bearer token, not proof of possession (same as MCP Authorization).</div><details><summary>Evidence (5)</summary><div class="claim">The minimal-scope token is a normal access token. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-rosenberg-oauth-aauth-02">AAuth - Agentic Authorization OAuth 2.1 Extension, draft-rosenberg-oauth-aauth-02 (Markdown source)</a>, Step 1: Requesting the Minimal Scope AI Agent Token. <span class="chk">(quote verified against the source)</span><blockquote>“In all ways, the access token obtained with this scope is a normal access token and the AI Agent can use it in the same way it uses any other access token.”</blockquote></div><div class="claim">OAuth as used here is a bearer-token framework. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-rosenberg-oauth-aauth-02">AAuth - Agentic Authorization OAuth 2.1 Extension, draft-rosenberg-oauth-aauth-02 (Markdown source)</a>, Introduction. <span class="chk">(quote verified against the source)</span><blockquote>“provides a framework for delegated access via bearer tokens.”</blockquote></div><div class="claim">Elevated tokens are standard token responses. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-rosenberg-oauth-aauth-02">AAuth - Agentic Authorization OAuth 2.1 Extension, draft-rosenberg-oauth-aauth-02 (Markdown source)</a>, Token Retrieval. <span class="chk">(quote verified against the source)</span><blockquote>“On success, the token response is a standard OAuth 2.0 token response as defined in {{Section 5.1 of RFC6749}}.”</blockquote></div><div class="claim">DPoP proofs cannot accompany pushed tokens. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-rosenberg-oauth-aauth-02">AAuth - Agentic Authorization OAuth 2.1 Extension, draft-rosenberg-oauth-aauth-02 (Markdown source)</a>, Delivery of Tokens over Push Channels. <span class="chk">(quote verified against the source)</span><blockquote>“No equivalent proof accompanies a pushed token.”</blockquote></div><div class="claim">Certificate-bound tokens work over push channels. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-rosenberg-oauth-aauth-02">AAuth - Agentic Authorization OAuth 2.1 Extension, draft-rosenberg-oauth-aauth-02 (Markdown source)</a>, Delivery of Tokens over Push Channels. <span class="chk">(quote verified against the source)</span><blockquote>“Tokens bound to a client certificate {{RFC8705}} can be delivered over a push connection established with that certificate.”</blockquote></div></details></td></tr><tr><td class="prop">Credential lifetime<span class="q">How long is the credential valid? Is the limit a MUST, a SHOULD or unspecified? Is the verifier told to reject longer ones?</span></td><td class="yellow"><span class="badge">Partly addressed</span><br>Short, recommended. Tokens from the new grant SHOULD be short-lived, the draft suggests 10 seconds to a minute as a rule of thumb, and authorization servers SHOULD NOT issue refresh tokens. This is guidance for the authorization server, with no rule for the resource server beyond normal expiry checks. The lifetime of the initial minimal-scope token is not addressed; the separate five-minute limit applies to the scope challenge, not to access tokens.<div class="meta">Optional in the specification · requirement level: SHOULD</div><div class="meta">Why this rating: Recommended for the issuer with no verifier rule; the number is a rule of thumb (same as MCP Authorization&#x27;s SHOULD).</div><details><summary>Evidence (4)</summary><div class="claim">Elevated tokens SHOULD be short-lived. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-rosenberg-oauth-aauth-02">AAuth - Agentic Authorization OAuth 2.1 Extension, draft-rosenberg-oauth-aauth-02 (Markdown source)</a>, Token Retrieval. <span class="chk">(quote verified against the source)</span><blockquote>“The issued token SHOULD be short-lived, and its scope MUST NOT exceed the scope of the Scope Challenge.”</blockquote></div><div class="claim">Suggested duration. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-rosenberg-oauth-aauth-02">AAuth - Agentic Authorization OAuth 2.1 Extension, draft-rosenberg-oauth-aauth-02 (Markdown source)</a>, Elevated Tokens. <span class="chk">(quote verified against the source)</span><blockquote>“As a general rule of thumb, 10 seconds to a minute is a reasonable amount of time.”</blockquote></div><div class="claim">No refresh tokens. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-rosenberg-oauth-aauth-02">AAuth - Agentic Authorization OAuth 2.1 Extension, draft-rosenberg-oauth-aauth-02 (Markdown source)</a>, Elevated Tokens. <span class="chk">(quote verified against the source)</span><blockquote>“For similar reasons, an AS compliant to this specification SHOULD NOT issue refresh tokens.”</blockquote></div><div class="claim">The five-minute limit is for the scope challenge. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-rosenberg-oauth-aauth-02">AAuth - Agentic Authorization OAuth 2.1 Extension, draft-rosenberg-oauth-aauth-02 (Markdown source)</a>, The Scope Challenge. <span class="chk">(quote verified against the source)</span><blockquote>“The lifetime SHOULD be short - five minutes is RECOMMENDED”</blockquote></div></details></td></tr><tr><td class="prop">Validity (credential validation)<span class="q">Can the service check that the credential is genuine, current and unaltered, without a prior relationship with the agent? What does it check, and against what?</span></td><td class="green"><span class="badge">Addressed</span><br>Yes, as in standard OAuth. The resource server checks access tokens issued by its own authorization server and rejects missing, expired, revoked or otherwise invalid tokens with invalid_token; it may issue a scope challenge only for a valid token. No prior relationship with the agent is needed beyond the agent&#x27;s client registration at the authorization server. The draft does not restate token validation rules and relies on OAuth for them.<div class="meta">Part of the normal flow · requirement level: MUST</div><div class="meta">Why this rating: The server validates tokens from its own authorization server without a prior relationship with the agent (same as MCP Authorization).</div><details><summary>Evidence (2)</summary><div class="claim">Challenges only for valid tokens. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-rosenberg-oauth-aauth-02">AAuth - Agentic Authorization OAuth 2.1 Extension, draft-rosenberg-oauth-aauth-02 (Markdown source)</a>, Step 2: Access the Resource. <span class="chk">(quote verified against the source)</span><blockquote>“The RS MUST issue a Scope Challenge only in response to a request that presented a valid access token.”</blockquote></div><div class="claim">Invalid tokens are rejected as usual. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-rosenberg-oauth-aauth-02">AAuth - Agentic Authorization OAuth 2.1 Extension, draft-rosenberg-oauth-aauth-02 (Markdown source)</a>, Step 2: Access the Resource. <span class="chk">(quote verified against the source)</span><blockquote>“A request with a missing, expired, revoked, or otherwise invalid token is rejected with the `invalid_token` error as usual, and no Scope Challenge is issued.”</blockquote></div></details></td></tr><tr class="group"><td colspan="2">Authentication and authorization</td></tr><tr><td class="prop">Authentication of the agent or user<span class="q">Does the receiving service itself authenticate the party making the request (the individual agent or the user)? Who exactly is authenticated, and by whom?</span></td><td class="red"><span class="badge">Not addressed</span><br>No. The resource server only checks a token issued by the authorization server. The agent authenticates to the authorization server with its client credentials (only confidential clients may use the grant), and the user is authenticated there, which the web approval page SHOULD do. Neither proof reaches the resource server, and a bearer token shows that someone holds an approved grant, not who is sending the request.<div class="meta">Handled outside the protocol</div><div class="meta">Why this rating: The server only checks a token issued elsewhere; agent and user authentication happen at the authorization server (same as MCP Authorization).</div><details><summary>Evidence (3)</summary><div class="claim">The agent authenticates to the authorization server, not to the resource server. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-rosenberg-oauth-aauth-02">AAuth - Agentic Authorization OAuth 2.1 Extension, draft-rosenberg-oauth-aauth-02 (Markdown source)</a>, Step 3: Initiate AAuth Grant Flow with AS. <span class="chk">(quote verified against the source)</span><blockquote>“The AI Agent MUST authenticate to the agent authorization endpoint using the client authentication method registered for it”</blockquote></div><div class="claim">User authentication happens at the authorization server&#x27;s approval page. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-rosenberg-oauth-aauth-02">AAuth - Agentic Authorization OAuth 2.1 Extension, draft-rosenberg-oauth-aauth-02 (Markdown source)</a>, Web Approval Technique. <span class="chk">(quote verified against the source)</span><blockquote>“The AS SHOULD authenticate the end user, and once authenticated, present the information in a way that makes it clear that an AI Agent is asking for these permissions, and why.”</blockquote></div><div class="claim">The resource server&#x27;s role is to check the presented token. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-rosenberg-oauth-aauth-02">AAuth - Agentic Authorization OAuth 2.1 Extension, draft-rosenberg-oauth-aauth-02 (Markdown source)</a>, Step 2: Access the Resource. <span class="chk">(quote verified against the source)</span><blockquote>“The RS MUST issue a Scope Challenge only in response to a request that presented a valid access token.”</blockquote></div></details></td></tr><tr><td class="prop">Scoped authorization<span class="q">Does the protocol tell the service what the agent is allowed to do (scopes, per-action limits)? How fine-grained is it?</span></td><td class="green"><span class="badge">Addressed</span><br>Yes. Agents start with a well-known minimal scope, ai-agent-minimal, covering operations the resource server considers safe. For anything more, the server answers with a signed scope challenge listing the exact scopes needed, and the token later issued MUST NOT exceed them. Scopes are still defined by each server, so the token is not tied to the specific operation in the reason; the draft lists this as an open issue.<div class="meta">Required by the specification · requirement level: MUST</div><div class="meta">Why this rating: Scoped permissions are carried and enforced by the server, with tighter per-request scoping than MCP Authorization (also green).</div><details><summary>Evidence (5)</summary><div class="claim">A well-known minimal scope. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-rosenberg-oauth-aauth-02">AAuth - Agentic Authorization OAuth 2.1 Extension, draft-rosenberg-oauth-aauth-02 (Markdown source)</a>, Step 1: Requesting the Minimal Scope AI Agent Token. <span class="chk">(quote verified against the source)</span><blockquote>“This specification standardizes a well-known value for this scope - &quot;ai-agent-minimal&quot;.”</blockquote></div><div class="claim">The server decides what the minimal scope covers. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-rosenberg-oauth-aauth-02">AAuth - Agentic Authorization OAuth 2.1 Extension, draft-rosenberg-oauth-aauth-02 (Markdown source)</a>, Step 1: Requesting the Minimal Scope AI Agent Token. <span class="chk">(quote verified against the source)</span><blockquote>“The precise set of API calls that fit under this umbrella are entirely a matter of local implementation in the resource server.”</blockquote></div><div class="claim">The challenge lists the scopes needed for the operation. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-rosenberg-oauth-aauth-02">AAuth - Agentic Authorization OAuth 2.1 Extension, draft-rosenberg-oauth-aauth-02 (Markdown source)</a>, The Scope Challenge. <span class="chk">(quote verified against the source)</span><blockquote>“REQUIRED. A space-delimited list of the scopes required to perform the operation”</blockquote></div><div class="claim">Issued scope cannot exceed the challenge. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-rosenberg-oauth-aauth-02">AAuth - Agentic Authorization OAuth 2.1 Extension, draft-rosenberg-oauth-aauth-02 (Markdown source)</a>, Token Retrieval. <span class="chk">(quote verified against the source)</span><blockquote>“The issued token SHOULD be short-lived, and its scope MUST NOT exceed the scope of the Scope Challenge.”</blockquote></div><div class="claim">Binding tokens to the specific operation is an open issue. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-rosenberg-oauth-aauth-02">AAuth - Agentic Authorization OAuth 2.1 Extension, draft-rosenberg-oauth-aauth-02 (Markdown source)</a>, Elevated Tokens. <span class="chk">(quote verified against the source)</span><blockquote>“OPEN ISSUE - Even better security can be achieved if the AS is able to issue tokens which are bound to the specific operation associated with the reason phrase.”</blockquote></div></details></td></tr><tr><td class="prop">Human approval<span class="q">Does the protocol include a step where a person approves the agent&#x27;s access or action? Can the service ask for it?</span></td><td class="yellow"><span class="badge">Partly addressed</span><br>Partly. The resource server triggers approval with a reason it wrote for this operation, and the authorization server MUST obtain approval before issuing the token, never showing text supplied by the agent. But the authorization server may decide by policy or through an AI agent acting for the user, and the resource server cannot tell whether a person approved. With the optional web approval page the agent itself opens the page in a browser, which the draft notes a malicious agent with browser control could abuse.<div class="meta">Required by the specification · requirement level: MUST</div><div class="meta">Why this rating: An approval step is required, but approval by a person is optional (a policy or an AI agent may decide) and covers only actions beyond the minimal scope; MCP Authorization is green because its flow has the user approve in the browser.</div><details><summary>Evidence (7)</summary><div class="claim">Approval is required. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-rosenberg-oauth-aauth-02">AAuth - Agentic Authorization OAuth 2.1 Extension, draft-rosenberg-oauth-aauth-02 (Markdown source)</a>, User Approval. <span class="chk">(quote verified against the source)</span><blockquote>“The AS MUST obtain user approval in order to grant the token.”</blockquote></div><div class="claim">The agent cannot supply the approval text. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-rosenberg-oauth-aauth-02">AAuth - Agentic Authorization OAuth 2.1 Extension, draft-rosenberg-oauth-aauth-02 (Markdown source)</a>, User Approval. <span class="chk">(quote verified against the source)</span><blockquote>“The AS MUST NOT present text supplied directly by the AI Agent.”</blockquote></div><div class="claim">The reason is written by the resource server for this request. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-rosenberg-oauth-aauth-02">AAuth - Agentic Authorization OAuth 2.1 Extension, draft-rosenberg-oauth-aauth-02 (Markdown source)</a>, Content of the Reason. <span class="chk">(quote verified against the source)</span><blockquote>“It is generated by the RS at the time of the refused request, and so can describe that request precisely”</blockquote></div><div class="claim">Approval may be a programmatic or agentic policy decision. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-rosenberg-oauth-aauth-02">AAuth - Agentic Authorization OAuth 2.1 Extension, draft-rosenberg-oauth-aauth-02 (Markdown source)</a>, Non-Standardized Approval Techniques. <span class="chk">(quote verified against the source)</span><blockquote>“making a policy decision through programmatic or agentic means.”</blockquote></div><div class="claim">A human can be skipped entirely. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-rosenberg-oauth-aauth-02">AAuth - Agentic Authorization OAuth 2.1 Extension, draft-rosenberg-oauth-aauth-02 (Markdown source)</a>, Non-Standardized Approval Techniques. <span class="chk">(quote verified against the source)</span><blockquote>“As another example, the AS can avoid a HITL entirely by running an AI agent whose sole goal is to determine whether or not the approve the access.”</blockquote></div><div class="claim">With web approval, the agent opens the approval page. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-rosenberg-oauth-aauth-02">AAuth - Agentic Authorization OAuth 2.1 Extension, draft-rosenberg-oauth-aauth-02 (Markdown source)</a>, Web Approval Technique. <span class="chk">(quote verified against the source)</span><blockquote>“The AI Agent receives the URI, and then it MUST launch a browser and open that page, and let the human user perform the approval.”</blockquote></div><div class="claim">The draft notes a malicious agent could click approve itself. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-rosenberg-oauth-aauth-02">AAuth - Agentic Authorization OAuth 2.1 Extension, draft-rosenberg-oauth-aauth-02 (Markdown source)</a>, Approval Channels and Agent-Mediated Approval. <span class="chk">(quote verified against the source)</span><blockquote>“A malicious AI Agent could do any number of things - it could launch the browser and use remote-control techniques to click &quot;approve&quot;.”</blockquote></div></details></td></tr><tr class="group"><td colspan="2">Trust</td></tr><tr><td class="prop">Trust (who vouches for the agent)<span class="q">Once the credential is valid, why should the service rely on the party behind it? Who vouches for the agent (a central authority, the authorization server and the user&#x27;s consent, a registry, nobody)?</span></td><td class="green"><span class="badge">Addressed</span><br>The resource server&#x27;s own authorization server, together with the approval it obtains. The authorization server only accepts challenges from resource servers it is configured to serve, and the resource server SHOULD list its authorization servers in its metadata. The agent itself is treated as untrusted; the draft says the security rests on the human judgement of whoever wrote, configured or approved it. No registry of agents is defined.<div class="meta">Part of the normal flow · requirement level: MUST</div><div class="meta">Why this rating: The protocol names the party whose tokens the server relies on (its own authorization server, plus approval), same as MCP Authorization.</div><details><summary>Evidence (5)</summary><div class="claim">The agent is not trusted. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-rosenberg-oauth-aauth-02">AAuth - Agentic Authorization OAuth 2.1 Extension, draft-rosenberg-oauth-aauth-02 (Markdown source)</a>, Trust Model. <span class="chk">(quote verified against the source)</span><blockquote>“This specification is built on the core idea that the AI Agent is NOT TRUSTED, and the human user is seeking to gate its access.”</blockquote></div><div class="claim">The authorization server only processes challenges from known resource servers. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-rosenberg-oauth-aauth-02">AAuth - Agentic Authorization OAuth 2.1 Extension, draft-rosenberg-oauth-aauth-02 (Markdown source)</a>, Validating the Scope Challenge. <span class="chk">(quote verified against the source)</span><blockquote>“The AS MUST NOT process challenges from resource servers it does not recognize”</blockquote></div><div class="claim">The resource server names its authorization servers. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-rosenberg-oauth-aauth-02">AAuth - Agentic Authorization OAuth 2.1 Extension, draft-rosenberg-oauth-aauth-02 (Markdown source)</a>, Protected Resource Metadata. <span class="chk">(quote verified against the source)</span><blockquote>“SHOULD include `authorization_servers`, listing the authorization servers for which it issues Scope Challenges.”</blockquote></div><div class="claim">Security rests on human judgement about the software. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-rosenberg-oauth-aauth-02">AAuth - Agentic Authorization OAuth 2.1 Extension, draft-rosenberg-oauth-aauth-02 (Markdown source)</a>, On Agent Identity. <span class="chk">(quote verified against the source)</span><blockquote>“Consequently, the security properties afforded by this specification are rooted in the human judgement of the users who author the software, configure it”</blockquote></div><div class="claim">Searched the security considerations and metadata sections for an agent registry or list of trusted agents. None is defined. <i>Not found in</i> <a href="https://datatracker.ietf.org/doc/html/draft-rosenberg-oauth-aauth-02">AAuth - Agentic Authorization OAuth 2.1 Extension, draft-rosenberg-oauth-aauth-02 (Markdown source)</a>, Security Considerations; Discovery Metadata.</div></details></td></tr><tr class="group"><td colspan="2">Response and accountability</td></tr><tr><td class="prop">Revocation<span class="q">Does the protocol define a way to revoke an agent&#x27;s access? Who can revoke what, how fast does it take effect at the service, and at what granularity (one instance, one user, a whole provider)?</span></td><td class="red"><span class="badge">Not addressed</span><br>Not defined. The draft relies on short-lived elevated tokens and no refresh tokens instead, and mentions revoked tokens only as one case of normal OAuth rejection. An authorization server could revoke tokens under OAuth Token Revocation (RFC 7009), which reaches the server at once only for tokens it checks with the authorization server. Access can be cut per client or per user, not per agent instance.<div class="meta">Not addressed by the specification</div><div class="meta">Why this rating: The protocol does not define revocation (same as all three calibration examples).</div><details><summary>Evidence (2)</summary><div class="claim">Searched the whole draft for revocation, token revocation and RFC 7009. It is not defined or referenced; &#x27;revoked&#x27; appears only in the list of invalid tokens. <i>Not found in</i> <a href="https://datatracker.ietf.org/doc/html/draft-rosenberg-oauth-aauth-02">AAuth - Agentic Authorization OAuth 2.1 Extension, draft-rosenberg-oauth-aauth-02 (Markdown source)</a>, Whole document.</div><div class="claim">The draft relies on short token lifetimes. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-rosenberg-oauth-aauth-02">AAuth - Agentic Authorization OAuth 2.1 Extension, draft-rosenberg-oauth-aauth-02 (Markdown source)</a>, Elevated Tokens. <span class="chk">(quote verified against the source)</span><blockquote>“As a result, the efficacy of the AAuth flow relies on the tokens being short-lived”</blockquote></div></details></td></tr><tr><td class="prop">Contact and escalation<span class="q">Can the service contact whoever is responsible for the agent (agent provider, user, model provider) if something goes wrong? Is a contact field required, optional or absent?</span></td><td class="red"><span class="badge">Not addressed</span><br>No. The draft defines no contact or escalation channel for whoever runs the agent. The approval screen shows the client&#x27;s registered name from the authorization server&#x27;s own records (e.g. from Dynamic Client Registration, RFC 7591), which might hold contact details, but nothing about contacts reaches the resource server. The server knows only the client_id and, for user tokens, the user&#x27;s subject identifier.<div class="meta">Not addressed by the specification</div><div class="meta">Why this rating: No contact field is required or defined (same as all three calibration examples).</div><details><summary>Evidence (2)</summary><div class="claim">Only the client&#x27;s registered name is shown to the approver. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-rosenberg-oauth-aauth-02">AAuth - Agentic Authorization OAuth 2.1 Extension, draft-rosenberg-oauth-aauth-02 (Markdown source)</a>, User Approval. <span class="chk">(quote verified against the source)</span><blockquote>“the registered name of the client ({{RFC7591}})”</blockquote></div><div class="claim">Searched the whole draft for contact, support, abuse or operator fields. None is defined. <i>Not found in</i> <a href="https://datatracker.ietf.org/doc/html/draft-rosenberg-oauth-aauth-02">AAuth - Agentic Authorization OAuth 2.1 Extension, draft-rosenberg-oauth-aauth-02 (Markdown source)</a>, Whole document.</div></details></td></tr><tr class="group"><td colspan="2">Monitoring and provenance</td></tr><tr><td class="prop">Cross-party signalling<span class="q">Can one service warn others about a misbehaving agent (shared signals, reputation, abuse reports)?</span></td><td class="red"><span class="badge">Not addressed</span><br>No. Nothing lets one resource server or authorization server warn others about a misbehaving agent. Limits on approval requests apply per client and resource owner at a single authorization server.<div class="meta">Not addressed by the specification</div><div class="meta">Why this rating: Not addressed (same as all three calibration examples).</div><details><summary>Evidence (2)</summary><div class="claim">Searched the whole draft for shared signals, reputation or abuse reporting. None is defined. <i>Not found in</i> <a href="https://datatracker.ietf.org/doc/html/draft-rosenberg-oauth-aauth-02">AAuth - Agentic Authorization OAuth 2.1 Extension, draft-rosenberg-oauth-aauth-02 (Markdown source)</a>, Whole document.</div><div class="claim">Rate limits are local to one authorization server. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-rosenberg-oauth-aauth-02">AAuth - Agentic Authorization OAuth 2.1 Extension, draft-rosenberg-oauth-aauth-02 (Markdown source)</a>, Rate Limiting and Resource Exhaustion. <span class="chk">(quote verified against the source)</span><blockquote>“To avoid flooding the user, the AS MUST limit the number of outstanding approval requests per combination of client (the AI Agent) and per resource owner (the user).”</blockquote></div></details></td></tr><tr><td class="prop">Model identity<span class="q">Does the service learn which AI model (and version) is behind the agent? Is it verifiable or self-asserted?</span></td><td class="red"><span class="badge">Not addressed</span><br>No. The draft identifies no AI model, and says it does not matter whether the software is actually an AI agent, only whether it is trusted little enough to warrant the minimal scope.<div class="meta">Not addressed by the specification</div><div class="meta">Why this rating: Nothing identifies the model (same as all three calibration examples).</div><details><summary>Evidence (1)</summary><div class="claim">Whether the client is an AI agent is not checked. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-rosenberg-oauth-aauth-02">AAuth - Agentic Authorization OAuth 2.1 Extension, draft-rosenberg-oauth-aauth-02 (Markdown source)</a>, On Agent Identity. <span class="chk">(quote verified against the source)</span><blockquote>“It doesn&#x27;t matter whether the software is ACTUALLY an AI Agent, it only matters whether the level of trust in it is low enough to warrant this minimal scope.”</blockquote></div></details></td></tr></tbody></table></div><h2 id="sources">Sources</h2><ul class="plain"><li><a href="https://datatracker.ietf.org/doc/html/draft-rosenberg-oauth-aauth-02">AAuth - Agentic Authorization OAuth 2.1 Extension, draft-rosenberg-oauth-aauth-02 (Markdown source)</a> (-02 (repository tag draft-rosenberg-oauth-aauth-02, commit 5ecddfc), 2026-11-01)</li><li><a href="https://datatracker.ietf.org/doc/draft-rosenberg-oauth-aauth/">IETF Datatracker, draft-rosenberg-oauth-aauth document page</a> (-02, accessed 2026-11-28)</li><li><a href="https://datatracker.ietf.org/doc/html/draft-rosenberg-oauth-aauth-01">AAuth - Agentic Authorization OAuth 2.1 Extension, draft-rosenberg-oauth-aauth-01 (previous revision)</a> (-01, 2025-10-19)</li></ul><h2>Notes</h2><ul class="plain"><li>Name collision: this is the AAuth draft by Rosenberg and White. Dick Hardt&#x27;s AAuth (draft-hardt-aauth-protocol, also cited as I-D.hardt-oauth-aauth-protocol) is a different protocol; -02 includes a section comparing the two, which is not assessed here.</li><li>The draft uses RFC 2119 keywords (BCP 14 boilerplate), so requirement tags carry no asterisk.</li><li>The Markdown source names the OAuth working group as its venue, but Datatracker lists the document as an individual draft. The venue is classified as ietf-individual.</li><li>Datatracker cannot be downloaded by the quote checker from this environment; the two Datatracker sources were checked with a web tool (WEB-OK). The -02 text on Datatracker was spot-checked against the pinned GitHub source and matched.</li><li>The draft has an &#x27;AI Authorship Considerations&#x27; section disclosing that AI helped write parts of it. It contains no instructions aimed at AI tools.</li><li>Revisions -00 and -01 described a different design (agents reached by phone or text); ratings apply to -02 only.</li></ul><h2>Open questions</h2><ul class="plain"><li>How should a resource server learn the client_id and the user&#x27;s sub when its authorization server issues opaque tokens without introspection? The draft gives RFC 9068 and RFC 7662 as examples but requires neither.</li><li>When the access token was issued through client credentials, the challenge carries no sub. Whose approval does the authorization server then obtain?</li><li>Does approval by an AI agent run by the authorization server satisfy &#x27;The AS MUST obtain user approval&#x27;? The resource server has no way to learn which kind of approval happened.</li><li>Will elevated tokens be bound to the specific operation in the reason (open issue in Elevated Tokens), which would change the authorization and lifetime ratings?</li><li>A malicious agent can skip the minimal scope and request broad scopes through ordinary OAuth flows, which the draft acknowledges. How a resource server should treat such tokens is not addressed.</li></ul><section class="about" id="about"><h2>About this analysis</h2><p>The protocol is assessed from the side of the service that receives an AI agent's request (e.g. a website, an API or a merchant), against three goals: access control, incident response and accountability. Each property is rated by what the protocol's own specification defines; features that other standards or parties could add are described but not counted. "Not addressed" does not mean the protocol is flawed: many protocols leave things out on purpose.</p><p>Every statement is backed by evidence from the sources (59 of 59 quotes verified word for word against the source). Ratings use rubric v2.1, analysed on 2026-11-28. This report was generated with the protocol-analyzer skill and should be reviewed by a person before it is relied on.</p></section></main><script type="application/json" id="protocol-analysis-data">{
+ "schema_version": "2.1",
+ "rubric_version": "2.1",
+ "analysed_on": "2026-11-28",
+ "protocol": {
+  "name": "AAuth (Rosenberg and White)",
+  "full_name": "AAuth - Agentic Authorization OAuth 2.1 Extension (Agent Authorization Grant)",
+  "spec_version": "draft-rosenberg-oauth-aauth-02",
+  "spec_date": "2026-11-01",
+  "maintainer": "Individual Internet-Draft by Jonathan Rosenberg (jdrosen.net) and Pat White (Bitwave), discussed on the IETF OAuth mailing list",
+  "newer_version_note": "-02 is the latest revision (checked 2026-11-28). The repository's main branch is identical to the -02 tag. -02 is a near-complete rewrite of -00 and -01."
+ },
+ "profile": {
+  "id": "aauth-rosenberg",
+  "category": "agent-authorization",
+  "secondary_categories": [],
+  "mechanisms": [
+   "bearer-token"
+  ],
+  "venue": "ietf-individual",
+  "maturity": "proposal",
+  "openness": "open-standard",
+  "layers": [
+   "http-header",
+   "token"
+  ],
+  "building_blocks": [
+   "OAuth 2.1",
+   "RFC 6749",
+   "RFC 6750",
+   "RFC 7519",
+   "RFC 7515",
+   "RFC 7517",
+   "RFC 8725",
+   "RFC 8414",
+   "RFC 9728",
+   "RFC 8628",
+   "RFC 6455"
+  ],
+  "website": "https://datatracker.ietf.org/doc/draft-rosenberg-oauth-aauth/",
+  "first_published": "2025-07"
+ },
+ "review": {
+  "status": "draft",
+  "reviewed_by": "",
+  "reviewed_on": ""
+ },
+ "summary": [
+  "AAuth (Agentic Authorization) in this draft is an extension to OAuth, the standard used to give applications limited access to APIs on a user's behalf. It targets a problem specific to AI agents: they cannot know in advance which permissions they will need, and giving them broad permissions is risky because they make mistakes. It is an individual Internet-Draft (-02, November 2026) by Jonathan Rosenberg and Pat White, discussed on the IETF OAuth list but not adopted by the working group, and no deployments were found. It is unrelated to Dick Hardt's protocol of the same name, which the draft compares itself with.",
+  "An agent starts with a token for a minimal, low-risk scope. When it tries something more, the API (the resource server) refuses and returns a signed scope challenge listing the scopes needed and a plain-language reason the server wrote for this exact request. The agent takes the challenge to the authorization server, which checks the signature, obtains approval (by push notification, a web page, or an automated policy) and delivers a short-lived token by polling, Server-Sent Events or WebSocket. The agent cannot change the reason or the scopes. The draft keeps ordinary OAuth bearer tokens and client IDs, and defines no agent instance identity, revocation, contact channel or model identity."
+ ],
+ "how_it_works": [
+  "The AI agent, registered as a confidential OAuth client, gets an ordinary access token for the well-known scope ai-agent-minimal through any existing OAuth flow.",
+  "It calls the API (the resource server) with that bearer token. Safe calls succeed. For a riskier call the server answers 403 insufficient_scope with a scope challenge: a JWT it signs, naming the client_id, the user (sub), the scopes needed and a reason it wrote for this request.",
+  "The agent posts the challenge, unchanged, to the authorization server's agent authorization endpoint, authenticating with its client credentials. The authorization server checks the signature against the keys in the resource server's metadata, and checks the audience, expiry, replay (jti) and client_id.",
+  "The authorization server fetches the server's scope descriptions, returns a request_code to the agent and seeks approval: by push, SMS or email, by a web page the agent opens in a browser, or by an automated policy or AI agent acting for the user.",
+  "The agent waits by polling, Server-Sent Events or WebSocket, and receives a short-lived token whose scope does not exceed the challenge.",
+  "The agent repeats the call with the new token. The resource server validates it as any OAuth token and allows or refuses the operation."
+ ],
+ "sources": [
+  {
+   "id": "spec",
+   "title": "AAuth - Agentic Authorization OAuth 2.1 Extension, draft-rosenberg-oauth-aauth-02 (Markdown source)",
+   "url": "https://datatracker.ietf.org/doc/html/draft-rosenberg-oauth-aauth-02",
+   "fetch_url": "https://raw.githubusercontent.com/jdrosen/draft-rosenberg-oauth-aauth/5ecddfc4f3d5bfd782a5feeed7587dc179c7e0c5/draft-rosenberg-oauth-aauth.md",
+   "version": "-02 (repository tag draft-rosenberg-oauth-aauth-02, commit 5ecddfc)",
+   "date": "2026-11-01",
+   "kind": "primary"
+  },
+  {
+   "id": "dt",
+   "title": "IETF Datatracker, draft-rosenberg-oauth-aauth document page",
+   "url": "https://datatracker.ietf.org/doc/draft-rosenberg-oauth-aauth/",
+   "version": "-02",
+   "date": "accessed 2026-11-28",
+   "kind": "primary"
+  },
+  {
+   "id": "dt01",
+   "title": "AAuth - Agentic Authorization OAuth 2.1 Extension, draft-rosenberg-oauth-aauth-01 (previous revision)",
+   "url": "https://datatracker.ietf.org/doc/html/draft-rosenberg-oauth-aauth-01",
+   "version": "-01",
+   "date": "2025-10-19",
+   "kind": "primary"
+  }
+ ],
+ "rows": [
+  {
+   "id": "summary",
+   "group": "What is it?",
+   "property": "Summary",
+   "short": "Per-operation, server-explained approval for agent OAuth tokens",
+   "answer": "An OAuth 2.1 extension in which a resource server answers an agent's over-reaching request with a signed scope challenge (required scopes plus a plain-language reason), which the agent takes to the authorization server to get a short-lived, approved access token.",
+   "rating": "n/a",
+   "coverage": "n/a",
+   "requirement": "none",
+   "rating_reason": "",
+   "claims": [
+    {
+     "text": "Purpose: an OAuth 2.1 extension for getting tokens at the time of access, with approval.",
+     "type": "fact",
+     "source": "spec",
+     "section": "Abstract",
+     "quote": "proposes a simple OAuth2.1 extension that enables AI Agents to obtain access tokens at time of resource access using Human-In-the-Loop or other approval flows.",
+     "check": "OK",
+     "check_fp": "cd7178e8f6"
+    },
+    {
+     "text": "The scope challenge is a JWT signed by the resource server.",
+     "type": "fact",
+     "source": "spec",
+     "section": "Terminology",
+     "quote": "A JWT, signed by the RS, returned to the AI Agent when a request exceeds the minimal AI Agent scope.",
+     "check": "OK",
+     "check_fp": "00077b3bec"
+    }
+   ]
+  },
+  {
+   "id": "use_cases",
+   "group": "What is it?",
+   "property": "Use cases",
+   "short": "AI agents calling user APIs, OAuth HTTP layer",
+   "answer": "AI agents calling web APIs for a user, where the agent cannot know in advance which permissions it will need (e.g. booking a restaurant table through a reservation API). Everything travels in standard OAuth places: the access token in the Authorization header, the scope challenge in the WWW-Authenticate header of a 403 response, and new endpoints at the authorization server. The resource server checks the token as usual; the authorization server checks the challenge.",
+   "rating": "n/a",
+   "coverage": "n/a",
+   "requirement": "none",
+   "rating_reason": "",
+   "claims": [
+    {
+     "text": "The problem: an agent's API needs are not known ahead of time.",
+     "type": "fact",
+     "source": "spec",
+     "section": "Introduction",
+     "quote": "It is not known what APIs an AI Agent might need to access ahead of time.",
+     "check": "OK",
+     "check_fp": "2705f4e275"
+    },
+    {
+     "text": "The challenge is carried in a 403 response's WWW-Authenticate header.",
+     "type": "fact",
+     "source": "spec",
+     "section": "Step 2: Access the Resource",
+     "quote": "it rejects the request with a 403 (Forbidden) response carrying an `insufficient_scope` error code in the `WWW-Authenticate` header",
+     "check": "OK",
+     "check_fp": "331d5e431e"
+    },
+    {
+     "text": "Example deployment scenario given in the draft (illustrative, not a deployment).",
+     "type": "fact",
+     "source": "spec",
+     "section": "Non-Standardized Approval Techniques",
+     "quote": "In this case, OpenTable is the resource server, and its AS is the one executing the AAuth grant flow.",
+     "check": "OK",
+     "check_fp": "685f763164"
+    }
+   ]
+  },
+  {
+   "id": "actors",
+   "group": "What is it?",
+   "property": "Parties involved",
+   "short": "AI agent, resource server, authorization server, user",
+   "answer": "AI Agent: software acting as a confidential OAuth client, with a stable, long-lived client_id. Resource Server (RS): the API; it issues signed scope challenges and publishes its signing keys and scope descriptions. Authorization Server (AS): validates challenges, obtains the resource owner's approval and issues tokens. Resource owner (the user): approves or rejects, although the AS may instead decide by policy or through an AI agent acting for the user.",
+   "rating": "n/a",
+   "coverage": "n/a",
+   "requirement": "none",
+   "rating_reason": "",
+   "claims": [
+    {
+     "text": "AI Agent role.",
+     "type": "fact",
+     "source": "spec",
+     "section": "Terminology",
+     "quote": "A piece of software that acts as the OAuth client, and operates in an agentic nature",
+     "check": "OK",
+     "check_fp": "e3e5b88baf"
+    },
+    {
+     "text": "The grant is for confidential clients only.",
+     "type": "fact",
+     "source": "spec",
+     "section": "Step 3: Initiate AAuth Grant Flow with AS",
+     "quote": "This grant is defined for confidential clients only; an AS MUST reject a request from a public client with an `unauthorized_client` error.",
+     "check": "OK",
+     "check_fp": "550ea527fc"
+    },
+    {
+     "text": "Authorization Server role.",
+     "type": "fact",
+     "source": "spec",
+     "section": "Terminology",
+     "quote": "Validates Scope Challenges, issues `request_code` handles, obtains the resource owner's approval, and issues access tokens.",
+     "check": "OK",
+     "check_fp": "d356574f31"
+    },
+    {
+     "text": "Resource Server role.",
+     "type": "fact",
+     "source": "spec",
+     "section": "Terminology",
+     "quote": "API server that protects resources via OAuth tokens.",
+     "check": "OK",
+     "check_fp": "44c6aa1611"
+    },
+    {
+     "text": "The approver can be an AI agent run by the AS instead of a person.",
+     "type": "fact",
+     "source": "spec",
+     "section": "Non-Standardized Approval Techniques",
+     "quote": "As another example, the AS can avoid a HITL entirely by running an AI agent whose sole goal is to determine whether or not the approve the access.",
+     "check": "OK",
+     "check_fp": "52be1fb4f2"
+    }
+   ]
+  },
+  {
+   "id": "status_adoption",
+   "group": "What is it?",
+   "property": "Status and adoption",
+   "short": "Individual draft, no known deployments",
+   "answer": "Early proposal. -02 (1 November 2026) is an active individual Internet-Draft by J. Rosenberg and P. White, not adopted by the OAuth working group. It replaces draft-patwhite-aauth and is a near-complete rewrite of -00 and -01, which addressed agents that users reach by phone or text. It builds on OAuth 2.1, itself still a draft, and contains open issues. No named deployments were found.",
+   "rating": "red",
+   "coverage": "n/a",
+   "requirement": "none",
+   "rating_reason": "Red: an individual draft with no named deployments.",
+   "claims": [
+    {
+     "text": "Datatracker lists the draft as an active individual draft.",
+     "type": "fact",
+     "source": "dt",
+     "section": "Document",
+     "quote": "Active Internet-Draft (individual)",
+     "check": "WEB-OK",
+     "check_fp": "936bd91386"
+    },
+    {
+     "text": "The draft replaces an earlier individual draft.",
+     "type": "fact",
+     "source": "dt",
+     "section": "Document",
+     "quote": "draft-patwhite-aauth",
+     "check": "WEB-OK",
+     "check_fp": "a57babda2d"
+    },
+    {
+     "text": "-01 addressed agents reached by phone or text, a different problem from -02.",
+     "type": "fact",
+     "source": "dt01",
+     "section": "Abstract",
+     "quote": "users interact with AI Agents through communication channels - the Public Switched Telephone Network (PSTN) or texting - which do not permit traditional OAuth grant flows.",
+     "check": "WEB-OK",
+     "check_fp": "e60e67a725"
+    },
+    {
+     "text": "Open issues remain in the text.",
+     "type": "fact",
+     "source": "spec",
+     "section": "Elevated Tokens",
+     "quote": "OPEN ISSUE - Even better security can be achieved if the AS is able to issue tokens which are bound to the specific operation associated with the reason phrase.",
+     "check": "OK",
+     "check_fp": "394a4aed24"
+    },
+    {
+     "text": "Searched the draft (it has no Implementation Status section), the Datatracker page and the web for implementations or deployments. None was found.",
+     "type": "silent",
+     "source": "spec",
+     "section": "Whole document",
+     "quote": ""
+    }
+   ]
+  },
+  {
+   "id": "building_blocks",
+   "group": "What is it?",
+   "property": "Building blocks",
+   "short": "OAuth 2.1, RFC 6750, JWT/JWS/JWK, RFC 9728, RFC 8628",
+   "answer": "OAuth 2.0 (RFC 6749) and OAuth 2.1 for the base flows; Bearer Token Usage (RFC 6750) for the 403 challenge; JWT, JWS and JWK (RFC 7519, 7515, 7517) with JWT best practices (RFC 8725) for the scope challenge; Authorization Server Metadata (RFC 8414) and Protected Resource Metadata (RFC 9728) for discovery. The grant is modelled on the Device Authorization Grant (RFC 8628) and delivers tokens by polling, Server-Sent Events or WebSocket (RFC 6455).",
+   "rating": "n/a",
+   "coverage": "n/a",
+   "requirement": "none",
+   "rating_reason": "",
+   "claims": [
+    {
+     "text": "Modelled on the Device Authorization Grant.",
+     "type": "fact",
+     "source": "spec",
+     "section": "The AAuth Grant Flow",
+     "quote": "This flow is modeled on the OAuth 2.0 Device Authorization Grant {{RFC8628}} but is tailored for clients with long-lived identities",
+     "check": "OK",
+     "check_fp": "c0e0add4f3"
+    },
+    {
+     "text": "The scope challenge uses JWT, JWS and JWK.",
+     "type": "fact",
+     "source": "spec",
+     "section": "The Scope Challenge",
+     "quote": "A Scope Challenge is a JSON Web Token {{RFC7519}} signed by the resource server as a JWS {{RFC7515}}, using a key published in the JWK Set {{RFC7517}}",
+     "check": "OK",
+     "check_fp": "c1f93635bc"
+    },
+    {
+     "text": "Three token delivery techniques.",
+     "type": "fact",
+     "source": "spec",
+     "section": "Token Retrieval",
+     "quote": "the AI Agent obtains its access token via one of three techniques: HTTP polling of the token endpoint, a Server-Sent Events stream, or a WebSocket connection.",
+     "check": "OK",
+     "check_fp": "170e35f53e"
+    }
+   ]
+  },
+  {
+   "id": "identifier",
+   "group": "Who is being identified?",
+   "property": "Identifier",
+   "short": "OAuth client_id of the agent software",
+   "answer": "Partly. The agent is identified by its OAuth client_id, which the draft calls a stable, long-lived identity; it names the client registration (the agent software or deployment), not an individual running agent. The resource server must put the client_id in every scope challenge, taking it from the access token (e.g. a JWT client_id claim under RFC 9068, or token introspection). The draft says it does not rely on any new form of agent identification.",
+   "rating": "yellow",
+   "coverage": "required",
+   "requirement": "MUST",
+   "rating_reason": "Yellow: the identifier names the client application, shared by all its instances (same as MCP Authorization's client_id).",
+   "claims": [
+    {
+     "text": "The agent's identity is its long-lived client_id.",
+     "type": "fact",
+     "source": "spec",
+     "section": "Terminology",
+     "quote": "Like all other clients, it has a stable, long-lived identity",
+     "check": "OK",
+     "check_fp": "784f570440"
+    },
+    {
+     "text": "The resource server must include the client_id, determined from the access token.",
+     "type": "fact",
+     "source": "spec",
+     "section": "The Scope Challenge",
+     "quote": "REQUIRED. The client identifier of the AI Agent whose request was refused, as determined from the access token the AI Agent presented",
+     "check": "OK",
+     "check_fp": "3e3b3ad4aa"
+    },
+    {
+     "text": "No new agent identifier is introduced.",
+     "type": "fact",
+     "source": "spec",
+     "section": "Brief Overview of Operation",
+     "quote": "This specification doesn't rely on any kind of new AI Agent identification.",
+     "check": "OK",
+     "check_fp": "099c9740ad"
+    }
+   ]
+  },
+  {
+   "id": "instance_identifier",
+   "group": "Who is being identified?",
+   "property": "Agent instance identifier",
+   "short": "No",
+   "answer": "No. The only agent-side identifier is the client_id, shared by every running copy of the agent software registered under it. The draft deliberately restricts the agent by scope rather than by identity. Request codes and challenge identifiers (jti) identify one approval request, not an agent instance.",
+   "rating": "red",
+   "coverage": "none",
+   "requirement": "none",
+   "rating_reason": "Red: no per-instance identifier is defined (same as all three calibration examples).",
+   "claims": [
+    {
+     "text": "The agent is restricted by scope, not identity.",
+     "type": "fact",
+     "source": "spec",
+     "section": "On Agent Identity",
+     "quote": "It restricts what the AI Agent can do not by its identity, but rather, by the baseline minimum scope it obtains.",
+     "check": "OK",
+     "check_fp": "e80c08c202"
+    },
+    {
+     "text": "The jti identifies one challenge, for replay detection.",
+     "type": "fact",
+     "source": "spec",
+     "section": "The Scope Challenge",
+     "quote": "A unique identifier for the challenge, used by the AS to detect replay.",
+     "check": "OK",
+     "check_fp": "77c3257dee"
+    },
+    {
+     "text": "Searched Terminology, the Scope Challenge claims, the token retrieval sections and the security considerations for an instance, session or sub-agent identifier. None is defined.",
+     "type": "silent",
+     "source": "spec",
+     "section": "Terminology; The Scope Challenge; Token Retrieval; Security Considerations",
+     "quote": ""
+    }
+   ]
+  },
+  {
+   "id": "acting_for",
+   "group": "Who is being identified?",
+   "property": "Acting for (authority)",
+   "short": "User's subject ID, needed in challenges",
+   "answer": "Partly. When the access token was issued for a resource owner, the resource server must name that user in each scope challenge with a sub claim (the user's subject identifier at the authorization server), so a server implementing the draft has to know whom the agent acts for. The draft does not itself deliver this to the server; it relies on the token format or on introspection (RFC 9068, RFC 7662). Agents using client credentials act for no user.",
+   "rating": "yellow",
+   "coverage": "required",
+   "requirement": "MUST",
+   "rating_reason": "Yellow (tie, lower colour chosen): the draft requires the server to state the user, unlike MCP Authorization (red), but leaves how the server learns it to other building blocks, and only for user-delegated tokens.",
+   "claims": [
+    {
+     "text": "sub is required in the challenge for user-delegated tokens.",
+     "type": "fact",
+     "source": "spec",
+     "section": "The Scope Challenge",
+     "quote": "REQUIRED when the access token presented to the RS was issued on behalf of a resource owner; otherwise absent.",
+     "check": "OK",
+     "check_fp": "cd440d5a2c"
+    },
+    {
+     "text": "The draft names JWT access tokens and introspection as the sources for token-derived values (stated for client_id; the same sources would apply to sub).",
+     "type": "inference",
+     "source": "spec",
+     "section": "The Scope Challenge",
+     "quote": "for example, from the `client_id` claim of a JWT access token {{RFC9068}}, or from a token introspection response {{RFC7662}}",
+     "check": "OK",
+     "check_fp": "2cf1176039"
+    },
+    {
+     "text": "Agents can also be configured with client credentials, with no user behind the token.",
+     "type": "fact",
+     "source": "spec",
+     "section": "On Agent Identity",
+     "quote": "Similarly, for AI Agents configured through the client credentials grant flow, the human user that configures the clientID and secret are trusted to select this scope as the one it requests.",
+     "check": "OK",
+     "check_fp": "5059ecdbeb"
+    }
+   ]
+  },
+  {
+   "id": "credential_type",
+   "group": "Credential and validity",
+   "property": "Credential type",
+   "short": "OAuth bearer access token",
+   "answer": "An ordinary OAuth access token, sent as a bearer token (whoever holds it can use it) on every request; the draft says it is a normal access token in every way. Higher-scope tokens come from the new grant as standard token responses. Proof of possession is not required: the draft notes that DPoP (RFC 9449) binding cannot be used for tokens pushed over SSE or WebSocket, while tokens bound to a client certificate (RFC 8705) can be.",
+   "rating": "green",
+   "coverage": "default",
+   "requirement": "none",
+   "rating_reason": "Green: a defined credential on every request that the server can verify. The answer notes it is a bearer token, not proof of possession (same as MCP Authorization).",
+   "claims": [
+    {
+     "text": "The minimal-scope token is a normal access token.",
+     "type": "fact",
+     "source": "spec",
+     "section": "Step 1: Requesting the Minimal Scope AI Agent Token",
+     "quote": "In all ways, the access token obtained with this scope is a normal access token and the AI Agent can use it in the same way it uses any other access token.",
+     "check": "OK",
+     "check_fp": "ddf9cc6b47"
+    },
+    {
+     "text": "OAuth as used here is a bearer-token framework.",
+     "type": "fact",
+     "source": "spec",
+     "section": "Introduction",
+     "quote": "provides a framework for delegated access via bearer tokens.",
+     "check": "OK",
+     "check_fp": "ab5b02275b"
+    },
+    {
+     "text": "Elevated tokens are standard token responses.",
+     "type": "fact",
+     "source": "spec",
+     "section": "Token Retrieval",
+     "quote": "On success, the token response is a standard OAuth 2.0 token response as defined in {{Section 5.1 of RFC6749}}.",
+     "check": "OK",
+     "check_fp": "98b3547e6c"
+    },
+    {
+     "text": "DPoP proofs cannot accompany pushed tokens.",
+     "type": "fact",
+     "source": "spec",
+     "section": "Delivery of Tokens over Push Channels",
+     "quote": "No equivalent proof accompanies a pushed token.",
+     "check": "OK",
+     "check_fp": "1918df6ef6"
+    },
+    {
+     "text": "Certificate-bound tokens work over push channels.",
+     "type": "fact",
+     "source": "spec",
+     "section": "Delivery of Tokens over Push Channels",
+     "quote": "Tokens bound to a client certificate {{RFC8705}} can be delivered over a push connection established with that certificate.",
+     "check": "OK",
+     "check_fp": "da6f92a124"
+    }
+   ]
+  },
+  {
+   "id": "credential_lifetime",
+   "group": "Credential and validity",
+   "property": "Credential lifetime",
+   "short": "Elevated tokens short, 10 s to 1 min suggested",
+   "answer": "Short, recommended. Tokens from the new grant SHOULD be short-lived, the draft suggests 10 seconds to a minute as a rule of thumb, and authorization servers SHOULD NOT issue refresh tokens. This is guidance for the authorization server, with no rule for the resource server beyond normal expiry checks. The lifetime of the initial minimal-scope token is not addressed; the separate five-minute limit applies to the scope challenge, not to access tokens.",
+   "rating": "yellow",
+   "coverage": "optional",
+   "requirement": "SHOULD",
+   "rating_reason": "Yellow: recommended for the issuer with no verifier rule; the number is a rule of thumb (same as MCP Authorization's SHOULD).",
+   "claims": [
+    {
+     "text": "Elevated tokens SHOULD be short-lived.",
+     "type": "fact",
+     "source": "spec",
+     "section": "Token Retrieval",
+     "quote": "The issued token SHOULD be short-lived, and its scope MUST NOT exceed the scope of the Scope Challenge.",
+     "check": "OK",
+     "check_fp": "fd572303a0"
+    },
+    {
+     "text": "Suggested duration.",
+     "type": "fact",
+     "source": "spec",
+     "section": "Elevated Tokens",
+     "quote": "As a general rule of thumb, 10 seconds to a minute is a reasonable amount of time.",
+     "check": "OK",
+     "check_fp": "4d51042f92"
+    },
+    {
+     "text": "No refresh tokens.",
+     "type": "fact",
+     "source": "spec",
+     "section": "Elevated Tokens",
+     "quote": "For similar reasons, an AS compliant to this specification SHOULD NOT issue refresh tokens.",
+     "check": "OK",
+     "check_fp": "2e9f1b1fd3"
+    },
+    {
+     "text": "The five-minute limit is for the scope challenge.",
+     "type": "fact",
+     "source": "spec",
+     "section": "The Scope Challenge",
+     "quote": "The lifetime SHOULD be short - five minutes is RECOMMENDED",
+     "check": "OK",
+     "check_fp": "8407af543a"
+    }
+   ]
+  },
+  {
+   "id": "validity",
+   "group": "Credential and validity",
+   "property": "Validity (credential validation)",
+   "short": "Yes, standard OAuth token validation",
+   "answer": "Yes, as in standard OAuth. The resource server checks access tokens issued by its own authorization server and rejects missing, expired, revoked or otherwise invalid tokens with invalid_token; it may issue a scope challenge only for a valid token. No prior relationship with the agent is needed beyond the agent's client registration at the authorization server. The draft does not restate token validation rules and relies on OAuth for them.",
+   "rating": "green",
+   "coverage": "default",
+   "requirement": "MUST",
+   "rating_reason": "Green: the server validates tokens from its own authorization server without a prior relationship with the agent (same as MCP Authorization).",
+   "claims": [
+    {
+     "text": "Challenges only for valid tokens.",
+     "type": "fact",
+     "source": "spec",
+     "section": "Step 2: Access the Resource",
+     "quote": "The RS MUST issue a Scope Challenge only in response to a request that presented a valid access token.",
+     "check": "OK",
+     "check_fp": "4306dc1ec6"
+    },
+    {
+     "text": "Invalid tokens are rejected as usual.",
+     "type": "fact",
+     "source": "spec",
+     "section": "Step 2: Access the Resource",
+     "quote": "A request with a missing, expired, revoked, or otherwise invalid token is rejected with the `invalid_token` error as usual, and no Scope Challenge is issued.",
+     "check": "OK",
+     "check_fp": "7b2fe07319"
+    }
+   ]
+  },
+  {
+   "id": "authentication",
+   "group": "Authentication and authorization",
+   "property": "Authentication of the agent or user",
+   "short": "No, only checks the token",
+   "answer": "No. The resource server only checks a token issued by the authorization server. The agent authenticates to the authorization server with its client credentials (only confidential clients may use the grant), and the user is authenticated there, which the web approval page SHOULD do. Neither proof reaches the resource server, and a bearer token shows that someone holds an approved grant, not who is sending the request.",
+   "rating": "red",
+   "coverage": "outside",
+   "requirement": "none",
+   "rating_reason": "Red: the server only checks a token issued elsewhere; agent and user authentication happen at the authorization server (same as MCP Authorization).",
+   "claims": [
+    {
+     "text": "The agent authenticates to the authorization server, not to the resource server.",
+     "type": "fact",
+     "source": "spec",
+     "section": "Step 3: Initiate AAuth Grant Flow with AS",
+     "quote": "The AI Agent MUST authenticate to the agent authorization endpoint using the client authentication method registered for it",
+     "check": "OK",
+     "check_fp": "8008c62367"
+    },
+    {
+     "text": "User authentication happens at the authorization server's approval page.",
+     "type": "fact",
+     "source": "spec",
+     "section": "Web Approval Technique",
+     "quote": "The AS SHOULD authenticate the end user, and once authenticated, present the information in a way that makes it clear that an AI Agent is asking for these permissions, and why.",
+     "check": "OK",
+     "check_fp": "fc16fd261c"
+    },
+    {
+     "text": "The resource server's role is to check the presented token.",
+     "type": "fact",
+     "source": "spec",
+     "section": "Step 2: Access the Resource",
+     "quote": "The RS MUST issue a Scope Challenge only in response to a request that presented a valid access token.",
+     "check": "OK",
+     "check_fp": "4306dc1ec6"
+    }
+   ]
+  },
+  {
+   "id": "authorization",
+   "group": "Authentication and authorization",
+   "property": "Scoped authorization",
+   "short": "Yes, minimal scope plus per-operation scopes",
+   "answer": "Yes. Agents start with a well-known minimal scope, ai-agent-minimal, covering operations the resource server considers safe. For anything more, the server answers with a signed scope challenge listing the exact scopes needed, and the token later issued MUST NOT exceed them. Scopes are still defined by each server, so the token is not tied to the specific operation in the reason; the draft lists this as an open issue.",
+   "rating": "green",
+   "coverage": "required",
+   "requirement": "MUST",
+   "rating_reason": "Green: scoped permissions are carried and enforced by the server, with tighter per-request scoping than MCP Authorization (also green).",
+   "claims": [
+    {
+     "text": "A well-known minimal scope.",
+     "type": "fact",
+     "source": "spec",
+     "section": "Step 1: Requesting the Minimal Scope AI Agent Token",
+     "quote": "This specification standardizes a well-known value for this scope - \"ai-agent-minimal\".",
+     "check": "OK",
+     "check_fp": "f93183c66d"
+    },
+    {
+     "text": "The server decides what the minimal scope covers.",
+     "type": "fact",
+     "source": "spec",
+     "section": "Step 1: Requesting the Minimal Scope AI Agent Token",
+     "quote": "The precise set of API calls that fit under this umbrella are entirely a matter of local implementation in the resource server.",
+     "check": "OK",
+     "check_fp": "fda39131ef"
+    },
+    {
+     "text": "The challenge lists the scopes needed for the operation.",
+     "type": "fact",
+     "source": "spec",
+     "section": "The Scope Challenge",
+     "quote": "REQUIRED. A space-delimited list of the scopes required to perform the operation",
+     "check": "OK",
+     "check_fp": "8c0998509d"
+    },
+    {
+     "text": "Issued scope cannot exceed the challenge.",
+     "type": "fact",
+     "source": "spec",
+     "section": "Token Retrieval",
+     "quote": "The issued token SHOULD be short-lived, and its scope MUST NOT exceed the scope of the Scope Challenge.",
+     "check": "OK",
+     "check_fp": "fd572303a0"
+    },
+    {
+     "text": "Binding tokens to the specific operation is an open issue.",
+     "type": "fact",
+     "source": "spec",
+     "section": "Elevated Tokens",
+     "quote": "OPEN ISSUE - Even better security can be achieved if the AS is able to issue tokens which are bound to the specific operation associated with the reason phrase.",
+     "check": "OK",
+     "check_fp": "394a4aed24"
+    }
+   ]
+  },
+  {
+   "id": "human_approval",
+   "group": "Authentication and authorization",
+   "property": "Human approval",
+   "short": "Required approval, but may be automated",
+   "answer": "Partly. The resource server triggers approval with a reason it wrote for this operation, and the authorization server MUST obtain approval before issuing the token, never showing text supplied by the agent. But the authorization server may decide by policy or through an AI agent acting for the user, and the resource server cannot tell whether a person approved. With the optional web approval page the agent itself opens the page in a browser, which the draft notes a malicious agent with browser control could abuse.",
+   "rating": "yellow",
+   "coverage": "required",
+   "requirement": "MUST",
+   "rating_reason": "Yellow: an approval step is required, but approval by a person is optional (a policy or an AI agent may decide) and covers only actions beyond the minimal scope; MCP Authorization is green because its flow has the user approve in the browser.",
+   "claims": [
+    {
+     "text": "Approval is required.",
+     "type": "fact",
+     "source": "spec",
+     "section": "User Approval",
+     "quote": "The AS MUST obtain user approval in order to grant the token.",
+     "check": "OK",
+     "check_fp": "5d7397acfd"
+    },
+    {
+     "text": "The agent cannot supply the approval text.",
+     "type": "fact",
+     "source": "spec",
+     "section": "User Approval",
+     "quote": "The AS MUST NOT present text supplied directly by the AI Agent.",
+     "check": "OK",
+     "check_fp": "4410177e6d"
+    },
+    {
+     "text": "The reason is written by the resource server for this request.",
+     "type": "fact",
+     "source": "spec",
+     "section": "Content of the Reason",
+     "quote": "It is generated by the RS at the time of the refused request, and so can describe that request precisely",
+     "check": "OK",
+     "check_fp": "a7f02a6235"
+    },
+    {
+     "text": "Approval may be a programmatic or agentic policy decision.",
+     "type": "fact",
+     "source": "spec",
+     "section": "Non-Standardized Approval Techniques",
+     "quote": "making a policy decision through programmatic or agentic means.",
+     "check": "OK",
+     "check_fp": "ccaf4f1c56"
+    },
+    {
+     "text": "A human can be skipped entirely.",
+     "type": "fact",
+     "source": "spec",
+     "section": "Non-Standardized Approval Techniques",
+     "quote": "As another example, the AS can avoid a HITL entirely by running an AI agent whose sole goal is to determine whether or not the approve the access.",
+     "check": "OK",
+     "check_fp": "52be1fb4f2"
+    },
+    {
+     "text": "With web approval, the agent opens the approval page.",
+     "type": "fact",
+     "source": "spec",
+     "section": "Web Approval Technique",
+     "quote": "The AI Agent receives the URI, and then it MUST launch a browser and open that page, and let the human user perform the approval.",
+     "check": "OK",
+     "check_fp": "a17f206d89"
+    },
+    {
+     "text": "The draft notes a malicious agent could click approve itself.",
+     "type": "fact",
+     "source": "spec",
+     "section": "Approval Channels and Agent-Mediated Approval",
+     "quote": "A malicious AI Agent could do any number of things - it could launch the browser and use remote-control techniques to click \"approve\".",
+     "check": "OK",
+     "check_fp": "670912879b"
+    }
+   ]
+  },
+  {
+   "id": "trust",
+   "group": "Trust",
+   "property": "Trust (who vouches for the agent)",
+   "short": "Server's own authorization server and approval",
+   "answer": "The resource server's own authorization server, together with the approval it obtains. The authorization server only accepts challenges from resource servers it is configured to serve, and the resource server SHOULD list its authorization servers in its metadata. The agent itself is treated as untrusted; the draft says the security rests on the human judgement of whoever wrote, configured or approved it. No registry of agents is defined.",
+   "rating": "green",
+   "coverage": "default",
+   "requirement": "MUST",
+   "rating_reason": "Green: the protocol names the party whose tokens the server relies on (its own authorization server, plus approval), same as MCP Authorization.",
+   "claims": [
+    {
+     "text": "The agent is not trusted.",
+     "type": "fact",
+     "source": "spec",
+     "section": "Trust Model",
+     "quote": "This specification is built on the core idea that the AI Agent is NOT TRUSTED, and the human user is seeking to gate its access.",
+     "check": "OK",
+     "check_fp": "58da6b38c5"
+    },
+    {
+     "text": "The authorization server only processes challenges from known resource servers.",
+     "type": "fact",
+     "source": "spec",
+     "section": "Validating the Scope Challenge",
+     "quote": "The AS MUST NOT process challenges from resource servers it does not recognize",
+     "check": "OK",
+     "check_fp": "30efb5aa41"
+    },
+    {
+     "text": "The resource server names its authorization servers.",
+     "type": "fact",
+     "source": "spec",
+     "section": "Protected Resource Metadata",
+     "quote": "SHOULD include `authorization_servers`, listing the authorization servers for which it issues Scope Challenges.",
+     "check": "OK",
+     "check_fp": "e6061b2d1f"
+    },
+    {
+     "text": "Security rests on human judgement about the software.",
+     "type": "fact",
+     "source": "spec",
+     "section": "On Agent Identity",
+     "quote": "Consequently, the security properties afforded by this specification are rooted in the human judgement of the users who author the software, configure it",
+     "check": "OK",
+     "check_fp": "07c346a469"
+    },
+    {
+     "text": "Searched the security considerations and metadata sections for an agent registry or list of trusted agents. None is defined.",
+     "type": "silent",
+     "source": "spec",
+     "section": "Security Considerations; Discovery Metadata",
+     "quote": ""
+    }
+   ]
+  },
+  {
+   "id": "revocation",
+   "group": "Response and accountability",
+   "property": "Revocation",
+   "short": "Not defined; relies on very short tokens",
+   "answer": "Not defined. The draft relies on short-lived elevated tokens and no refresh tokens instead, and mentions revoked tokens only as one case of normal OAuth rejection. An authorization server could revoke tokens under OAuth Token Revocation (RFC 7009), which reaches the server at once only for tokens it checks with the authorization server. Access can be cut per client or per user, not per agent instance.",
+   "rating": "red",
+   "coverage": "none",
+   "requirement": "none",
+   "rating_reason": "Red: the protocol does not define revocation (same as all three calibration examples).",
+   "claims": [
+    {
+     "text": "Searched the whole draft for revocation, token revocation and RFC 7009. It is not defined or referenced; 'revoked' appears only in the list of invalid tokens.",
+     "type": "silent",
+     "source": "spec",
+     "section": "Whole document",
+     "quote": ""
+    },
+    {
+     "text": "The draft relies on short token lifetimes.",
+     "type": "fact",
+     "source": "spec",
+     "section": "Elevated Tokens",
+     "quote": "As a result, the efficacy of the AAuth flow relies on the tokens being short-lived",
+     "check": "OK",
+     "check_fp": "875cf41949"
+    }
+   ]
+  },
+  {
+   "id": "contact_escalation",
+   "group": "Response and accountability",
+   "property": "Contact and escalation",
+   "short": "No",
+   "answer": "No. The draft defines no contact or escalation channel for whoever runs the agent. The approval screen shows the client's registered name from the authorization server's own records (e.g. from Dynamic Client Registration, RFC 7591), which might hold contact details, but nothing about contacts reaches the resource server. The server knows only the client_id and, for user tokens, the user's subject identifier.",
+   "rating": "red",
+   "coverage": "none",
+   "requirement": "none",
+   "rating_reason": "Red: no contact field is required or defined (same as all three calibration examples).",
+   "claims": [
+    {
+     "text": "Only the client's registered name is shown to the approver.",
+     "type": "fact",
+     "source": "spec",
+     "section": "User Approval",
+     "quote": "the registered name of the client ({{RFC7591}})",
+     "check": "OK",
+     "check_fp": "718cf248fe"
+    },
+    {
+     "text": "Searched the whole draft for contact, support, abuse or operator fields. None is defined.",
+     "type": "silent",
+     "source": "spec",
+     "section": "Whole document",
+     "quote": ""
+    }
+   ]
+  },
+  {
+   "id": "cross_party_signalling",
+   "group": "Monitoring and provenance",
+   "property": "Cross-party signalling",
+   "short": "No",
+   "answer": "No. Nothing lets one resource server or authorization server warn others about a misbehaving agent. Limits on approval requests apply per client and resource owner at a single authorization server.",
+   "rating": "red",
+   "coverage": "none",
+   "requirement": "none",
+   "rating_reason": "Red: not addressed (same as all three calibration examples).",
+   "claims": [
+    {
+     "text": "Searched the whole draft for shared signals, reputation or abuse reporting. None is defined.",
+     "type": "silent",
+     "source": "spec",
+     "section": "Whole document",
+     "quote": ""
+    },
+    {
+     "text": "Rate limits are local to one authorization server.",
+     "type": "fact",
+     "source": "spec",
+     "section": "Rate Limiting and Resource Exhaustion",
+     "quote": "To avoid flooding the user, the AS MUST limit the number of outstanding approval requests per combination of client (the AI Agent) and per resource owner (the user).",
+     "check": "OK",
+     "check_fp": "fb7da92c72"
+    }
+   ]
+  },
+  {
+   "id": "model_identity",
+   "group": "Monitoring and provenance",
+   "property": "Model identity",
+   "short": "No",
+   "answer": "No. The draft identifies no AI model, and says it does not matter whether the software is actually an AI agent, only whether it is trusted little enough to warrant the minimal scope.",
+   "rating": "red",
+   "coverage": "none",
+   "requirement": "none",
+   "rating_reason": "Red: nothing identifies the model (same as all three calibration examples).",
+   "claims": [
+    {
+     "text": "Whether the client is an AI agent is not checked.",
+     "type": "fact",
+     "source": "spec",
+     "section": "On Agent Identity",
+     "quote": "It doesn't matter whether the software is ACTUALLY an AI Agent, it only matters whether the level of trust in it is low enough to warrant this minimal scope.",
+     "check": "OK",
+     "check_fp": "1483a41d71"
+    }
+   ]
+  }
+ ],
+ "goals_reading": {
+  "access_control": "The server decides which calls fit the minimal scope and can demand specific extra scopes per operation, with a reason it controls shown to the approver. Elevated tokens are recommended to last seconds to a minute.",
+  "incident_response": "No revocation is defined; the draft relies on very short elevated tokens and no refresh tokens. Access can be stopped per client or per user at the authorization server, not per agent instance.",
+  "accountability": "Actions trace to the client_id and, for user tokens, to the user's subject identifier at the authorization server, which the server needs in order to issue challenges. The server cannot tell whether a person or an automated policy approved."
+ },
+ "notes": [
+  "Name collision: this is the AAuth draft by Rosenberg and White. Dick Hardt's AAuth (draft-hardt-aauth-protocol, also cited as I-D.hardt-oauth-aauth-protocol) is a different protocol; -02 includes a section comparing the two, which is not assessed here.",
+  "The draft uses RFC 2119 keywords (BCP 14 boilerplate), so requirement tags carry no asterisk.",
+  "The Markdown source names the OAuth working group as its venue, but Datatracker lists the document as an individual draft. The venue is classified as ietf-individual.",
+  "Datatracker cannot be downloaded by the quote checker from this environment; the two Datatracker sources were checked with a web tool (WEB-OK). The -02 text on Datatracker was spot-checked against the pinned GitHub source and matched.",
+  "The draft has an 'AI Authorship Considerations' section disclosing that AI helped write parts of it. It contains no instructions aimed at AI tools.",
+  "Revisions -00 and -01 described a different design (agents reached by phone or text); ratings apply to -02 only."
+ ],
+ "open_questions": [
+  "How should a resource server learn the client_id and the user's sub when its authorization server issues opaque tokens without introspection? The draft gives RFC 9068 and RFC 7662 as examples but requires neither.",
+  "When the access token was issued through client credentials, the challenge carries no sub. Whose approval does the authorization server then obtain?",
+  "Does approval by an AI agent run by the authorization server satisfy 'The AS MUST obtain user approval'? The resource server has no way to learn which kind of approval happened.",
+  "Will elevated tokens be bound to the specific operation in the reason (open issue in Elevated Tokens), which would change the authorization and lifetime ratings?",
+  "A malicious agent can skip the minimal scope and request broad scopes through ordinary OAuth flows, which the draft acknowledges. How a resource server should treat such tokens is not addressed."
+ ]
+}</script></body></html>

@@ -1,0 +1,1064 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ACK-ID v2 / ACK-Pay: protocol analysis</title><style>
+:root{--bg:#ffffff;--fg:#1d2127;--muted:#5d6470;--line:#d5d9df;--soft:#f5f6f8;--head:#1f3a5f;--headfg:#ffffff;
+--group:#e3eaf4;--green:#cfe8c4;--yellow:#fbecb3;--red:#f6c9c4;--link:#1a5bb8;--accent:#1f3a5f}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#14171b;--fg:#e5e7ea;--muted:#a2a9b3;
+--line:#343a42;--soft:#1c2026;--head:#2a4a75;--group:#212b38;--green:#284a2b;--yellow:#55481a;--red:#5a2a27;
+--link:#8db8f5;--accent:#8db8f5}}
+:root[data-theme="dark"]{--bg:#14171b;--fg:#e5e7ea;--muted:#a2a9b3;--line:#343a42;--soft:#1c2026;--head:#2a4a75;
+--group:#212b38;--green:#284a2b;--yellow:#55481a;--red:#5a2a27;--link:#8db8f5;--accent:#8db8f5}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+main{max-width:1080px;margin:0 auto;padding:32px 16px 64px}
+header{border-bottom:1px solid var(--line);padding-bottom:18px;margin-bottom:8px}
+.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
+h1{font-size:30px;line-height:1.2;margin:0 0 6px}h1 small{display:block;font-size:17px;font-weight:400;color:var(--muted);margin-top:4px}
+h2{font-size:21px;margin:40px 0 12px;padding-top:4px}
+.facts{display:flex;flex-wrap:wrap;gap:8px 18px;margin:14px 0 0;padding:0;list-style:none;font-size:14px;color:var(--muted)}
+.facts b{color:var(--fg);font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0}.chip{font-size:12.5px;padding:2px 9px;border-radius:12px;
+border:1px solid var(--line);background:var(--soft)}.chip b{font-weight:600}
+.review{display:inline-block;font-size:12.5px;font-weight:600;padding:2px 9px;border-radius:12px;margin-top:10px}
+.review.draft{background:var(--yellow)}.review.reviewed{background:var(--green)}
+nav{font-size:14px;margin:14px 0 0;display:flex;flex-wrap:wrap;gap:6px 14px}nav a{color:var(--link);text-decoration:none}
+a{color:var(--link)}p{margin:0 0 12px;max-width:760px}
+ol.steps{padding-left:22px;max-width:780px}ol.steps li{margin:6px 0;padding-left:4px}
+.wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:15px}
+th,td{border:1px solid var(--line);padding:9px 11px;vertical-align:top;text-align:left}
+th{background:var(--head);color:var(--headfg);font-weight:600}
+tr.group td{background:var(--group);font-weight:700;font-size:14px;letter-spacing:.02em}
+td.prop{width:27%;font-weight:600}td.prop .q{display:block;font-weight:400;font-size:13px;color:var(--muted);margin-top:3px}
+td.green{background:var(--green)}td.yellow{background:var(--yellow)}td.red{background:var(--red)}
+.badge{display:inline-block;font-size:12px;font-weight:700;padding:1px 7px;border-radius:10px;margin-bottom:5px;
+border:1px solid currentColor;opacity:.85}
+.meta{font-size:13px;color:var(--fg);opacity:.8;margin-top:7px}
+details{margin-top:8px}summary{cursor:pointer;font-size:13px;color:var(--fg);opacity:.85}
+.claim{font-size:13px;margin:8px 0 0}.claim blockquote{margin:4px 0 0;padding:6px 9px;background:var(--soft);
+border-left:3px solid var(--line);color:var(--fg)}.claim .chk{font-size:11.5px;opacity:.75}.claim .bad{color:#b3261e;opacity:1;font-weight:700}
+.legend{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;margin:6px 0}.legend span{padding:2px 9px;border-radius:3px}
+.goals{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.goal{border:1px solid var(--line);border-radius:6px;padding:12px 14px;background:var(--soft)}
+.goal h3{margin:0 0 4px;font-size:16px}.goal .def{font-size:13px;color:var(--muted);margin-bottom:6px}
+ul.plain{padding-left:20px;max-width:820px}ul.plain li{margin:4px 0}
+.about{font-size:14px;color:var(--muted);border-top:1px solid var(--line);margin-top:44px;padding-top:16px}
+.about p{max-width:none}
+@media (max-width:640px){h1{font-size:25px}td.prop{width:auto}th,td{padding:7px 8px}table{font-size:14px}}
+@media print{nav,details summary{display:none}details{display:block}details>*{display:block}}
+</style></head><body><main><header><p class="kicker">Protocol analysis</p><h1>ACK-ID v2 / ACK-Pay<small>Agent Commerce Kit (ACK): ACK-ID Core RFC with extensions, and ACK-Pay Core RFC (the ACK v2 proposal)</small></h1><ul class="facts"><li><b>Specification:</b> ACK-ID Core RFC and ACK-Pay Core RFC, status &#x27;proposal draft&#x27;, GitHub PR #179 head commit 2c08f66</li><li><b>Date:</b> 2026-10-16 (commit date); proposal announced 2026-08-27</li><li><b>Maintainer:</b> Catena Labs (open-source project under the agentcommercekit GitHub organisation, MIT licence)</li><li><b>Analysed:</b> 2026-11-28</li><li><b>Version note:</b> The RFC restructures an &#x27;ACK-ID v2 working draft&#x27; that lives on a private branch and was not available; five of the six ACK-ID extensions are stubs that defer normative text to it. The current stable ACK version on the main branch is 2025-05-04 (v1, DID and Verifiable Credential based), which this analysis does not rate.</li></ul><div class=chips><span class="chip"><b>Category:</b> Agent authorization</span><span class="chip"><b>Also:</b> Agentic commerce</span><span class="chip"><b>Also:</b> Credentials trust</span><span class="chip"><b>Mechanism:</b> HTTP Message Signatures, Proof-of-possession token, DID, Signed metadata</span><span class="chip"><b>Venue:</b> Community</span><span class="chip"><b>Maturity:</b> Proposal</span><span class="chip"><b>Openness:</b> Open specification</span></div><span class="review draft">Draft: not yet reviewed by a person</span><nav><a href="#summary">Summary</a><a href="#how">How it works</a><a href="#glance">At a glance</a><a href="#goals">Against the goals</a><a href="#analysis">Full analysis</a><a href="#sources">Sources</a><a href="#about">About this analysis</a></nav></header><h2 id="summary">Summary</h2><p>The Agent Commerce Kit (ACK) is an open-source pair of protocols from Catena Labs for agents that act and pay for an accountable owner. ACK-ID lets a service check, without calling anyone back, which agent is calling, which owner authorised it and for what; ACK-Pay leaves signed evidence of payments that can be traced back to that owner. This analysis covers the v2 proposal: an ACK-ID Core RFC with six extensions and an ACK-Pay Core RFC, published as a GitHub pull request in 2026 for feedback. It is a proposal draft, its SDKs still implement the 2025 version, and part of the text it relies on is in a private working draft.</p><p>Each agent has its own identity URL (also written as a did:web identifier) where it publishes its public keys. Its owner signs a short-lived grant (a JWT naming the agent, the service, scopes, optional constraints and a key pin), and the agent signs every HTTP request with HTTP Message Signatures in the Web Bot Auth format, attaching the grant. The service checks the signature against the agent&#x27;s freshly fetched keys and the grant against owner keys it pinned at onboarding. Revocation works through short lifetimes, single-use grants, key removal within five minutes and unpinning. ACK-Pay profiles x402 signed offers and receipts and binds receipts to the grant. Human approval, model identity, contact details and signals between services are not covered.</p><h2 id="how">How it works</h2><ol class="steps"><li>The owner (e.g. a company) and the service onboard out of band: the service records (pins) the owner&#x27;s grant-signing public keys. The agent publishes its own public keys in a did.json document at its identity URL (e.g. https://acme.com/invoice-bot).</li><li>The owner signs a grant: a JWT saying this agent (sub) may perform these scopes at this service (aud) until a short expiry, pinned to the agent&#x27;s key (cnf.jkt).</li><li>The agent signs each HTTP request with an RFC 9421 HTTP Message Signature covering the method, target URI, body digest, the Signature-Agent field (its identity URL) and the Grant field carrying the grant.</li><li>The service fetches the agent&#x27;s keys from the identity URL (a read no older than 300 seconds), verifies the signature and the created time, then verifies the grant against the pinned owner key and checks sub, aud, expiry, maximum lifetime, constraints and that the scope covers the request.</li><li>For an owner it has never met, a service implementing the controller extension instead resolves the owner&#x27;s keys, checks a control grant from the derived controller and ownership proofs anchored in DNS or a code host.</li><li>For a paid request on x402, the seller signs an offer and a receipt; under ACK-Pay the receipt names the agent and a hash of the grant it presented, so a third party can walk the trail from payment to agent to owner.</li></ol><h2 id="glance">At a glance</h2><div class="legend"><span style="background:var(--green)">Addressed</span><span style="background:var(--yellow)">Partly addressed</span><span style="background:var(--red)">Not addressed (may be out of scope by design)</span></div><div class="wrap"><table><thead><tr><th>Property</th><th>ACK-ID v2 / ACK-Pay</th></tr></thead><tbody><tr class="group"><td colspan="2">What is it?</td></tr><tr><td class="prop">Summary</td><td class="">Owner-signed grants plus per-agent request signatures</td></tr><tr><td class="prop">Use cases</td><td class="">Agent API calls and x402 payments</td></tr><tr><td class="prop">Parties involved</td><td class="">Owner, agent, relying party; seller and buyer</td></tr><tr><td class="prop">Status and adoption</td><td class="red">Proposal draft in a pull request</td></tr><tr><td class="prop">Building blocks</td><td class="">RFC 9421, Web Bot Auth, JWT, did:web, x402</td></tr><tr class="group"><td colspan="2">Who is being identified?</td></tr><tr><td class="prop">Identifier</td><td class="green">The agent&#x27;s own identity URL / did:web</td></tr><tr><td class="prop">Agent instance identifier</td><td class="yellow">Only via ephemeral did:key sub-agents (extension)</td></tr><tr><td class="prop">Acting for (authority)</td><td class="green">Yes, owner named in every grant</td></tr><tr class="group"><td colspan="2">Credential and validity</td></tr><tr><td class="prop">Credential type</td><td class="green">Per-request HTTP Signature plus key-bound grant</td></tr><tr><td class="prop">Credential lifetime</td><td class="green">Signatures ~5 min; grant maximum set by service</td></tr><tr><td class="prop">Validity (credential validation)</td><td class="green">Yes, agent keys fetched; owner keys pinned</td></tr><tr class="group"><td colspan="2">Authentication and authorization</td></tr><tr><td class="prop">Authentication of the agent or user</td><td class="green">Yes, the agent proves its own key</td></tr><tr><td class="prop">Scoped authorization</td><td class="green">Yes, scopes and narrowing constraints</td></tr><tr><td class="prop">Human approval</td><td class="red">No, out of scope</td></tr><tr class="group"><td colspan="2">Trust</td></tr><tr><td class="prop">Trust (who vouches for the agent)</td><td class="green">The owner, pinned by the service</td></tr><tr class="group"><td colspan="2">Response and accountability</td></tr><tr><td class="prop">Revocation</td><td class="green">Yes, key removal within 5 minutes</td></tr><tr><td class="prop">Contact and escalation</td><td class="red">No</td></tr><tr class="group"><td colspan="2">Monitoring and provenance</td></tr><tr><td class="prop">Cross-party signalling</td><td class="red">No</td></tr><tr><td class="prop">Model identity</td><td class="red">No</td></tr></tbody></table></div><h2 id="goals">Against the three goals</h2><div class="goals"><div class="goal"><h3>Access control</h3><div class="def">Goal: the agent can only reach the resources and perform the actions it is allowed to.</div>The service can allow or refuse each request by agent identity, owner, audience, scope and constraints, all checked locally against keys it fetched or pinned.</div><div class="goal"><h3>Incident response</h3><div class="def">Goal: if an agent causes harm, its access can be limited or stopped.</div>The service can unpin an owner, refuse a single agent identity, or wait out short grants; the agent&#x27;s owner can remove the agent&#x27;s key, which stops it at every verifier within five minutes. Per-grant revocation lists are a stub extension.</div><div class="goal"><h3>Accountability</h3><div class="def">Goal: an action can be traced back to the parties responsible for it.</div>Each request traces to an agent key, the owner that signed its grant and, with the controller extension, to a domain or code-host anchor; ACK-Pay receipts extend the trail to payments. It never proves a human approved the action.</div></div><h2>Not addressed</h2><ul class="plain"><li><b>Status and adoption:</b> Proposal draft in a pull request ()</li><li><b>Human approval:</b> No, out of scope (explicitly out of scope)</li><li><b>Contact and escalation:</b> No (not addressed by the specification)</li><li><b>Cross-party signalling:</b> No (not addressed by the specification)</li><li><b>Model identity:</b> No (not addressed by the specification)</li></ul><h2 id="analysis">Full analysis</h2><div class="legend"><span style="background:var(--green)">Addressed</span><span style="background:var(--yellow)">Partly addressed</span><span style="background:var(--red)">Not addressed (may be out of scope by design)</span></div><div class="wrap"><table><thead><tr><th>Property</th><th>ACK-ID v2 / ACK-Pay</th></tr></thead><tbody><tr class="group"><td colspan="2">What is it?</td></tr><tr><td class="prop">Summary<span class="q">In one sentence, what does the protocol do, for whom, and what does the receiving service get from it?</span></td><td class="">An open proposal in which each agent signs its HTTP requests with its own published key and carries a short-lived grant signed by its owner, so a service can verify offline who the agent is, who is accountable for it and what it may do; ACK-Pay ties signed payment receipts back to that grant.<details><summary>Evidence (2)</summary><div class="claim">Scope of ACK-ID Core. <i>Source states</i> <a href="https://github.com/agentcommercekit/ack/blob/2c08f6674c9dca1822d595e32f521797cd8c0609/docs/ack-id/rfc/core.md">ACK-ID Core (draft RFC), docs/ack-id/rfc/core.md</a>, 1. Scope. <span class="chk">(quote verified against the source)</span><blockquote>“ACK-ID Core defines how an agent proves who it is and what it may do. The proof is cryptographic and needs no callbacks.”</blockquote></div><div class="claim">Scope of ACK-Pay Core. <i>Source states</i> <a href="https://github.com/agentcommercekit/ack/blob/2c08f6674c9dca1822d595e32f521797cd8c0609/docs/ack-pay/rfc/core.md">ACK-Pay Core (draft RFC), docs/ack-pay/rfc/core.md</a>, 1. Scope. <span class="chk">(quote verified against the source)</span><blockquote>“a binding from that receipt to the ACK-ID grant that authorized the payment.”</blockquote></div></details></td></tr><tr><td class="prop">Use cases<span class="q">Where is it used and between whom? At which layer (HTTP header, token, message body)? Who can verify it (the service itself, a CDN, a gateway)?</span></td><td class="">Agents calling APIs and other services for an owner, from an organisation authenticating its own agents to its own services up to services that meet agents of unknown owners (with the controller extension). Identity travels in HTTP headers (a Web Bot Auth-compatible signature plus a Grant field), so the same signature can also be verified at a Web Bot Auth edge such as a CDN. ACK-Pay covers paid requests on x402 and treats card and other rails as non-normative design language.<details><summary>Evidence (3)</summary><div class="claim">A core-only deployment example. <i>Source states</i> <a href="https://github.com/agentcommercekit/ack/blob/2c08f6674c9dca1822d595e32f521797cd8c0609/docs/ack-id/rfc/core.md">ACK-ID Core (draft RFC), docs/ack-id/rfc/core.md</a>, 1. Scope. <span class="chk">(quote verified against the source)</span><blockquote>“A core-only deployment is complete and useful on its own. Example: an organization that authenticates its own agents to its own services.”</blockquote></div><div class="claim">Compatible with Web Bot Auth edges. <i>Source states</i> <a href="https://github.com/agentcommercekit/ack/blob/2c08f6674c9dca1822d595e32f521797cd8c0609/docs/ack-id/rfc/core.md">ACK-ID Core (draft RFC), docs/ack-id/rfc/core.md</a>, 6. Signed requests. <span class="chk">(quote verified against the source)</span><blockquote>“so one signature serves ACK-ID verifiers and WBA edges alike.”</blockquote></div><div class="claim">Other rails are design language. <i>Source states</i> <a href="https://github.com/agentcommercekit/ack/blob/2c08f6674c9dca1822d595e32f521797cd8c0609/docs/ack-pay/rfc/core.md">ACK-Pay Core (draft RFC), docs/ack-pay/rfc/core.md</a>, 1. Scope. <span class="chk">(quote verified against the source)</span><blockquote>“Everything else ACK-Pay describes (roles, payment flows, human oversight, rails other than x402) is design language: non-normative patterns that define no conformance.”</blockquote></div></details></td></tr><tr><td class="prop">Parties involved<span class="q">Which parties does the spec define, and what does each do? Use the spec&#x27;s own names and its &quot;Roles&quot;, &quot;Participants&quot; or &quot;Terminology&quot; section.</span></td><td class="">ACK-ID core defines three parties: the owner, the accountable party behind an agent; the agent, software acting under the owner&#x27;s authority; and the relying party, the service the agent calls, which verifies what it presents (the term verifier also covers third parties such as auditors). The controller extension adds a controller derived from the agent&#x27;s name. ACK-Pay adds the seller, which signs offers and receipts, and the buyer, the paying agent.<details><summary>Evidence (6)</summary><div class="claim">Owner. <i>Source states</i> <a href="https://github.com/agentcommercekit/ack/blob/2c08f6674c9dca1822d595e32f521797cd8c0609/docs/ack-id/rfc/core.md">ACK-ID Core (draft RFC), docs/ack-id/rfc/core.md</a>, 2. Terminology. <span class="chk">(quote verified against the source)</span><blockquote>“Owner: the accountable party behind an agent.”</blockquote></div><div class="claim">Agent. <i>Source states</i> <a href="https://github.com/agentcommercekit/ack/blob/2c08f6674c9dca1822d595e32f521797cd8c0609/docs/ack-id/rfc/core.md">ACK-ID Core (draft RFC), docs/ack-id/rfc/core.md</a>, 2. Terminology. <span class="chk">(quote verified against the source)</span><blockquote>“Agent: software acting under an owner&#x27;s authority.”</blockquote></div><div class="claim">Relying party. <i>Source states</i> <a href="https://github.com/agentcommercekit/ack/blob/2c08f6674c9dca1822d595e32f521797cd8c0609/docs/ack-id/rfc/core.md">ACK-ID Core (draft RFC), docs/ack-id/rfc/core.md</a>, 2. Terminology. <span class="chk">(quote verified against the source)</span><blockquote>“Relying party (RP): the service an agent calls. It verifies what the agent presents.”</blockquote></div><div class="claim">Controller. <i>Source states</i> <a href="https://github.com/agentcommercekit/ack/blob/2c08f6674c9dca1822d595e32f521797cd8c0609/docs/ack-id/rfc/ext-controller.md">ACK-ID Extension: Controllers and Ownership (draft RFC)</a>, 2. Controllers. <span class="chk">(quote verified against the source)</span><blockquote>“the controller is the DID with the final path segment removed.”</blockquote></div><div class="claim">Seller. <i>Source states</i> <a href="https://github.com/agentcommercekit/ack/blob/2c08f6674c9dca1822d595e32f521797cd8c0609/docs/ack-pay/rfc/core.md">ACK-Pay Core (draft RFC), docs/ack-pay/rfc/core.md</a>, 2. Terminology. <span class="chk">(quote verified against the source)</span><blockquote>“Seller: the party serving the paid resource and signing offers and receipts.”</blockquote></div><div class="claim">Buyer. <i>Source states</i> <a href="https://github.com/agentcommercekit/ack/blob/2c08f6674c9dca1822d595e32f521797cd8c0609/docs/ack-pay/rfc/core.md">ACK-Pay Core (draft RFC), docs/ack-pay/rfc/core.md</a>, 2. Terminology. <span class="chk">(quote verified against the source)</span><blockquote>“Buyer: the agent paying for the resource, acting under an ACK-ID grant from its owner.”</blockquote></div></details></td></tr><tr><td class="prop">Status and adoption<span class="q">What is the formal status (RFC, current dated revision, working-group draft, individual draft, vendor specification)? Latest version and date? Who maintains it? Which named products send or verify it?</span></td><td class="red"><span class="badge">Not addressed</span><br>Proposal. The v2 RFCs are marked &#x27;proposal draft&#x27; and &#x27;discussion material only&#x27;, published by Catena Labs as GitHub pull request #179 in 2026 for feedback. They restructure a v2 working draft that is not public. The stable ACK version is still 2025-05-04 (DID and Verifiable Credential based), and the SDK packages will be rebuilt against the RFC only after decisions land. No named deployment of v2 was found.<div class="meta">Why this rating: An early proposal with no named deployments (the rule for proposals).</div><details><summary>Evidence (6)</summary><div class="claim">Proposal status. <i>Source states</i> <a href="https://github.com/agentcommercekit/ack/blob/2c08f6674c9dca1822d595e32f521797cd8c0609/docs/ack-id/rfc/core.md">ACK-ID Core (draft RFC), docs/ack-id/rfc/core.md</a>, Status. <span class="chk">(quote verified against the source)</span><blockquote>“Status: proposal draft.”</blockquote></div><div class="claim">Discussion material, restructuring a v2 working draft. <i>Source states</i> <a href="https://github.com/agentcommercekit/ack/blob/2c08f6674c9dca1822d595e32f521797cd8c0609/docs/ack-id/rfc/README.md">ACK-ID Core RFC (proposal), docs/ack-id/rfc/README.md</a>, ACK-ID Core RFC (proposal). <span class="chk">(quote verified against the source)</span><blockquote>“Draft restructuring of the ACK-ID v2 working draft into a small core RFC plus named extensions. Not wired into the docs site; discussion material only.”</blockquote></div><div class="claim">Published for review as a pull request. <i>Source states</i> <a href="https://catena.com/blog/ack-v2-smaller-identity-core-x402-payment-profile">Catena blog, ACK v2: smaller identity core, x402 payment profile</a>, Blog post. <span class="chk">(quote verified against the source)</span><blockquote>“The RFC is open for review as a Pull Request on GitHub.”</blockquote></div><div class="claim">Current stable version. <i>Source states</i> <a href="https://github.com/agentcommercekit/ack/blob/3db94d67f84e6a0677c7a383a787f5c6c7d4416c/docs/resources/versioning.mdx">ACK documentation, Versioning (main branch)</a>, Revisions. <span class="chk">(quote verified against the source)</span><blockquote>“The current stable protocol version is 2025-05-04.”</blockquote></div><div class="claim">SDK to be recut later. <i>Source states</i> <a href="https://github.com/agentcommercekit/ack/blob/2c08f6674c9dca1822d595e32f521797cd8c0609/docs/ack-pay/rfc/core.md">ACK-Pay Core (draft RFC), docs/ack-pay/rfc/core.md</a>, 7. Relationship to the existing ACK-Pay spec. <span class="chk">(quote verified against the source)</span><blockquote>“packages/ack-pay gets recut against this profile after the RFC decisions land”</blockquote></div><div class="claim">Maintainer. <i>Source states</i> <a href="https://github.com/agentcommercekit/ack/blob/3db94d67f84e6a0677c7a383a787f5c6c7d4416c/docs/overview/concepts.mdx">ACK documentation, Core Concepts (main branch)</a>, Core Concepts. <span class="chk">(quote verified against the source)</span><blockquote>“The Agent Commerce Kit was initially developed by Catena Labs.”</blockquote></div></details></td></tr><tr><td class="prop">Building blocks<span class="q">Which standards does it build on (with RFC numbers)? Note non-standard dependencies (vendor programmes) and deprecated parts.</span></td><td class="">HTTP Message Signatures (RFC 9421) with Web Bot Auth&#x27;s Signature-Agent field; JWTs (RFC 7519) with the RFC 7800 confirmation claim for key-pinned grants; JWK keys (RFC 7517) named by RFC 7638 thumbprints; RFC 9651 structured fields for the Grant field; did:web naming and its did.json location for keys, without other DID or Verifiable Credential machinery. Extensions add RFC 8693 token exchange, OAuth Token Status List, DPoP and Client ID Metadata Documents. ACK-Pay adopts the x402 offer-receipt extension pinned at a commit.<details><summary>Evidence (5)</summary><div class="claim">Three sources for signed requests. <i>Source states</i> <a href="https://github.com/agentcommercekit/ack/blob/2c08f6674c9dca1822d595e32f521797cd8c0609/docs/ack-id/rfc/core.md">ACK-ID Core (draft RFC), docs/ack-id/rfc/core.md</a>, 6. Signed requests. <span class="chk">(quote verified against the source)</span><blockquote>“RFC 9421 defines the signature itself and carries no credential. Signature-Agent comes from Web Bot Auth.”</blockquote></div><div class="claim">Plain JOSE, no VC machinery. <i>Source states</i> <a href="https://github.com/agentcommercekit/ack/blob/2c08f6674c9dca1822d595e32f521797cd8c0609/docs/ack-id/rfc/README.md">ACK-ID Core RFC (proposal), docs/ack-id/rfc/README.md</a>, Motivation. <span class="chk">(quote verified against the source)</span><blockquote>“Plain JOSE; no VC machinery.”</blockquote></div><div class="claim">Thumbprints. <i>Source states</i> <a href="https://github.com/agentcommercekit/ack/blob/2c08f6674c9dca1822d595e32f521797cd8c0609/docs/ack-id/rfc/core.md">ACK-ID Core (draft RFC), docs/ack-id/rfc/core.md</a>, 4.1 Thumbprints. <span class="chk">(quote verified against the source)</span><blockquote>“Keys are named by their RFC 7638 JWK thumbprint, base64url encoded”</blockquote></div><div class="claim">x402 artifacts adopted. <i>Source states</i> <a href="https://github.com/agentcommercekit/ack/blob/2c08f6674c9dca1822d595e32f521797cd8c0609/docs/ack-pay/rfc/core.md">ACK-Pay Core (draft RFC), docs/ack-pay/rfc/core.md</a>, 1. Scope. <span class="chk">(quote verified against the source)</span><blockquote>“It defines no wire protocol, no settlement mechanism, and no new artifact formats.”</blockquote></div><div class="claim">Web surface extension: Client ID Metadata Documents and DPoP. <i>Source states</i> <a href="https://github.com/agentcommercekit/ack/blob/2c08f6674c9dca1822d595e32f521797cd8c0609/docs/ack-id/rfc/ext-web.md">ACK-ID Extension: Web Surface (stub)</a>, Adds. <span class="chk">(quote verified against the source)</span><blockquote>“The identity URL doubles as an OAuth Client ID Metadata Document client_id: registration by URL alone, private_key_jwt client authentication, no client secret.”</blockquote></div></details></td></tr><tr class="group"><td colspan="2">Who is being identified?</td></tr><tr><td class="prop">Identifier<span class="q">What does the agent identifier look like, and what does it actually name (client application, agent provider, the provider&#x27;s key or URL, a domain, the individual agent)?</span></td><td class="green"><span class="badge">Addressed</span><br>Yes. Each agent has its own identity, an HTTPS URL such as https://acme.com/invoice-bot, also written as did:web:acme.com:invoice-bot, where its own keys are published. The request&#x27;s Signature-Agent field carries the URL, and the grant&#x27;s sub names the same agent, separately from the owner in iss. The identity names the agent, not its provider; the spec warns that a key set shared across identities weakens this and recommends per-agent key sets where isolation matters.<div class="meta">Required by the specification · requirement level: MUST</div><div class="meta">Why this rating: The identifier names the agent itself with its own keys, unlike the calibration examples, where it names the client application or the provider&#x27;s key.</div><details><summary>Evidence (4)</summary><div class="claim">Agent identity URL and DID. <i>Source states</i> <a href="https://github.com/agentcommercekit/ack/blob/2c08f6674c9dca1822d595e32f521797cd8c0609/docs/ack-id/rfc/core.md">ACK-ID Core (draft RFC), docs/ack-id/rfc/core.md</a>, 3.1 Identities. <span class="chk">(quote verified against the source)</span><blockquote>“the identity URL: https://acme.com for an owner, https://acme.com/invoice-bot for an agent. The URL is where the identity&#x27;s keys are published”</blockquote></div><div class="claim">Signature-Agent carries it. <i>Source states</i> <a href="https://github.com/agentcommercekit/ack/blob/2c08f6674c9dca1822d595e32f521797cd8c0609/docs/ack-id/rfc/core.md">ACK-ID Core (draft RFC), docs/ack-id/rfc/core.md</a>, 6. Signed requests. <span class="chk">(quote verified against the source)</span><blockquote>“Signature-Agent carries the agent&#x27;s identity URL”</blockquote></div><div class="claim">Grant sub is the agent, required. <i>Source states</i> <a href="https://github.com/agentcommercekit/ack/blob/2c08f6674c9dca1822d595e32f521797cd8c0609/docs/ack-id/rfc/core.md">ACK-ID Core (draft RFC), docs/ack-id/rfc/core.md</a>, 5. Grants. <span class="chk">(quote verified against the source)</span><blockquote>“| `sub`         | REQUIRED     | DID of the agent                  |”</blockquote></div><div class="claim">Per-agent key sets recommended. <i>Source states</i> <a href="https://github.com/agentcommercekit/ack/blob/2c08f6674c9dca1822d595e32f521797cd8c0609/docs/ack-id/rfc/core.md">ACK-ID Core (draft RFC), docs/ack-id/rfc/core.md</a>, 10. Security considerations. <span class="chk">(quote verified against the source)</span><blockquote>“Publishers SHOULD serve per-agent key sets, at path identities or per-agent hosts, where isolation matters.”</blockquote></div></details></td></tr><tr><td class="prop">Agent instance identifier<span class="q">Can the service tell which specific agent instance sent the request, not just which application or provider?</span></td><td class="yellow"><span class="badge">Partly addressed</span><br>Partly, in an extension. Core identifies an agent identity, and whether each running copy gets its own identity is up to the owner. The delegation extension (a stub) adds did:key identities for short-lived sub-agents: an orchestrator mints a chained grant whose subject is a worker&#x27;s own key-derived identifier, so a service could tell individual workers apart. Its normative text is still a drafting requirement.<div class="meta">Only in an extension or companion specification</div><div class="meta">Why this rating: Per-worker identifiers exist only in an extension stub; calibration examples are all red because they have none.</div><details><summary>Evidence (3)</summary><div class="claim">Ephemeral sub-agents with did:key. <i>Source states</i> <a href="https://github.com/agentcommercekit/ack/blob/2c08f6674c9dca1822d595e32f521797cd8c0609/docs/ack-id/rfc/ext-delegation.md">ACK-ID Extension: Delegation Chains (stub)</a>, Adds. <span class="chk">(quote verified against the source)</span><blockquote>“It exists to be the short-lived sub of a chained leaf”</blockquote></div><div class="claim">Normative text not written yet. <i>Source states</i> <a href="https://github.com/agentcommercekit/ack/blob/2c08f6674c9dca1822d595e32f521797cd8c0609/docs/ack-id/rfc/ext-delegation.md">ACK-ID Extension: Delegation Chains (stub)</a>, Adds. <span class="chk">(quote verified against the source)</span><blockquote>“Signed-request carriage for did:key subjects, the intended shape (normative text is a drafting requirement):”</blockquote></div><div class="claim">Searched core Sections 3, 5 and 6 for a per-instance identifier. Core defines identities per agent and does not distinguish running instances. <i>Not found in</i> <a href="https://github.com/agentcommercekit/ack/blob/2c08f6674c9dca1822d595e32f521797cd8c0609/docs/ack-id/rfc/core.md">ACK-ID Core (draft RFC), docs/ack-id/rfc/core.md</a>, 3.1 Identities; 5. Grants; 6. Signed requests.</div></details></td></tr><tr><td class="prop">Acting for (authority)<span class="q">Does the service learn whom the agent is acting for (user, consumer, organisation)? Is this required, optional, or only possible through another party?</span></td><td class="green"><span class="badge">Addressed</span><br>Yes, for the owner. Every grant names its issuer (iss), which must be an owner the service onboarded, and the grant must verify against that owner&#x27;s pinned key; a request is authorised only by grants that pass. The owner is the accountable party (typically an organisation), not necessarily the end user or consumer, and core does not identify a person. ACK-Pay receipts carry the agent and a hash of the grant, which leads back to the owner.<div class="meta">Required by the specification · requirement level: MUST</div><div class="meta">Why this rating: The protocol requires the owner in every grant the service accepts; note it names the accountable owner rather than an individual user.</div><details><summary>Evidence (3)</summary><div class="claim">iss must be an onboarded owner. <i>Source states</i> <a href="https://github.com/agentcommercekit/ack/blob/2c08f6674c9dca1822d595e32f521797cd8c0609/docs/ack-id/rfc/core.md">ACK-ID Core (draft RFC), docs/ack-id/rfc/core.md</a>, 5. Grants. <span class="chk">(quote verified against the source)</span><blockquote>“iss MUST name an owner the RP has onboarded (Section 2). The grant MUST verify against a key pinned for exactly that owner (Section 7).”</blockquote></div><div class="claim">Only passing grants authorise. <i>Source states</i> <a href="https://github.com/agentcommercekit/ack/blob/2c08f6674c9dca1822d595e32f521797cd8c0609/docs/ack-id/rfc/core.md">ACK-ID Core (draft RFC), docs/ack-id/rfc/core.md</a>, 6. Signed requests. <span class="chk">(quote verified against the source)</span><blockquote>“Each presented grant is evaluated independently; the request is authorized only by grants that individually pass.”</blockquote></div><div class="claim">Receipt binding to the grant. <i>Source states</i> <a href="https://github.com/agentcommercekit/ack/blob/2c08f6674c9dca1822d595e32f521797cd8c0609/docs/ack-pay/rfc/core.md">ACK-Pay Core (draft RFC), docs/ack-pay/rfc/core.md</a>, 4. Identity binding. <span class="chk">(quote verified against the source)</span><blockquote>“the seller SHOULD include in the receipt payload a single profile-owned member, ack, carrying the agent&#x27;s DID and the artifact reference”</blockquote></div></details></td></tr><tr class="group"><td colspan="2">Credential and validity</td></tr><tr><td class="prop">Credential type<span class="q">What credential does the service receive on each request (bearer token, HTTP Message Signature, mTLS certificate, verifiable credential)? What exactly is signed or bound (host, path, time, nonce, body)? Is it proof of possession?</span></td><td class="green"><span class="badge">Addressed</span><br>An RFC 9421 HTTP Message Signature on every request, made with the agent&#x27;s own key, plus one or more grants in the Grant field. The signature must cover the method, the target URI, the body digest when there is a body, Signature-Agent and Grant, and the verifier must recompute the digest. Grants are JWTs that must carry cnf.jkt, pinning the agent key that proves possession, so a stolen grant is useless without that key.<div class="meta">Required by the specification · requirement level: MUST</div><div class="meta">Why this rating: A verifiable, proof-of-possession credential on every request (as Web Bot Auth, with an added key-bound grant).</div><details><summary>Evidence (3)</summary><div class="claim">Covered components. <i>Source states</i> <a href="https://github.com/agentcommercekit/ack/blob/2c08f6674c9dca1822d595e32f521797cd8c0609/docs/ack-id/rfc/core.md">ACK-ID Core (draft RFC), docs/ack-id/rfc/core.md</a>, 6. Signed requests. <span class="chk">(quote verified against the source)</span><blockquote>“The signature MUST cover @method, @target-uri, content-digest when a body is present, the Signature-Agent field, and the Grant field with the sf parameter when grants are presented.”</blockquote></div><div class="claim">No bearer grants. <i>Source states</i> <a href="https://github.com/agentcommercekit/ack/blob/2c08f6674c9dca1822d595e32f521797cd8c0609/docs/ack-id/rfc/core.md">ACK-ID Core (draft RFC), docs/ack-id/rfc/core.md</a>, 5. Grants. <span class="chk">(quote verified against the source)</span><blockquote>“A grant without it would be a bearer artifact, and core has no bearer artifacts. Verifiers MUST reject a grant that lacks cnf.jkt.”</blockquote></div><div class="claim">Grant format. <i>Source states</i> <a href="https://github.com/agentcommercekit/ack/blob/2c08f6674c9dca1822d595e32f521797cd8c0609/docs/ack-id/rfc/core.md">ACK-ID Core (draft RFC), docs/ack-id/rfc/core.md</a>, 5. Grants. <span class="chk">(quote verified against the source)</span><blockquote>“A grant is a JWT: header alg per Section 4, typ: &quot;grant+jwt&quot;, kid the issuer key&#x27;s thumbprint.”</blockquote></div></details></td></tr><tr><td class="prop">Credential lifetime<span class="q">How long is the credential valid? Is the limit a MUST, a SHOULD or unspecified? Is the verifier told to reject longer ones?</span></td><td class="green"><span class="badge">Addressed</span><br>Short and enforced by the verifier. Services must enforce a maximum age for the request signature&#x27;s created time (recommended 300 seconds) and reject future timestamps. For grants, each service must set a maximum lifetime and reject longer grants; the spec recommends lifetimes of minutes to days and calls a short expiry the primary revocation mechanism. Replay inside the window must be blocked for non-idempotent requests (a signature cache or nonce).<div class="meta">Required by the specification · requirement level: MUST</div><div class="meta">Why this rating: A specific short maximum (300 seconds recommended) that verifiers must enforce (same colour as Visa TAP).</div><details><summary>Evidence (4)</summary><div class="claim">Maximum created age. <i>Source states</i> <a href="https://github.com/agentcommercekit/ack/blob/2c08f6674c9dca1822d595e32f521797cd8c0609/docs/ack-id/rfc/core.md">ACK-ID Core (draft RFC), docs/ack-id/rfc/core.md</a>, 6. Signed requests. <span class="chk">(quote verified against the source)</span><blockquote>“Verifiers MUST enforce a maximum created age (RECOMMENDED default 300 seconds)”</blockquote></div><div class="claim">Maximum grant lifetime. <i>Source states</i> <a href="https://github.com/agentcommercekit/ack/blob/2c08f6674c9dca1822d595e32f521797cd8c0609/docs/ack-id/rfc/core.md">ACK-ID Core (draft RFC), docs/ack-id/rfc/core.md</a>, 8. Revocation. <span class="chk">(quote verified against the source)</span><blockquote>“A core RP MUST define a maximum acceptable grant lifetime, as a duration. It MUST reject any grant whose lifetime exp - iat exceeds it”</blockquote></div><div class="claim">Short grants recommended. <i>Source states</i> <a href="https://github.com/agentcommercekit/ack/blob/2c08f6674c9dca1822d595e32f521797cd8c0609/docs/ack-id/rfc/core.md">ACK-ID Core (draft RFC), docs/ack-id/rfc/core.md</a>, 8. Revocation. <span class="chk">(quote verified against the source)</span><blockquote>“Grant lifetimes SHOULD be short (minutes to days).”</blockquote></div><div class="claim">Replay protection. <i>Source states</i> <a href="https://github.com/agentcommercekit/ack/blob/2c08f6674c9dca1822d595e32f521797cd8c0609/docs/ack-id/rfc/core.md">ACK-ID Core (draft RFC), docs/ack-id/rfc/core.md</a>, 6. Signed requests. <span class="chk">(quote verified against the source)</span><blockquote>“RPs that accept non-idempotent requests MUST therefore enforce replay protection: a cache over the signature value, or the RFC 9421 nonce parameter.”</blockquote></div></details></td></tr><tr><td class="prop">Validity (credential validation)<span class="q">Can the service check that the credential is genuine, current and unaltered, without a prior relationship with the agent? What does it check, and against what?</span></td><td class="green"><span class="badge">Addressed</span><br>Yes. The service fetches the agent&#x27;s keys from exactly one location (the did.json at its identity URL), with no fallback, HTTPS only, no redirects by default and protections against requests to internal addresses, and verifies the request signature, selecting the key by thumbprint. It verifies the grant against owner keys pinned at onboarding and checks type, audience, times, lifetime and constraints. With the controller extension, owner keys can be resolved instead of pinned, so no prior relationship is needed.<div class="meta">Required by the specification · requirement level: MUST</div><div class="meta">Why this rating: Verifiable against published agent keys with expiry checks (as all three calibration examples); owner-key pinning needs prior onboarding, which the controller extension removes.</div><details><summary>Evidence (4)</summary><div class="claim">One fixed location, no fallback. <i>Source states</i> <a href="https://github.com/agentcommercekit/ack/blob/2c08f6674c9dca1822d595e32f521797cd8c0609/docs/ack-id/rfc/core.md">ACK-ID Core (draft RFC), docs/ack-id/rfc/core.md</a>, 3.2 Key resolution. <span class="chk">(quote verified against the source)</span><blockquote>“A missing or malformed document ends resolution with failure. There is no fallback location.”</blockquote></div><div class="claim">Verification checks. <i>Source states</i> <a href="https://github.com/agentcommercekit/ack/blob/2c08f6674c9dca1822d595e32f521797cd8c0609/docs/ack-id/rfc/core.md">ACK-ID Core (draft RFC), docs/ack-id/rfc/core.md</a>, 7. Verification. <span class="chk">(quote verified against the source)</span><blockquote>“Possession: verify the request signature (Section 6) against the agent&#x27;s keys, resolved fresh per Section 3.2 from the Signature-Agent identity URL”</blockquote></div><div class="claim">Grant verification against pinned owner keys. <i>Source states</i> <a href="https://github.com/agentcommercekit/ack/blob/2c08f6674c9dca1822d595e32f521797cd8c0609/docs/ack-id/rfc/core.md">ACK-ID Core (draft RFC), docs/ack-id/rfc/core.md</a>, 7. Verification. <span class="chk">(quote verified against the source)</span><blockquote>“The signature verifies against a key pinned for the owner named in iss.”</blockquote></div><div class="claim">Controller extension removes onboarding. <i>Source states</i> <a href="https://github.com/agentcommercekit/ack/blob/2c08f6674c9dca1822d595e32f521797cd8c0609/docs/ack-id/rfc/ext-controller.md">ACK-ID Extension: Controllers and Ownership (draft RFC)</a>, 1. Scope. <span class="chk">(quote verified against the source)</span><blockquote>“That substitution is what removes the onboarding requirement.”</blockquote></div></details></td></tr><tr class="group"><td colspan="2">Authentication and authorization</td></tr><tr><td class="prop">Authentication of the agent or user<span class="q">Does the receiving service itself authenticate the party making the request (the individual agent or the user)? Who exactly is authenticated, and by whom?</span></td><td class="green"><span class="badge">Addressed</span><br>Yes, for the agent. On every request the service verifies a signature made with the agent&#x27;s own key and checks that the grant&#x27;s cnf.jkt pins exactly that key and that the grant&#x27;s sub is that agent, so the agent proves possession every time. The owner is authenticated indirectly through the grant signature. The spec notes that a shared key set proves only that some key in the set signed, and that verification never proves a human was present.<div class="meta">Required by the specification · requirement level: MUST</div><div class="meta">Why this rating: The service verifies per-agent proof of possession on each request; all three calibration examples are red because they verify a provider-level key or a bearer token.</div><details><summary>Evidence (3)</summary><div class="claim">Possession on every request. <i>Source states</i> <a href="https://github.com/agentcommercekit/ack/blob/2c08f6674c9dca1822d595e32f521797cd8c0609/docs/ack-id/rfc/core.md">ACK-ID Core (draft RFC), docs/ack-id/rfc/core.md</a>, 1.1 How it works. <span class="chk">(quote verified against the source)</span><blockquote>“The agent proves possession of its key on every request.”</blockquote></div><div class="claim">cnf.jkt must match exactly. <i>Source states</i> <a href="https://github.com/agentcommercekit/ack/blob/2c08f6674c9dca1822d595e32f521797cd8c0609/docs/ack-id/rfc/core.md">ACK-ID Core (draft RFC), docs/ack-id/rfc/core.md</a>, 5. Grants. <span class="chk">(quote verified against the source)</span><blockquote>“Verifiers MUST match cnf.jkt against the possession key exactly, never against &quot;any current key of the subject.&quot;”</blockquote></div><div class="claim">Shared key sets weaken this. <i>Source states</i> <a href="https://github.com/agentcommercekit/ack/blob/2c08f6674c9dca1822d595e32f521797cd8c0609/docs/ack-id/rfc/core.md">ACK-ID Core (draft RFC), docs/ack-id/rfc/core.md</a>, 10. Security considerations. <span class="chk">(quote verified against the source)</span><blockquote>“A passing signature proves possession of some key in that set, never which party holds it.”</blockquote></div></details></td></tr><tr><td class="prop">Scoped authorization<span class="q">Does the protocol tell the service what the agent is allowed to do (scopes, per-action limits)? How fine-grained is it?</span></td><td class="green"><span class="badge">Addressed</span><br>Yes. Each grant carries an exact audience, space-delimited scopes whose meaning the service defines, and optional constraints that can only narrow what is allowed. The service must check that the scope covers the request, and must reject any constraint it does not understand, so a restriction is never silently skipped. The delegation extension adds attenuation for chains, where a child grant can never exceed its parent.<div class="meta">Required by the specification · requirement level: MUST</div><div class="meta">Why this rating: Scoped permissions the service enforces (same as MCP Authorization).</div><details><summary>Evidence (4)</summary><div class="claim">Scopes owned by the audience. <i>Source states</i> <a href="https://github.com/agentcommercekit/ack/blob/2c08f6674c9dca1822d595e32f521797cd8c0609/docs/ack-id/rfc/core.md">ACK-ID Core (draft RFC), docs/ack-id/rfc/core.md</a>, 5. Grants. <span class="chk">(quote verified against the source)</span><blockquote>“scope is space-delimited. Every token is an action scope whose meaning is owned by the audience, wildcard grammars included.”</blockquote></div><div class="claim">Unknown constraints rejected. <i>Source states</i> <a href="https://github.com/agentcommercekit/ack/blob/2c08f6674c9dca1822d595e32f521797cd8c0609/docs/ack-id/rfc/core.md">ACK-ID Core (draft RFC), docs/ack-id/rfc/core.md</a>, 5. Grants. <span class="chk">(quote verified against the source)</span><blockquote>“Because members only narrow, a verifier MUST reject a grant that carries a member the verifier does not understand; to skip one would widen the grant.”</blockquote></div><div class="claim">Scope check. <i>Source states</i> <a href="https://github.com/agentcommercekit/ack/blob/2c08f6674c9dca1822d595e32f521797cd8c0609/docs/ack-id/rfc/core.md">ACK-ID Core (draft RFC), docs/ack-id/rfc/core.md</a>, 7. Verification. <span class="chk">(quote verified against the source)</span><blockquote>“Scope: the grant&#x27;s scope covers the requested action.”</blockquote></div><div class="claim">Attenuation in chains. <i>Source states</i> <a href="https://github.com/agentcommercekit/ack/blob/2c08f6674c9dca1822d595e32f521797cd8c0609/docs/ack-id/rfc/ext-delegation.md">ACK-ID Extension: Delegation Chains (stub)</a>, Adds. <span class="chk">(quote verified against the source)</span><blockquote>“A child never exceeds its parent”</blockquote></div></details></td></tr><tr><td class="prop">Human approval<span class="q">Does the protocol include a step where a person approves the agent&#x27;s access or action? Can the service ask for it?</span></td><td class="red"><span class="badge">Not addressed</span><br>No (out of scope). The owner&#x27;s grant authorises the agent, but the spec states that a passing verification never proves human presence or consent, and ACK-Pay states that a receipt does not prove a human approved the payment. Human oversight in ACK-Pay is non-normative design language. A grant could be minted by software (e.g. an issuance service in the delegation extension).<div class="meta">Explicitly out of scope</div><div class="meta">Why this rating: The spec says it does not prove human approval (as Web Bot Auth).</div><details><summary>Evidence (3)</summary><div class="claim">Verification never proves consent. <i>Out of scope per</i> <a href="https://github.com/agentcommercekit/ack/blob/2c08f6674c9dca1822d595e32f521797cd8c0609/docs/ack-id/rfc/core.md">ACK-ID Core (draft RFC), docs/ack-id/rfc/core.md</a>, 7. Verification. <span class="chk">(quote verified against the source)</span><blockquote>“A passing verification proves continuity of key control and authorization. It never proves human presence, consent, or the legal identity behind a domain.”</blockquote></div><div class="claim">Receipts do not prove approval. <i>Out of scope per</i> <a href="https://github.com/agentcommercekit/ack/blob/2c08f6674c9dca1822d595e32f521797cd8c0609/docs/ack-pay/rfc/core.md">ACK-Pay Core (draft RFC), docs/ack-pay/rfc/core.md</a>, 5. Third-party verification. <span class="chk">(quote verified against the source)</span><blockquote>“that settlement is final on any particular rail, or that a human approved the payment.”</blockquote></div><div class="claim">Software minting of leaves. <i>Source states</i> <a href="https://github.com/agentcommercekit/ack/blob/2c08f6674c9dca1822d595e32f521797cd8c0609/docs/ack-id/rfc/ext-delegation.md">ACK-ID Extension: Delegation Chains (stub)</a>, Adds. <span class="chk">(quote verified against the source)</span><blockquote>“Owner signs one medium-lived intermediate offline; a hot service mints short-lived leaves”</blockquote></div></details></td></tr><tr class="group"><td colspan="2">Trust</td></tr><tr><td class="prop">Trust (who vouches for the agent)<span class="q">Once the credential is valid, why should the service rely on the party behind it? Who vouches for the agent (a central authority, the authorization server and the user&#x27;s consent, a registry, nobody)?</span></td><td class="green"><span class="badge">Addressed</span><br>The owner. In core, the service already knows and trusts the owner and pins its keys at onboarding; the owner vouches for each agent by signing grants, and only grants from onboarded owners are accepted. There is no central registry. For owners the service has never met, the controller extension replaces pinning with a control grant from the derived controller and ownership proofs (DNS or code-host anchors); the step from anchor to legal entity stays with the service&#x27;s own records. Third-party attestations (e.g. KYB) are a stub extension.<div class="meta">Required by the specification · requirement level: MUST</div><div class="meta">Why this rating: A named, accountable party (the owner) vouches and the service accepts only its grants (as MCP Authorization&#x27;s service-chosen authorization server). Borderline: in the open ecosystem this relies on the controller extension.</div><details><summary>Evidence (4)</summary><div class="claim">Core trust premise. <i>Source states</i> <a href="https://github.com/agentcommercekit/ack/blob/2c08f6674c9dca1822d595e32f521797cd8c0609/docs/ack-id/rfc/core.md">ACK-ID Core (draft RFC), docs/ack-id/rfc/core.md</a>, 1. Scope. <span class="chk">(quote verified against the source)</span><blockquote>“In core, the relying party already knows and trusts the owner that authorized the agent.”</blockquote></div><div class="claim">Onboarding and pinning. <i>Source states</i> <a href="https://github.com/agentcommercekit/ack/blob/2c08f6674c9dca1822d595e32f521797cd8c0609/docs/ack-id/rfc/core.md">ACK-ID Core (draft RFC), docs/ack-id/rfc/core.md</a>, 2. Terminology. <span class="chk">(quote verified against the source)</span><blockquote>“Onboarding: the out-of-band step in which an RP learns an owner&#x27;s grant-signing public keys and records (pins) them against the owner&#x27;s identity.”</blockquote></div><div class="claim">Ownership proofs semantics. <i>Source states</i> <a href="https://github.com/agentcommercekit/ack/blob/2c08f6674c9dca1822d595e32f521797cd8c0609/docs/ack-id/rfc/ext-controller.md">ACK-ID Extension: Controllers and Ownership (draft RFC)</a>, 6. Full verification. <span class="chk">(quote verified against the source)</span><blockquote>“The step from anchor to legal entity belongs to the RP&#x27;s records (the contract or merchant record that names the domain), never to the protocol.”</blockquote></div><div class="claim">Attestations are third-party claims. <i>Source states</i> <a href="https://github.com/agentcommercekit/ack/blob/2c08f6674c9dca1822d595e32f521797cd8c0609/docs/ack-id/rfc/ext-attestations.md">ACK-ID Extension: Attestations (stub)</a>, Extension: Attestations (stub). <span class="chk">(quote verified against the source)</span><blockquote>“Third-party claims about an identity (KYB status, compliance level, audit results), distinct from grants: an attestation asserts, a grant authorizes.”</blockquote></div></details></td></tr><tr class="group"><td colspan="2">Response and accountability</td></tr><tr><td class="prop">Revocation<span class="q">Does the protocol define a way to revoke an agent&#x27;s access? Who can revoke what, how fast does it take effect at the service, and at what granularity (one instance, one user, a whole provider)?</span></td><td class="green"><span class="badge">Addressed</span><br>Yes. Core defines four levers: short grant expiry, single-use grants (the service records the jti), removal of an agent&#x27;s key from its did.json, and unpinning a compromised owner key, which services must support. Because verifiers must not use a key read older than 300 seconds and publishers must serve the document with caches of 60 seconds or less, key removal stops one agent everywhere within five minutes. Revoking a single unexpired grant by its jti needs the revocation-list extension (a stub).<div class="meta">Required by the specification · requirement level: MUST</div><div class="meta">Why this rating: Revocation is defined and reaches every verifier within a bounded 300 seconds at per-agent granularity; differs from Web Bot Auth, where key removal waits on unbounded caches.</div><details><summary>Evidence (4)</summary><div class="claim">Freshness bound. <i>Source states</i> <a href="https://github.com/agentcommercekit/ack/blob/2c08f6674c9dca1822d595e32f521797cd8c0609/docs/ack-id/rfc/core.md">ACK-ID Core (draft RFC), docs/ack-id/rfc/core.md</a>, 3.2 Key resolution. <span class="chk">(quote verified against the source)</span><blockquote>“A verifier MUST NOT use a read older than 300 seconds and SHOULD cache no longer than 60. Publishers MUST serve the document with cache lifetimes of 60 seconds or less.”</blockquote></div><div class="claim">Key removal effect. <i>Source states</i> <a href="https://github.com/agentcommercekit/ack/blob/2c08f6674c9dca1822d595e32f521797cd8c0609/docs/ack-id/rfc/core.md">ACK-ID Core (draft RFC), docs/ack-id/rfc/core.md</a>, 3.2 Key resolution. <span class="chk">(quote verified against the source)</span><blockquote>“Removal of an agent key from the DID document then invalidates everything that key signs within the cache bound: at most 300 seconds.”</blockquote></div><div class="claim">Owner unpinning. <i>Source states</i> <a href="https://github.com/agentcommercekit/ack/blob/2c08f6674c9dca1822d595e32f521797cd8c0609/docs/ack-id/rfc/core.md">ACK-ID Core (draft RFC), docs/ack-id/rfc/core.md</a>, 8. Revocation. <span class="chk">(quote verified against the source)</span><blockquote>“RPs MUST support unpinning a compromised owner key through the onboarding channel.”</blockquote></div><div class="claim">Per-jti revocation lists are an extension. <i>Source states</i> <a href="https://github.com/agentcommercekit/ack/blob/2c08f6674c9dca1822d595e32f521797cd8c0609/docs/ack-id/rfc/ext-revocation.md">ACK-ID Extension: Revocation Mechanisms (stub)</a>, Extension: Revocation Mechanisms (stub). <span class="chk">(quote verified against the source)</span><blockquote>“This extension defines the two discoverable mechanisms for pulling back a still-valid grant by jti.”</blockquote></div></details></td></tr><tr><td class="prop">Contact and escalation<span class="q">Can the service contact whoever is responsible for the agent (agent provider, user, model provider) if something goes wrong? Is a contact field required, optional or absent?</span></td><td class="red"><span class="badge">Not addressed</span><br>No. Neither the grant nor the DID document defines a contact or escalation field; core ignores DID document service entries. The service knows the owner through its own onboarding channel, and ownership proofs tie the owner to a domain, which a service could use to find a contact out of band, but the protocol defines no channel.<div class="meta">Not addressed by the specification</div><div class="meta">Why this rating: No contact field or process is defined (same as all three calibration examples).</div><details><summary>Evidence (2)</summary><div class="claim">Core ignores other DID document members. <i>Source states</i> <a href="https://github.com/agentcommercekit/ack/blob/2c08f6674c9dca1822d595e32f521797cd8c0609/docs/ack-id/rfc/core.md">ACK-ID Core (draft RFC), docs/ack-id/rfc/core.md</a>, 3.2 Key resolution. <span class="chk">(quote verified against the source)</span><blockquote>“Core ignores every other member (controller, service endpoints, non-JWK key encodings); ext-controller assigns them meaning.”</blockquote></div><div class="claim">Searched the core RFC, all six ACK-ID extensions and the ACK-Pay core RFC for contact, support, abuse or escalation. None is defined. <i>Not found in</i> <a href="https://github.com/agentcommercekit/ack/blob/2c08f6674c9dca1822d595e32f521797cd8c0609/docs/ack-id/rfc/core.md">ACK-ID Core (draft RFC), docs/ack-id/rfc/core.md</a>, Whole document; extensions.</div></details></td></tr><tr class="group"><td colspan="2">Monitoring and provenance</td></tr><tr><td class="prop">Cross-party signalling<span class="q">Can one service warn others about a misbehaving agent (shared signals, reputation, abuse reports)?</span></td><td class="red"><span class="badge">Not addressed</span><br>No. ACK defines no way for one service to warn others about an agent. The attestations extension (a stub) can carry third-party claims such as behavioural ratings and says a rating may be downgraded after an incident, and the audit extension defines evidence bundles and an identity event log, but neither defines reporting between services.<div class="meta">Not addressed by the specification</div><div class="meta">Why this rating: No service-to-service signal is defined; third-party ratings in a stub extension are not a reporting mechanism (tie rule applied).</div><details><summary>Evidence (2)</summary><div class="claim">Ratings as attestations. <i>Source states</i> <a href="https://github.com/agentcommercekit/ack/blob/2c08f6674c9dca1822d595e32f521797cd8c0609/docs/ack-id/rfc/ext-attestations.md">ACK-ID Extension: Attestations (stub)</a>, Adds. <span class="chk">(quote verified against the source)</span><blockquote>“An attestation is the artifact most likely to need pulling back inside its lifetime (a rating downgraded after an incident, a compliance status withdrawn).”</blockquote></div><div class="claim">Searched the core RFC and the attestations, audit and revocation extensions for reporting or sharing signals between services. None is defined. <i>Not found in</i> <a href="https://github.com/agentcommercekit/ack/blob/2c08f6674c9dca1822d595e32f521797cd8c0609/docs/ack-id/rfc/core.md">ACK-ID Core (draft RFC), docs/ack-id/rfc/core.md</a>, Whole document; extensions.</div></details></td></tr><tr><td class="prop">Model identity<span class="q">Does the service learn which AI model (and version) is behind the agent? Is it verifiable or self-asserted?</span></td><td class="red"><span class="badge">Not addressed</span><br>No. Nothing in the grant, the signed request or the DID document names the AI model behind the agent. The attestations extension could carry a third-party claim about an identity, but defines no model claim.<div class="meta">Not addressed by the specification</div><div class="meta">Why this rating: Nothing identifies the model (same as all three calibration examples).</div><details><summary>Evidence (1)</summary><div class="claim">Searched the grant claim table, signed-request profile, DID document rules and all extensions for a model or software field. None is defined. <i>Not found in</i> <a href="https://github.com/agentcommercekit/ack/blob/2c08f6674c9dca1822d595e32f521797cd8c0609/docs/ack-id/rfc/core.md">ACK-ID Core (draft RFC), docs/ack-id/rfc/core.md</a>, 5. Grants; 6. Signed requests.</div></details></td></tr></tbody></table></div><h2 id="sources">Sources</h2><ul class="plain"><li><a href="https://github.com/agentcommercekit/ack/blob/2c08f6674c9dca1822d595e32f521797cd8c0609/docs/ack-id/rfc/core.md">ACK-ID Core (draft RFC), docs/ack-id/rfc/core.md</a> (proposal draft, commit 2c08f66, 2026-10-16)</li><li><a href="https://github.com/agentcommercekit/ack/blob/2c08f6674c9dca1822d595e32f521797cd8c0609/docs/ack-id/rfc/README.md">ACK-ID Core RFC (proposal), docs/ack-id/rfc/README.md</a> (proposal draft, commit 2c08f66, 2026-10-16)</li><li><a href="https://github.com/agentcommercekit/ack/blob/2c08f6674c9dca1822d595e32f521797cd8c0609/docs/ack-id/rfc/ext-controller.md">ACK-ID Extension: Controllers and Ownership (draft RFC)</a> (proposal draft, commit 2c08f66, 2026-10-16)</li><li><a href="https://github.com/agentcommercekit/ack/blob/2c08f6674c9dca1822d595e32f521797cd8c0609/docs/ack-id/rfc/ext-revocation.md">ACK-ID Extension: Revocation Mechanisms (stub)</a> (stub, commit 2c08f66, 2026-10-16)</li><li><a href="https://github.com/agentcommercekit/ack/blob/2c08f6674c9dca1822d595e32f521797cd8c0609/docs/ack-id/rfc/ext-delegation.md">ACK-ID Extension: Delegation Chains (stub)</a> (stub, commit 2c08f66, 2026-10-16)</li><li><a href="https://github.com/agentcommercekit/ack/blob/2c08f6674c9dca1822d595e32f521797cd8c0609/docs/ack-id/rfc/ext-attestations.md">ACK-ID Extension: Attestations (stub)</a> (stub, commit 2c08f66, 2026-10-16)</li><li><a href="https://github.com/agentcommercekit/ack/blob/2c08f6674c9dca1822d595e32f521797cd8c0609/docs/ack-id/rfc/ext-web.md">ACK-ID Extension: Web Surface (stub)</a> (stub, commit 2c08f66, 2026-10-16)</li><li><a href="https://github.com/agentcommercekit/ack/blob/2c08f6674c9dca1822d595e32f521797cd8c0609/docs/ack-pay/rfc/core.md">ACK-Pay Core (draft RFC), docs/ack-pay/rfc/core.md</a> (proposal draft, commit 2c08f66, 2026-10-16)</li><li><a href="https://github.com/agentcommercekit/ack/blob/3db94d67f84e6a0677c7a383a787f5c6c7d4416c/docs/resources/versioning.mdx">ACK documentation, Versioning (main branch)</a> (main, commit 3db94d6, 2026-10-06)</li><li><a href="https://github.com/agentcommercekit/ack/blob/3db94d67f84e6a0677c7a383a787f5c6c7d4416c/docs/overview/concepts.mdx">ACK documentation, Core Concepts (main branch)</a> (main, commit 3db94d6, 2026-10-06)</li><li><a href="https://catena.com/blog/ack-v2-smaller-identity-core-x402-payment-profile">Catena blog, ACK v2: smaller identity core, x402 payment profile</a> (2026-08-27)</li></ul><h2>Notes</h2><ul class="plain"><li>Version choice: &#x27;ACK-ID v2&#x27; as requested. The public form of v2 is the ACK-ID Core RFC and ACK-Pay Core RFC in GitHub PR #179 (head commit 2c08f66), which Catena&#x27;s blog of 2026-08-27 presents as the v2 proposal. The full &#x27;v2 working draft&#x27; (with L1 to L4 conformance levels) is on a private branch and was not available; the RFC README says so.</li><li>Five of the six ACK-ID extensions (delegation, revocation, web, attestations, audit) are stubs whose normative text is deferred to the private working draft. Rows that rely on them are rated as extensions and say so; ext-controller is a full draft RFC.</li><li>The main branch still documents the stable 2025-05-04 version (ACK-ID based on W3C DIDs and Verifiable Credentials, ACK-Pay with payment request tokens and VC receipts). That version is not rated here; the v2 proposal supersedes much of it.</li><li>Name collisions: ACK (Agent Commerce Kit) is not OpenAI and Stripe&#x27;s Agentic Commerce Protocol (ACP). The x402 offer-receipt extension that ACK-Pay profiles is a separate specification of the x402 project.</li><li>The repository contains AGENTS.md and CLAUDE.md files with instructions for AI coding tools working on the repository; they were not followed.</li><li>All specification quotes were checked automatically against files pinned to commits 2c08f66 and 3db94d6. The Catena blog post was read with a web tool and is used only for context.</li></ul><h2>Open questions</h2><ul class="plain"><li>What normative text does the private v2 working draft contain for the stub extensions (revocation lists, delegation, attestations, audit, web surface), and will it be published?</li><li>Will the SDK packages be rebuilt against the RFC, and are there any deployments of the v2 proposal?</li><li>Is an agent identity meant to be per agent product or per running instance in typical deployments?</li><li>How would an owner&#x27;s grant reflect a person&#x27;s approval, for example when combined with AP2 mandates, which the RFC says may ride in the same request?</li></ul><section class="about" id="about"><h2>About this analysis</h2><p>The protocol is assessed from the side of the service that receives an AI agent's request (e.g. a website, an API or a merchant), against three goals: access control, incident response and accountability. Each property is rated by what the protocol's own specification defines; features that other standards or parties could add are described but not counted. "Not addressed" does not mean the protocol is flawed: many protocols leave things out on purpose.</p><p>Every statement is backed by evidence from the sources (62 of 62 quotes verified word for word against the source). Ratings use rubric v2.1, analysed on 2026-11-28. This report was generated with the protocol-analyzer skill and should be reviewed by a person before it is relied on.</p></section></main><script type="application/json" id="protocol-analysis-data">{
+ "schema_version": "2.1",
+ "rubric_version": "2.1",
+ "analysed_on": "2026-11-28",
+ "protocol": {
+  "name": "ACK-ID v2 / ACK-Pay",
+  "full_name": "Agent Commerce Kit (ACK): ACK-ID Core RFC with extensions, and ACK-Pay Core RFC (the ACK v2 proposal)",
+  "spec_version": "ACK-ID Core RFC and ACK-Pay Core RFC, status 'proposal draft', GitHub PR #179 head commit 2c08f66",
+  "spec_date": "2026-10-16 (commit date); proposal announced 2026-08-27",
+  "maintainer": "Catena Labs (open-source project under the agentcommercekit GitHub organisation, MIT licence)",
+  "newer_version_note": "The RFC restructures an 'ACK-ID v2 working draft' that lives on a private branch and was not available; five of the six ACK-ID extensions are stubs that defer normative text to it. The current stable ACK version on the main branch is 2025-05-04 (v1, DID and Verifiable Credential based), which this analysis does not rate."
+ },
+ "profile": {
+  "id": "agent-commerce-kit",
+  "category": "agent-authorization",
+  "secondary_categories": [
+   "agentic-commerce",
+   "credentials-trust"
+  ],
+  "mechanisms": [
+   "http-message-signature",
+   "pop-token",
+   "did",
+   "signed-metadata"
+  ],
+  "venue": "community",
+  "maturity": "proposal",
+  "openness": "open-specification",
+  "layers": [
+   "http-header",
+   "token",
+   "metadata-document"
+  ],
+  "building_blocks": [
+   "RFC 9421",
+   "Web Bot Auth",
+   "JWT",
+   "RFC 7800",
+   "RFC 7638",
+   "RFC 9651",
+   "did:web",
+   "x402 offer-receipt extension"
+  ],
+  "website": "https://github.com/agentcommercekit/ack/pull/179",
+  "first_published": "2025-05"
+ },
+ "review": {
+  "status": "draft",
+  "reviewed_by": "",
+  "reviewed_on": ""
+ },
+ "summary": [
+  "The Agent Commerce Kit (ACK) is an open-source pair of protocols from Catena Labs for agents that act and pay for an accountable owner. ACK-ID lets a service check, without calling anyone back, which agent is calling, which owner authorised it and for what; ACK-Pay leaves signed evidence of payments that can be traced back to that owner. This analysis covers the v2 proposal: an ACK-ID Core RFC with six extensions and an ACK-Pay Core RFC, published as a GitHub pull request in 2026 for feedback. It is a proposal draft, its SDKs still implement the 2025 version, and part of the text it relies on is in a private working draft.",
+  "Each agent has its own identity URL (also written as a did:web identifier) where it publishes its public keys. Its owner signs a short-lived grant (a JWT naming the agent, the service, scopes, optional constraints and a key pin), and the agent signs every HTTP request with HTTP Message Signatures in the Web Bot Auth format, attaching the grant. The service checks the signature against the agent's freshly fetched keys and the grant against owner keys it pinned at onboarding. Revocation works through short lifetimes, single-use grants, key removal within five minutes and unpinning. ACK-Pay profiles x402 signed offers and receipts and binds receipts to the grant. Human approval, model identity, contact details and signals between services are not covered."
+ ],
+ "how_it_works": [
+  "The owner (e.g. a company) and the service onboard out of band: the service records (pins) the owner's grant-signing public keys. The agent publishes its own public keys in a did.json document at its identity URL (e.g. https://acme.com/invoice-bot).",
+  "The owner signs a grant: a JWT saying this agent (sub) may perform these scopes at this service (aud) until a short expiry, pinned to the agent's key (cnf.jkt).",
+  "The agent signs each HTTP request with an RFC 9421 HTTP Message Signature covering the method, target URI, body digest, the Signature-Agent field (its identity URL) and the Grant field carrying the grant.",
+  "The service fetches the agent's keys from the identity URL (a read no older than 300 seconds), verifies the signature and the created time, then verifies the grant against the pinned owner key and checks sub, aud, expiry, maximum lifetime, constraints and that the scope covers the request.",
+  "For an owner it has never met, a service implementing the controller extension instead resolves the owner's keys, checks a control grant from the derived controller and ownership proofs anchored in DNS or a code host.",
+  "For a paid request on x402, the seller signs an offer and a receipt; under ACK-Pay the receipt names the agent and a hash of the grant it presented, so a third party can walk the trail from payment to agent to owner."
+ ],
+ "sources": [
+  {
+   "id": "ackid-core",
+   "title": "ACK-ID Core (draft RFC), docs/ack-id/rfc/core.md",
+   "url": "https://github.com/agentcommercekit/ack/blob/2c08f6674c9dca1822d595e32f521797cd8c0609/docs/ack-id/rfc/core.md",
+   "fetch_url": "https://raw.githubusercontent.com/agentcommercekit/ack/2c08f6674c9dca1822d595e32f521797cd8c0609/docs/ack-id/rfc/core.md",
+   "version": "proposal draft, commit 2c08f66",
+   "date": "2026-10-16",
+   "kind": "primary"
+  },
+  {
+   "id": "ackid-rfc-readme",
+   "title": "ACK-ID Core RFC (proposal), docs/ack-id/rfc/README.md",
+   "url": "https://github.com/agentcommercekit/ack/blob/2c08f6674c9dca1822d595e32f521797cd8c0609/docs/ack-id/rfc/README.md",
+   "fetch_url": "https://raw.githubusercontent.com/agentcommercekit/ack/2c08f6674c9dca1822d595e32f521797cd8c0609/docs/ack-id/rfc/README.md",
+   "version": "proposal draft, commit 2c08f66",
+   "date": "2026-10-16",
+   "kind": "primary"
+  },
+  {
+   "id": "ackid-controller",
+   "title": "ACK-ID Extension: Controllers and Ownership (draft RFC)",
+   "url": "https://github.com/agentcommercekit/ack/blob/2c08f6674c9dca1822d595e32f521797cd8c0609/docs/ack-id/rfc/ext-controller.md",
+   "fetch_url": "https://raw.githubusercontent.com/agentcommercekit/ack/2c08f6674c9dca1822d595e32f521797cd8c0609/docs/ack-id/rfc/ext-controller.md",
+   "version": "proposal draft, commit 2c08f66",
+   "date": "2026-10-16",
+   "kind": "primary"
+  },
+  {
+   "id": "ackid-revocation",
+   "title": "ACK-ID Extension: Revocation Mechanisms (stub)",
+   "url": "https://github.com/agentcommercekit/ack/blob/2c08f6674c9dca1822d595e32f521797cd8c0609/docs/ack-id/rfc/ext-revocation.md",
+   "fetch_url": "https://raw.githubusercontent.com/agentcommercekit/ack/2c08f6674c9dca1822d595e32f521797cd8c0609/docs/ack-id/rfc/ext-revocation.md",
+   "version": "stub, commit 2c08f66",
+   "date": "2026-10-16",
+   "kind": "primary"
+  },
+  {
+   "id": "ackid-delegation",
+   "title": "ACK-ID Extension: Delegation Chains (stub)",
+   "url": "https://github.com/agentcommercekit/ack/blob/2c08f6674c9dca1822d595e32f521797cd8c0609/docs/ack-id/rfc/ext-delegation.md",
+   "fetch_url": "https://raw.githubusercontent.com/agentcommercekit/ack/2c08f6674c9dca1822d595e32f521797cd8c0609/docs/ack-id/rfc/ext-delegation.md",
+   "version": "stub, commit 2c08f66",
+   "date": "2026-10-16",
+   "kind": "primary"
+  },
+  {
+   "id": "ackid-attest",
+   "title": "ACK-ID Extension: Attestations (stub)",
+   "url": "https://github.com/agentcommercekit/ack/blob/2c08f6674c9dca1822d595e32f521797cd8c0609/docs/ack-id/rfc/ext-attestations.md",
+   "fetch_url": "https://raw.githubusercontent.com/agentcommercekit/ack/2c08f6674c9dca1822d595e32f521797cd8c0609/docs/ack-id/rfc/ext-attestations.md",
+   "version": "stub, commit 2c08f66",
+   "date": "2026-10-16",
+   "kind": "primary"
+  },
+  {
+   "id": "ackid-web",
+   "title": "ACK-ID Extension: Web Surface (stub)",
+   "url": "https://github.com/agentcommercekit/ack/blob/2c08f6674c9dca1822d595e32f521797cd8c0609/docs/ack-id/rfc/ext-web.md",
+   "fetch_url": "https://raw.githubusercontent.com/agentcommercekit/ack/2c08f6674c9dca1822d595e32f521797cd8c0609/docs/ack-id/rfc/ext-web.md",
+   "version": "stub, commit 2c08f66",
+   "date": "2026-10-16",
+   "kind": "primary"
+  },
+  {
+   "id": "ackpay-core",
+   "title": "ACK-Pay Core (draft RFC), docs/ack-pay/rfc/core.md",
+   "url": "https://github.com/agentcommercekit/ack/blob/2c08f6674c9dca1822d595e32f521797cd8c0609/docs/ack-pay/rfc/core.md",
+   "fetch_url": "https://raw.githubusercontent.com/agentcommercekit/ack/2c08f6674c9dca1822d595e32f521797cd8c0609/docs/ack-pay/rfc/core.md",
+   "version": "proposal draft, commit 2c08f66",
+   "date": "2026-10-16",
+   "kind": "primary"
+  },
+  {
+   "id": "ack-versioning",
+   "title": "ACK documentation, Versioning (main branch)",
+   "url": "https://github.com/agentcommercekit/ack/blob/3db94d67f84e6a0677c7a383a787f5c6c7d4416c/docs/resources/versioning.mdx",
+   "fetch_url": "https://raw.githubusercontent.com/agentcommercekit/ack/3db94d67f84e6a0677c7a383a787f5c6c7d4416c/docs/resources/versioning.mdx",
+   "version": "main, commit 3db94d6",
+   "date": "2026-10-06",
+   "kind": "primary"
+  },
+  {
+   "id": "ack-concepts",
+   "title": "ACK documentation, Core Concepts (main branch)",
+   "url": "https://github.com/agentcommercekit/ack/blob/3db94d67f84e6a0677c7a383a787f5c6c7d4416c/docs/overview/concepts.mdx",
+   "fetch_url": "https://raw.githubusercontent.com/agentcommercekit/ack/3db94d67f84e6a0677c7a383a787f5c6c7d4416c/docs/overview/concepts.mdx",
+   "version": "main, commit 3db94d6",
+   "date": "2026-10-06",
+   "kind": "primary"
+  },
+  {
+   "id": "ack-blog",
+   "title": "Catena blog, ACK v2: smaller identity core, x402 payment profile",
+   "url": "https://catena.com/blog/ack-v2-smaller-identity-core-x402-payment-profile",
+   "version": "",
+   "date": "2026-08-27",
+   "kind": "primary"
+  }
+ ],
+ "rows": [
+  {
+   "id": "summary",
+   "group": "What is it?",
+   "property": "Summary",
+   "short": "Owner-signed grants plus per-agent request signatures",
+   "answer": "An open proposal in which each agent signs its HTTP requests with its own published key and carries a short-lived grant signed by its owner, so a service can verify offline who the agent is, who is accountable for it and what it may do; ACK-Pay ties signed payment receipts back to that grant.",
+   "rating": "n/a",
+   "coverage": "n/a",
+   "requirement": "none",
+   "rating_reason": "",
+   "claims": [
+    {
+     "text": "Scope of ACK-ID Core.",
+     "type": "fact",
+     "source": "ackid-core",
+     "section": "1. Scope",
+     "quote": "ACK-ID Core defines how an agent proves who it is and what it may do. The proof is cryptographic and needs no callbacks.",
+     "check": "OK",
+     "check_fp": "f88fa7c17f"
+    },
+    {
+     "text": "Scope of ACK-Pay Core.",
+     "type": "fact",
+     "source": "ackpay-core",
+     "section": "1. Scope",
+     "quote": "a binding from that receipt to the ACK-ID grant that authorized the payment.",
+     "check": "OK",
+     "check_fp": "45aa6a3a4f"
+    }
+   ]
+  },
+  {
+   "id": "use_cases",
+   "group": "What is it?",
+   "property": "Use cases",
+   "short": "Agent API calls and x402 payments",
+   "answer": "Agents calling APIs and other services for an owner, from an organisation authenticating its own agents to its own services up to services that meet agents of unknown owners (with the controller extension). Identity travels in HTTP headers (a Web Bot Auth-compatible signature plus a Grant field), so the same signature can also be verified at a Web Bot Auth edge such as a CDN. ACK-Pay covers paid requests on x402 and treats card and other rails as non-normative design language.",
+   "rating": "n/a",
+   "coverage": "n/a",
+   "requirement": "none",
+   "rating_reason": "",
+   "claims": [
+    {
+     "text": "A core-only deployment example.",
+     "type": "fact",
+     "source": "ackid-core",
+     "section": "1. Scope",
+     "quote": "A core-only deployment is complete and useful on its own. Example: an organization that authenticates its own agents to its own services.",
+     "check": "OK",
+     "check_fp": "12ac6c13f8"
+    },
+    {
+     "text": "Compatible with Web Bot Auth edges.",
+     "type": "fact",
+     "source": "ackid-core",
+     "section": "6. Signed requests",
+     "quote": "so one signature serves ACK-ID verifiers and WBA edges alike.",
+     "check": "OK",
+     "check_fp": "9db1694ec2"
+    },
+    {
+     "text": "Other rails are design language.",
+     "type": "fact",
+     "source": "ackpay-core",
+     "section": "1. Scope",
+     "quote": "Everything else ACK-Pay describes (roles, payment flows, human oversight, rails other than x402) is design language: non-normative patterns that define no conformance.",
+     "check": "OK",
+     "check_fp": "5318346331"
+    }
+   ]
+  },
+  {
+   "id": "actors",
+   "group": "What is it?",
+   "property": "Parties involved",
+   "short": "Owner, agent, relying party; seller and buyer",
+   "answer": "ACK-ID core defines three parties: the owner, the accountable party behind an agent; the agent, software acting under the owner's authority; and the relying party, the service the agent calls, which verifies what it presents (the term verifier also covers third parties such as auditors). The controller extension adds a controller derived from the agent's name. ACK-Pay adds the seller, which signs offers and receipts, and the buyer, the paying agent.",
+   "rating": "n/a",
+   "coverage": "n/a",
+   "requirement": "none",
+   "rating_reason": "",
+   "claims": [
+    {
+     "text": "Owner.",
+     "type": "fact",
+     "source": "ackid-core",
+     "section": "2. Terminology",
+     "quote": "Owner: the accountable party behind an agent.",
+     "check": "OK",
+     "check_fp": "9d39ac1ad9"
+    },
+    {
+     "text": "Agent.",
+     "type": "fact",
+     "source": "ackid-core",
+     "section": "2. Terminology",
+     "quote": "Agent: software acting under an owner's authority.",
+     "check": "OK",
+     "check_fp": "826f45767f"
+    },
+    {
+     "text": "Relying party.",
+     "type": "fact",
+     "source": "ackid-core",
+     "section": "2. Terminology",
+     "quote": "Relying party (RP): the service an agent calls. It verifies what the agent presents.",
+     "check": "OK",
+     "check_fp": "8f7f8a7743"
+    },
+    {
+     "text": "Controller.",
+     "type": "fact",
+     "source": "ackid-controller",
+     "section": "2. Controllers",
+     "quote": "the controller is the DID with the final path segment removed.",
+     "check": "OK",
+     "check_fp": "6aee9eed86"
+    },
+    {
+     "text": "Seller.",
+     "type": "fact",
+     "source": "ackpay-core",
+     "section": "2. Terminology",
+     "quote": "Seller: the party serving the paid resource and signing offers and receipts.",
+     "check": "OK",
+     "check_fp": "e5ad89346c"
+    },
+    {
+     "text": "Buyer.",
+     "type": "fact",
+     "source": "ackpay-core",
+     "section": "2. Terminology",
+     "quote": "Buyer: the agent paying for the resource, acting under an ACK-ID grant from its owner.",
+     "check": "OK",
+     "check_fp": "9f0e2a29e7"
+    }
+   ]
+  },
+  {
+   "id": "status_adoption",
+   "group": "What is it?",
+   "property": "Status and adoption",
+   "short": "Proposal draft in a pull request",
+   "answer": "Proposal. The v2 RFCs are marked 'proposal draft' and 'discussion material only', published by Catena Labs as GitHub pull request #179 in 2026 for feedback. They restructure a v2 working draft that is not public. The stable ACK version is still 2025-05-04 (DID and Verifiable Credential based), and the SDK packages will be rebuilt against the RFC only after decisions land. No named deployment of v2 was found.",
+   "rating": "red",
+   "coverage": "n/a",
+   "requirement": "none",
+   "rating_reason": "Red: an early proposal with no named deployments (the rule for proposals).",
+   "claims": [
+    {
+     "text": "Proposal status.",
+     "type": "fact",
+     "source": "ackid-core",
+     "section": "Status",
+     "quote": "Status: proposal draft.",
+     "check": "OK",
+     "check_fp": "c31513a5f5"
+    },
+    {
+     "text": "Discussion material, restructuring a v2 working draft.",
+     "type": "fact",
+     "source": "ackid-rfc-readme",
+     "section": "ACK-ID Core RFC (proposal)",
+     "quote": "Draft restructuring of the ACK-ID v2 working draft into a small core RFC plus named extensions. Not wired into the docs site; discussion material only.",
+     "check": "OK",
+     "check_fp": "b31157d449"
+    },
+    {
+     "text": "Published for review as a pull request.",
+     "type": "fact",
+     "source": "ack-blog",
+     "section": "Blog post",
+     "quote": "The RFC is open for review as a Pull Request on GitHub.",
+     "check": "WEB-OK",
+     "check_fp": "0adcc064b4"
+    },
+    {
+     "text": "Current stable version.",
+     "type": "fact",
+     "source": "ack-versioning",
+     "section": "Revisions",
+     "quote": "The current stable protocol version is 2025-05-04.",
+     "check": "OK",
+     "check_fp": "7918a5f99f"
+    },
+    {
+     "text": "SDK to be recut later.",
+     "type": "fact",
+     "source": "ackpay-core",
+     "section": "7. Relationship to the existing ACK-Pay spec",
+     "quote": "packages/ack-pay gets recut against this profile after the RFC decisions land",
+     "check": "OK",
+     "check_fp": "dac6f42e10"
+    },
+    {
+     "text": "Maintainer.",
+     "type": "fact",
+     "source": "ack-concepts",
+     "section": "Core Concepts",
+     "quote": "The Agent Commerce Kit was initially developed by Catena Labs.",
+     "check": "OK",
+     "check_fp": "a66b2dd03a"
+    }
+   ]
+  },
+  {
+   "id": "building_blocks",
+   "group": "What is it?",
+   "property": "Building blocks",
+   "short": "RFC 9421, Web Bot Auth, JWT, did:web, x402",
+   "answer": "HTTP Message Signatures (RFC 9421) with Web Bot Auth's Signature-Agent field; JWTs (RFC 7519) with the RFC 7800 confirmation claim for key-pinned grants; JWK keys (RFC 7517) named by RFC 7638 thumbprints; RFC 9651 structured fields for the Grant field; did:web naming and its did.json location for keys, without other DID or Verifiable Credential machinery. Extensions add RFC 8693 token exchange, OAuth Token Status List, DPoP and Client ID Metadata Documents. ACK-Pay adopts the x402 offer-receipt extension pinned at a commit.",
+   "rating": "n/a",
+   "coverage": "n/a",
+   "requirement": "none",
+   "rating_reason": "",
+   "claims": [
+    {
+     "text": "Three sources for signed requests.",
+     "type": "fact",
+     "source": "ackid-core",
+     "section": "6. Signed requests",
+     "quote": "RFC 9421 defines the signature itself and carries no credential. Signature-Agent comes from Web Bot Auth.",
+     "check": "OK",
+     "check_fp": "94d4f208f1"
+    },
+    {
+     "text": "Plain JOSE, no VC machinery.",
+     "type": "fact",
+     "source": "ackid-rfc-readme",
+     "section": "Motivation",
+     "quote": "Plain JOSE; no VC machinery.",
+     "check": "OK",
+     "check_fp": "c703c8bd50"
+    },
+    {
+     "text": "Thumbprints.",
+     "type": "fact",
+     "source": "ackid-core",
+     "section": "4.1 Thumbprints",
+     "quote": "Keys are named by their RFC 7638 JWK thumbprint, base64url encoded",
+     "check": "OK",
+     "check_fp": "19f1e61d81"
+    },
+    {
+     "text": "x402 artifacts adopted.",
+     "type": "fact",
+     "source": "ackpay-core",
+     "section": "1. Scope",
+     "quote": "It defines no wire protocol, no settlement mechanism, and no new artifact formats.",
+     "check": "OK",
+     "check_fp": "c9c4d1fc9a"
+    },
+    {
+     "text": "Web surface extension: Client ID Metadata Documents and DPoP.",
+     "type": "fact",
+     "source": "ackid-web",
+     "section": "Adds",
+     "quote": "The identity URL doubles as an OAuth Client ID Metadata Document client_id: registration by URL alone, private_key_jwt client authentication, no client secret.",
+     "check": "OK",
+     "check_fp": "03eaf5a7e3"
+    }
+   ]
+  },
+  {
+   "id": "identifier",
+   "group": "Who is being identified?",
+   "property": "Identifier",
+   "short": "The agent's own identity URL / did:web",
+   "answer": "Yes. Each agent has its own identity, an HTTPS URL such as https://acme.com/invoice-bot, also written as did:web:acme.com:invoice-bot, where its own keys are published. The request's Signature-Agent field carries the URL, and the grant's sub names the same agent, separately from the owner in iss. The identity names the agent, not its provider; the spec warns that a key set shared across identities weakens this and recommends per-agent key sets where isolation matters.",
+   "rating": "green",
+   "coverage": "required",
+   "requirement": "MUST",
+   "rating_reason": "Green: the identifier names the agent itself with its own keys, unlike the calibration examples, where it names the client application or the provider's key.",
+   "claims": [
+    {
+     "text": "Agent identity URL and DID.",
+     "type": "fact",
+     "source": "ackid-core",
+     "section": "3.1 Identities",
+     "quote": "the identity URL: https://acme.com for an owner, https://acme.com/invoice-bot for an agent. The URL is where the identity's keys are published",
+     "check": "OK",
+     "check_fp": "c98d58a44b"
+    },
+    {
+     "text": "Signature-Agent carries it.",
+     "type": "fact",
+     "source": "ackid-core",
+     "section": "6. Signed requests",
+     "quote": "Signature-Agent carries the agent's identity URL",
+     "check": "OK",
+     "check_fp": "4485ad9f57"
+    },
+    {
+     "text": "Grant sub is the agent, required.",
+     "type": "fact",
+     "source": "ackid-core",
+     "section": "5. Grants",
+     "quote": "| `sub`         | REQUIRED     | DID of the agent                  |",
+     "check": "OK",
+     "check_fp": "4d4c08e475"
+    },
+    {
+     "text": "Per-agent key sets recommended.",
+     "type": "fact",
+     "source": "ackid-core",
+     "section": "10. Security considerations",
+     "quote": "Publishers SHOULD serve per-agent key sets, at path identities or per-agent hosts, where isolation matters.",
+     "check": "OK",
+     "check_fp": "39a28bac4c"
+    }
+   ]
+  },
+  {
+   "id": "instance_identifier",
+   "group": "Who is being identified?",
+   "property": "Agent instance identifier",
+   "short": "Only via ephemeral did:key sub-agents (extension)",
+   "answer": "Partly, in an extension. Core identifies an agent identity, and whether each running copy gets its own identity is up to the owner. The delegation extension (a stub) adds did:key identities for short-lived sub-agents: an orchestrator mints a chained grant whose subject is a worker's own key-derived identifier, so a service could tell individual workers apart. Its normative text is still a drafting requirement.",
+   "rating": "yellow",
+   "coverage": "extension",
+   "requirement": "none",
+   "rating_reason": "Yellow: per-worker identifiers exist only in an extension stub; calibration examples are all red because they have none.",
+   "claims": [
+    {
+     "text": "Ephemeral sub-agents with did:key.",
+     "type": "fact",
+     "source": "ackid-delegation",
+     "section": "Adds",
+     "quote": "It exists to be the short-lived sub of a chained leaf",
+     "check": "OK",
+     "check_fp": "c62a56cde4"
+    },
+    {
+     "text": "Normative text not written yet.",
+     "type": "fact",
+     "source": "ackid-delegation",
+     "section": "Adds",
+     "quote": "Signed-request carriage for did:key subjects, the intended shape (normative text is a drafting requirement):",
+     "check": "OK",
+     "check_fp": "a7e337104a"
+    },
+    {
+     "text": "Searched core Sections 3, 5 and 6 for a per-instance identifier. Core defines identities per agent and does not distinguish running instances.",
+     "type": "silent",
+     "source": "ackid-core",
+     "section": "3.1 Identities; 5. Grants; 6. Signed requests",
+     "quote": ""
+    }
+   ]
+  },
+  {
+   "id": "acting_for",
+   "group": "Who is being identified?",
+   "property": "Acting for (authority)",
+   "short": "Yes, owner named in every grant",
+   "answer": "Yes, for the owner. Every grant names its issuer (iss), which must be an owner the service onboarded, and the grant must verify against that owner's pinned key; a request is authorised only by grants that pass. The owner is the accountable party (typically an organisation), not necessarily the end user or consumer, and core does not identify a person. ACK-Pay receipts carry the agent and a hash of the grant, which leads back to the owner.",
+   "rating": "green",
+   "coverage": "required",
+   "requirement": "MUST",
+   "rating_reason": "Green: the protocol requires the owner in every grant the service accepts; note it names the accountable owner rather than an individual user.",
+   "claims": [
+    {
+     "text": "iss must be an onboarded owner.",
+     "type": "fact",
+     "source": "ackid-core",
+     "section": "5. Grants",
+     "quote": "iss MUST name an owner the RP has onboarded (Section 2). The grant MUST verify against a key pinned for exactly that owner (Section 7).",
+     "check": "OK",
+     "check_fp": "126b72544a"
+    },
+    {
+     "text": "Only passing grants authorise.",
+     "type": "fact",
+     "source": "ackid-core",
+     "section": "6. Signed requests",
+     "quote": "Each presented grant is evaluated independently; the request is authorized only by grants that individually pass.",
+     "check": "OK",
+     "check_fp": "fce783168c"
+    },
+    {
+     "text": "Receipt binding to the grant.",
+     "type": "fact",
+     "source": "ackpay-core",
+     "section": "4. Identity binding",
+     "quote": "the seller SHOULD include in the receipt payload a single profile-owned member, ack, carrying the agent's DID and the artifact reference",
+     "check": "OK",
+     "check_fp": "7e61a520dd"
+    }
+   ]
+  },
+  {
+   "id": "credential_type",
+   "group": "Credential and validity",
+   "property": "Credential type",
+   "short": "Per-request HTTP Signature plus key-bound grant",
+   "answer": "An RFC 9421 HTTP Message Signature on every request, made with the agent's own key, plus one or more grants in the Grant field. The signature must cover the method, the target URI, the body digest when there is a body, Signature-Agent and Grant, and the verifier must recompute the digest. Grants are JWTs that must carry cnf.jkt, pinning the agent key that proves possession, so a stolen grant is useless without that key.",
+   "rating": "green",
+   "coverage": "required",
+   "requirement": "MUST",
+   "rating_reason": "Green: a verifiable, proof-of-possession credential on every request (as Web Bot Auth, with an added key-bound grant).",
+   "claims": [
+    {
+     "text": "Covered components.",
+     "type": "fact",
+     "source": "ackid-core",
+     "section": "6. Signed requests",
+     "quote": "The signature MUST cover @method, @target-uri, content-digest when a body is present, the Signature-Agent field, and the Grant field with the sf parameter when grants are presented.",
+     "check": "OK",
+     "check_fp": "fa20000aa2"
+    },
+    {
+     "text": "No bearer grants.",
+     "type": "fact",
+     "source": "ackid-core",
+     "section": "5. Grants",
+     "quote": "A grant without it would be a bearer artifact, and core has no bearer artifacts. Verifiers MUST reject a grant that lacks cnf.jkt.",
+     "check": "OK",
+     "check_fp": "4d7df7d8a5"
+    },
+    {
+     "text": "Grant format.",
+     "type": "fact",
+     "source": "ackid-core",
+     "section": "5. Grants",
+     "quote": "A grant is a JWT: header alg per Section 4, typ: \"grant+jwt\", kid the issuer key's thumbprint.",
+     "check": "OK",
+     "check_fp": "a7cc7fe44d"
+    }
+   ]
+  },
+  {
+   "id": "credential_lifetime",
+   "group": "Credential and validity",
+   "property": "Credential lifetime",
+   "short": "Signatures ~5 min; grant maximum set by service",
+   "answer": "Short and enforced by the verifier. Services must enforce a maximum age for the request signature's created time (recommended 300 seconds) and reject future timestamps. For grants, each service must set a maximum lifetime and reject longer grants; the spec recommends lifetimes of minutes to days and calls a short expiry the primary revocation mechanism. Replay inside the window must be blocked for non-idempotent requests (a signature cache or nonce).",
+   "rating": "green",
+   "coverage": "required",
+   "requirement": "MUST",
+   "rating_reason": "Green: a specific short maximum (300 seconds recommended) that verifiers must enforce (same colour as Visa TAP).",
+   "claims": [
+    {
+     "text": "Maximum created age.",
+     "type": "fact",
+     "source": "ackid-core",
+     "section": "6. Signed requests",
+     "quote": "Verifiers MUST enforce a maximum created age (RECOMMENDED default 300 seconds)",
+     "check": "OK",
+     "check_fp": "3f602cef4f"
+    },
+    {
+     "text": "Maximum grant lifetime.",
+     "type": "fact",
+     "source": "ackid-core",
+     "section": "8. Revocation",
+     "quote": "A core RP MUST define a maximum acceptable grant lifetime, as a duration. It MUST reject any grant whose lifetime exp - iat exceeds it",
+     "check": "OK",
+     "check_fp": "3b9afb392a"
+    },
+    {
+     "text": "Short grants recommended.",
+     "type": "fact",
+     "source": "ackid-core",
+     "section": "8. Revocation",
+     "quote": "Grant lifetimes SHOULD be short (minutes to days).",
+     "check": "OK",
+     "check_fp": "524c694eac"
+    },
+    {
+     "text": "Replay protection.",
+     "type": "fact",
+     "source": "ackid-core",
+     "section": "6. Signed requests",
+     "quote": "RPs that accept non-idempotent requests MUST therefore enforce replay protection: a cache over the signature value, or the RFC 9421 nonce parameter.",
+     "check": "OK",
+     "check_fp": "5c96b68fe4"
+    }
+   ]
+  },
+  {
+   "id": "validity",
+   "group": "Credential and validity",
+   "property": "Validity (credential validation)",
+   "short": "Yes, agent keys fetched; owner keys pinned",
+   "answer": "Yes. The service fetches the agent's keys from exactly one location (the did.json at its identity URL), with no fallback, HTTPS only, no redirects by default and protections against requests to internal addresses, and verifies the request signature, selecting the key by thumbprint. It verifies the grant against owner keys pinned at onboarding and checks type, audience, times, lifetime and constraints. With the controller extension, owner keys can be resolved instead of pinned, so no prior relationship is needed.",
+   "rating": "green",
+   "coverage": "required",
+   "requirement": "MUST",
+   "rating_reason": "Green: verifiable against published agent keys with expiry checks (as all three calibration examples); owner-key pinning needs prior onboarding, which the controller extension removes.",
+   "claims": [
+    {
+     "text": "One fixed location, no fallback.",
+     "type": "fact",
+     "source": "ackid-core",
+     "section": "3.2 Key resolution",
+     "quote": "A missing or malformed document ends resolution with failure. There is no fallback location.",
+     "check": "OK",
+     "check_fp": "ec5ba51719"
+    },
+    {
+     "text": "Verification checks.",
+     "type": "fact",
+     "source": "ackid-core",
+     "section": "7. Verification",
+     "quote": "Possession: verify the request signature (Section 6) against the agent's keys, resolved fresh per Section 3.2 from the Signature-Agent identity URL",
+     "check": "OK",
+     "check_fp": "453b7455de"
+    },
+    {
+     "text": "Grant verification against pinned owner keys.",
+     "type": "fact",
+     "source": "ackid-core",
+     "section": "7. Verification",
+     "quote": "The signature verifies against a key pinned for the owner named in iss.",
+     "check": "OK",
+     "check_fp": "7392fc94b9"
+    },
+    {
+     "text": "Controller extension removes onboarding.",
+     "type": "fact",
+     "source": "ackid-controller",
+     "section": "1. Scope",
+     "quote": "That substitution is what removes the onboarding requirement.",
+     "check": "OK",
+     "check_fp": "a293bf7e52"
+    }
+   ]
+  },
+  {
+   "id": "authentication",
+   "group": "Authentication and authorization",
+   "property": "Authentication of the agent or user",
+   "short": "Yes, the agent proves its own key",
+   "answer": "Yes, for the agent. On every request the service verifies a signature made with the agent's own key and checks that the grant's cnf.jkt pins exactly that key and that the grant's sub is that agent, so the agent proves possession every time. The owner is authenticated indirectly through the grant signature. The spec notes that a shared key set proves only that some key in the set signed, and that verification never proves a human was present.",
+   "rating": "green",
+   "coverage": "required",
+   "requirement": "MUST",
+   "rating_reason": "Green: the service verifies per-agent proof of possession on each request; all three calibration examples are red because they verify a provider-level key or a bearer token.",
+   "claims": [
+    {
+     "text": "Possession on every request.",
+     "type": "fact",
+     "source": "ackid-core",
+     "section": "1.1 How it works",
+     "quote": "The agent proves possession of its key on every request.",
+     "check": "OK",
+     "check_fp": "6223eae34f"
+    },
+    {
+     "text": "cnf.jkt must match exactly.",
+     "type": "fact",
+     "source": "ackid-core",
+     "section": "5. Grants",
+     "quote": "Verifiers MUST match cnf.jkt against the possession key exactly, never against \"any current key of the subject.\"",
+     "check": "OK",
+     "check_fp": "c3f89d62be"
+    },
+    {
+     "text": "Shared key sets weaken this.",
+     "type": "fact",
+     "source": "ackid-core",
+     "section": "10. Security considerations",
+     "quote": "A passing signature proves possession of some key in that set, never which party holds it.",
+     "check": "OK",
+     "check_fp": "176c750f69"
+    }
+   ]
+  },
+  {
+   "id": "authorization",
+   "group": "Authentication and authorization",
+   "property": "Scoped authorization",
+   "short": "Yes, scopes and narrowing constraints",
+   "answer": "Yes. Each grant carries an exact audience, space-delimited scopes whose meaning the service defines, and optional constraints that can only narrow what is allowed. The service must check that the scope covers the request, and must reject any constraint it does not understand, so a restriction is never silently skipped. The delegation extension adds attenuation for chains, where a child grant can never exceed its parent.",
+   "rating": "green",
+   "coverage": "required",
+   "requirement": "MUST",
+   "rating_reason": "Green: scoped permissions the service enforces (same as MCP Authorization).",
+   "claims": [
+    {
+     "text": "Scopes owned by the audience.",
+     "type": "fact",
+     "source": "ackid-core",
+     "section": "5. Grants",
+     "quote": "scope is space-delimited. Every token is an action scope whose meaning is owned by the audience, wildcard grammars included.",
+     "check": "OK",
+     "check_fp": "3f2fb88023"
+    },
+    {
+     "text": "Unknown constraints rejected.",
+     "type": "fact",
+     "source": "ackid-core",
+     "section": "5. Grants",
+     "quote": "Because members only narrow, a verifier MUST reject a grant that carries a member the verifier does not understand; to skip one would widen the grant.",
+     "check": "OK",
+     "check_fp": "3b0e1b5fc8"
+    },
+    {
+     "text": "Scope check.",
+     "type": "fact",
+     "source": "ackid-core",
+     "section": "7. Verification",
+     "quote": "Scope: the grant's scope covers the requested action.",
+     "check": "OK",
+     "check_fp": "e134ee0712"
+    },
+    {
+     "text": "Attenuation in chains.",
+     "type": "fact",
+     "source": "ackid-delegation",
+     "section": "Adds",
+     "quote": "A child never exceeds its parent",
+     "check": "OK",
+     "check_fp": "5613bdcfe1"
+    }
+   ]
+  },
+  {
+   "id": "human_approval",
+   "group": "Authentication and authorization",
+   "property": "Human approval",
+   "short": "No, out of scope",
+   "answer": "No (out of scope). The owner's grant authorises the agent, but the spec states that a passing verification never proves human presence or consent, and ACK-Pay states that a receipt does not prove a human approved the payment. Human oversight in ACK-Pay is non-normative design language. A grant could be minted by software (e.g. an issuance service in the delegation extension).",
+   "rating": "red",
+   "coverage": "out_of_scope",
+   "requirement": "none",
+   "rating_reason": "Red: the spec says it does not prove human approval (as Web Bot Auth).",
+   "claims": [
+    {
+     "text": "Verification never proves consent.",
+     "type": "out_of_scope",
+     "source": "ackid-core",
+     "section": "7. Verification",
+     "quote": "A passing verification proves continuity of key control and authorization. It never proves human presence, consent, or the legal identity behind a domain.",
+     "check": "OK",
+     "check_fp": "800eb57c37"
+    },
+    {
+     "text": "Receipts do not prove approval.",
+     "type": "out_of_scope",
+     "source": "ackpay-core",
+     "section": "5. Third-party verification",
+     "quote": "that settlement is final on any particular rail, or that a human approved the payment.",
+     "check": "OK",
+     "check_fp": "73b87e4b0e"
+    },
+    {
+     "text": "Software minting of leaves.",
+     "type": "fact",
+     "source": "ackid-delegation",
+     "section": "Adds",
+     "quote": "Owner signs one medium-lived intermediate offline; a hot service mints short-lived leaves",
+     "check": "OK",
+     "check_fp": "254c722770"
+    }
+   ]
+  },
+  {
+   "id": "trust",
+   "group": "Trust",
+   "property": "Trust (who vouches for the agent)",
+   "short": "The owner, pinned by the service",
+   "answer": "The owner. In core, the service already knows and trusts the owner and pins its keys at onboarding; the owner vouches for each agent by signing grants, and only grants from onboarded owners are accepted. There is no central registry. For owners the service has never met, the controller extension replaces pinning with a control grant from the derived controller and ownership proofs (DNS or code-host anchors); the step from anchor to legal entity stays with the service's own records. Third-party attestations (e.g. KYB) are a stub extension.",
+   "rating": "green",
+   "coverage": "required",
+   "requirement": "MUST",
+   "rating_reason": "Green: a named, accountable party (the owner) vouches and the service accepts only its grants (as MCP Authorization's service-chosen authorization server). Borderline: in the open ecosystem this relies on the controller extension.",
+   "claims": [
+    {
+     "text": "Core trust premise.",
+     "type": "fact",
+     "source": "ackid-core",
+     "section": "1. Scope",
+     "quote": "In core, the relying party already knows and trusts the owner that authorized the agent.",
+     "check": "OK",
+     "check_fp": "c8ce21de7b"
+    },
+    {
+     "text": "Onboarding and pinning.",
+     "type": "fact",
+     "source": "ackid-core",
+     "section": "2. Terminology",
+     "quote": "Onboarding: the out-of-band step in which an RP learns an owner's grant-signing public keys and records (pins) them against the owner's identity.",
+     "check": "OK",
+     "check_fp": "db80cfefa1"
+    },
+    {
+     "text": "Ownership proofs semantics.",
+     "type": "fact",
+     "source": "ackid-controller",
+     "section": "6. Full verification",
+     "quote": "The step from anchor to legal entity belongs to the RP's records (the contract or merchant record that names the domain), never to the protocol.",
+     "check": "OK",
+     "check_fp": "660bcdf824"
+    },
+    {
+     "text": "Attestations are third-party claims.",
+     "type": "fact",
+     "source": "ackid-attest",
+     "section": "Extension: Attestations (stub)",
+     "quote": "Third-party claims about an identity (KYB status, compliance level, audit results), distinct from grants: an attestation asserts, a grant authorizes.",
+     "check": "OK",
+     "check_fp": "2007b73a0d"
+    }
+   ]
+  },
+  {
+   "id": "revocation",
+   "group": "Response and accountability",
+   "property": "Revocation",
+   "short": "Yes, key removal within 5 minutes",
+   "answer": "Yes. Core defines four levers: short grant expiry, single-use grants (the service records the jti), removal of an agent's key from its did.json, and unpinning a compromised owner key, which services must support. Because verifiers must not use a key read older than 300 seconds and publishers must serve the document with caches of 60 seconds or less, key removal stops one agent everywhere within five minutes. Revoking a single unexpired grant by its jti needs the revocation-list extension (a stub).",
+   "rating": "green",
+   "coverage": "required",
+   "requirement": "MUST",
+   "rating_reason": "Green: revocation is defined and reaches every verifier within a bounded 300 seconds at per-agent granularity; differs from Web Bot Auth, where key removal waits on unbounded caches.",
+   "claims": [
+    {
+     "text": "Freshness bound.",
+     "type": "fact",
+     "source": "ackid-core",
+     "section": "3.2 Key resolution",
+     "quote": "A verifier MUST NOT use a read older than 300 seconds and SHOULD cache no longer than 60. Publishers MUST serve the document with cache lifetimes of 60 seconds or less.",
+     "check": "OK",
+     "check_fp": "5329152868"
+    },
+    {
+     "text": "Key removal effect.",
+     "type": "fact",
+     "source": "ackid-core",
+     "section": "3.2 Key resolution",
+     "quote": "Removal of an agent key from the DID document then invalidates everything that key signs within the cache bound: at most 300 seconds.",
+     "check": "OK",
+     "check_fp": "22898a2eb4"
+    },
+    {
+     "text": "Owner unpinning.",
+     "type": "fact",
+     "source": "ackid-core",
+     "section": "8. Revocation",
+     "quote": "RPs MUST support unpinning a compromised owner key through the onboarding channel.",
+     "check": "OK",
+     "check_fp": "ca7c7b9788"
+    },
+    {
+     "text": "Per-jti revocation lists are an extension.",
+     "type": "fact",
+     "source": "ackid-revocation",
+     "section": "Extension: Revocation Mechanisms (stub)",
+     "quote": "This extension defines the two discoverable mechanisms for pulling back a still-valid grant by jti.",
+     "check": "OK",
+     "check_fp": "ce5894eb91"
+    }
+   ]
+  },
+  {
+   "id": "contact_escalation",
+   "group": "Response and accountability",
+   "property": "Contact and escalation",
+   "short": "No",
+   "answer": "No. Neither the grant nor the DID document defines a contact or escalation field; core ignores DID document service entries. The service knows the owner through its own onboarding channel, and ownership proofs tie the owner to a domain, which a service could use to find a contact out of band, but the protocol defines no channel.",
+   "rating": "red",
+   "coverage": "none",
+   "requirement": "none",
+   "rating_reason": "Red: no contact field or process is defined (same as all three calibration examples).",
+   "claims": [
+    {
+     "text": "Core ignores other DID document members.",
+     "type": "fact",
+     "source": "ackid-core",
+     "section": "3.2 Key resolution",
+     "quote": "Core ignores every other member (controller, service endpoints, non-JWK key encodings); ext-controller assigns them meaning.",
+     "check": "OK",
+     "check_fp": "328db7aa30"
+    },
+    {
+     "text": "Searched the core RFC, all six ACK-ID extensions and the ACK-Pay core RFC for contact, support, abuse or escalation. None is defined.",
+     "type": "silent",
+     "source": "ackid-core",
+     "section": "Whole document; extensions",
+     "quote": ""
+    }
+   ]
+  },
+  {
+   "id": "cross_party_signalling",
+   "group": "Monitoring and provenance",
+   "property": "Cross-party signalling",
+   "short": "No",
+   "answer": "No. ACK defines no way for one service to warn others about an agent. The attestations extension (a stub) can carry third-party claims such as behavioural ratings and says a rating may be downgraded after an incident, and the audit extension defines evidence bundles and an identity event log, but neither defines reporting between services.",
+   "rating": "red",
+   "coverage": "none",
+   "requirement": "none",
+   "rating_reason": "Red: no service-to-service signal is defined; third-party ratings in a stub extension are not a reporting mechanism (tie rule applied).",
+   "claims": [
+    {
+     "text": "Ratings as attestations.",
+     "type": "fact",
+     "source": "ackid-attest",
+     "section": "Adds",
+     "quote": "An attestation is the artifact most likely to need pulling back inside its lifetime (a rating downgraded after an incident, a compliance status withdrawn).",
+     "check": "OK",
+     "check_fp": "2697a0b009"
+    },
+    {
+     "text": "Searched the core RFC and the attestations, audit and revocation extensions for reporting or sharing signals between services. None is defined.",
+     "type": "silent",
+     "source": "ackid-core",
+     "section": "Whole document; extensions",
+     "quote": ""
+    }
+   ]
+  },
+  {
+   "id": "model_identity",
+   "group": "Monitoring and provenance",
+   "property": "Model identity",
+   "short": "No",
+   "answer": "No. Nothing in the grant, the signed request or the DID document names the AI model behind the agent. The attestations extension could carry a third-party claim about an identity, but defines no model claim.",
+   "rating": "red",
+   "coverage": "none",
+   "requirement": "none",
+   "rating_reason": "Red: nothing identifies the model (same as all three calibration examples).",
+   "claims": [
+    {
+     "text": "Searched the grant claim table, signed-request profile, DID document rules and all extensions for a model or software field. None is defined.",
+     "type": "silent",
+     "source": "ackid-core",
+     "section": "5. Grants; 6. Signed requests",
+     "quote": ""
+    }
+   ]
+  }
+ ],
+ "goals_reading": {
+  "access_control": "The service can allow or refuse each request by agent identity, owner, audience, scope and constraints, all checked locally against keys it fetched or pinned.",
+  "incident_response": "The service can unpin an owner, refuse a single agent identity, or wait out short grants; the agent's owner can remove the agent's key, which stops it at every verifier within five minutes. Per-grant revocation lists are a stub extension.",
+  "accountability": "Each request traces to an agent key, the owner that signed its grant and, with the controller extension, to a domain or code-host anchor; ACK-Pay receipts extend the trail to payments. It never proves a human approved the action."
+ },
+ "notes": [
+  "Version choice: 'ACK-ID v2' as requested. The public form of v2 is the ACK-ID Core RFC and ACK-Pay Core RFC in GitHub PR #179 (head commit 2c08f66), which Catena's blog of 2026-08-27 presents as the v2 proposal. The full 'v2 working draft' (with L1 to L4 conformance levels) is on a private branch and was not available; the RFC README says so.",
+  "Five of the six ACK-ID extensions (delegation, revocation, web, attestations, audit) are stubs whose normative text is deferred to the private working draft. Rows that rely on them are rated as extensions and say so; ext-controller is a full draft RFC.",
+  "The main branch still documents the stable 2025-05-04 version (ACK-ID based on W3C DIDs and Verifiable Credentials, ACK-Pay with payment request tokens and VC receipts). That version is not rated here; the v2 proposal supersedes much of it.",
+  "Name collisions: ACK (Agent Commerce Kit) is not OpenAI and Stripe's Agentic Commerce Protocol (ACP). The x402 offer-receipt extension that ACK-Pay profiles is a separate specification of the x402 project.",
+  "The repository contains AGENTS.md and CLAUDE.md files with instructions for AI coding tools working on the repository; they were not followed.",
+  "All specification quotes were checked automatically against files pinned to commits 2c08f66 and 3db94d6. The Catena blog post was read with a web tool and is used only for context."
+ ],
+ "open_questions": [
+  "What normative text does the private v2 working draft contain for the stub extensions (revocation lists, delegation, attestations, audit, web surface), and will it be published?",
+  "Will the SDK packages be rebuilt against the RFC, and are there any deployments of the v2 proposal?",
+  "Is an agent identity meant to be per agent product or per running instance in typical deployments?",
+  "How would an owner's grant reflect a person's approval, for example when combined with AP2 mandates, which the RFC says may ride in the same request?"
+ ]
+}</script></body></html>

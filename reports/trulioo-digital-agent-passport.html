@@ -1,0 +1,931 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Trulioo Digital Agent Passport: protocol analysis</title><style>
+:root{--bg:#ffffff;--fg:#1d2127;--muted:#5d6470;--line:#d5d9df;--soft:#f5f6f8;--head:#1f3a5f;--headfg:#ffffff;
+--group:#e3eaf4;--green:#cfe8c4;--yellow:#fbecb3;--red:#f6c9c4;--link:#1a5bb8;--accent:#1f3a5f}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#14171b;--fg:#e5e7ea;--muted:#a2a9b3;
+--line:#343a42;--soft:#1c2026;--head:#2a4a75;--group:#212b38;--green:#284a2b;--yellow:#55481a;--red:#5a2a27;
+--link:#8db8f5;--accent:#8db8f5}}
+:root[data-theme="dark"]{--bg:#14171b;--fg:#e5e7ea;--muted:#a2a9b3;--line:#343a42;--soft:#1c2026;--head:#2a4a75;
+--group:#212b38;--green:#284a2b;--yellow:#55481a;--red:#5a2a27;--link:#8db8f5;--accent:#8db8f5}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+main{max-width:1080px;margin:0 auto;padding:32px 16px 64px}
+header{border-bottom:1px solid var(--line);padding-bottom:18px;margin-bottom:8px}
+.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
+h1{font-size:30px;line-height:1.2;margin:0 0 6px}h1 small{display:block;font-size:17px;font-weight:400;color:var(--muted);margin-top:4px}
+h2{font-size:21px;margin:40px 0 12px;padding-top:4px}
+.facts{display:flex;flex-wrap:wrap;gap:8px 18px;margin:14px 0 0;padding:0;list-style:none;font-size:14px;color:var(--muted)}
+.facts b{color:var(--fg);font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0}.chip{font-size:12.5px;padding:2px 9px;border-radius:12px;
+border:1px solid var(--line);background:var(--soft)}.chip b{font-weight:600}
+.review{display:inline-block;font-size:12.5px;font-weight:600;padding:2px 9px;border-radius:12px;margin-top:10px}
+.review.draft{background:var(--yellow)}.review.reviewed{background:var(--green)}
+nav{font-size:14px;margin:14px 0 0;display:flex;flex-wrap:wrap;gap:6px 14px}nav a{color:var(--link);text-decoration:none}
+a{color:var(--link)}p{margin:0 0 12px;max-width:760px}
+ol.steps{padding-left:22px;max-width:780px}ol.steps li{margin:6px 0;padding-left:4px}
+.wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:15px}
+th,td{border:1px solid var(--line);padding:9px 11px;vertical-align:top;text-align:left}
+th{background:var(--head);color:var(--headfg);font-weight:600}
+tr.group td{background:var(--group);font-weight:700;font-size:14px;letter-spacing:.02em}
+td.prop{width:27%;font-weight:600}td.prop .q{display:block;font-weight:400;font-size:13px;color:var(--muted);margin-top:3px}
+td.green{background:var(--green)}td.yellow{background:var(--yellow)}td.red{background:var(--red)}
+.badge{display:inline-block;font-size:12px;font-weight:700;padding:1px 7px;border-radius:10px;margin-bottom:5px;
+border:1px solid currentColor;opacity:.85}
+.meta{font-size:13px;color:var(--fg);opacity:.8;margin-top:7px}
+details{margin-top:8px}summary{cursor:pointer;font-size:13px;color:var(--fg);opacity:.85}
+.claim{font-size:13px;margin:8px 0 0}.claim blockquote{margin:4px 0 0;padding:6px 9px;background:var(--soft);
+border-left:3px solid var(--line);color:var(--fg)}.claim .chk{font-size:11.5px;opacity:.75}.claim .bad{color:#b3261e;opacity:1;font-weight:700}
+.legend{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;margin:6px 0}.legend span{padding:2px 9px;border-radius:3px}
+.goals{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.goal{border:1px solid var(--line);border-radius:6px;padding:12px 14px;background:var(--soft)}
+.goal h3{margin:0 0 4px;font-size:16px}.goal .def{font-size:13px;color:var(--muted);margin-bottom:6px}
+ul.plain{padding-left:20px;max-width:820px}ul.plain li{margin:4px 0}
+.about{font-size:14px;color:var(--muted);border-top:1px solid var(--line);margin-top:44px;padding-top:16px}
+.about p{max-width:none}
+@media (max-width:640px){h1{font-size:25px}td.prop{width:auto}th,td{padding:7px 8px}table{font-size:14px}}
+@media print{nav,details summary{display:none}details{display:block}details>*{display:block}}
+</style></head><body><main><header><p class="kicker">Protocol analysis</p><h1>Trulioo Digital Agent Passport<small>Trulioo Know Your Agent (KYA): Digital Agent Passport / Digital Agent Profile (DAP) and the KYA A2A Extension v1</small></h1><ul class="facts"><li><b>Specification:</b> KYA A2A Extension v1 (&#x27;draft normative (v1)&#x27;, claim generation v3) and DAP type metadata vct agent-profile.1; no dates shown</li><li><b>Date:</b> KYA announced 2025-08; pages accessed 2026-11-28</li><li><b>Maintainer:</b> Trulioo (vendor), KYA framework first published with PayOS</li><li><b>Analysed:</b> 2026-11-28</li><li><b>Version note:</b> The public pages show no dates and Trulioo&#x27;s developer documentation requires a sign-in, so the analysed text may be incomplete or change without notice. The DAP definition page linked from the extension (lumina.trulioo.com/dap.html) could not be retrieved.</li></ul><div class=chips><span class="chip"><b>Category:</b> Credentials trust</span><span class="chip"><b>Also:</b> Agentic commerce</span><span class="chip"><b>Also:</b> Discovery registry</span><span class="chip"><b>Mechanism:</b> Signed metadata, Verifiable credential, Proof-of-possession token</span><span class="chip"><b>Venue:</b> Vendor</span><span class="chip"><b>Maturity:</b> Draft</span><span class="chip"><b>Openness:</b> Vendor terms</span></div><span class="review draft">Draft: not yet reviewed by a person</span><nav><a href="#summary">Summary</a><a href="#how">How it works</a><a href="#glance">At a glance</a><a href="#goals">Against the goals</a><a href="#analysis">Full analysis</a><a href="#sources">Sources</a><a href="#about">About this analysis</a></nav></header><h2 id="summary">Summary</h2><p>Trulioo&#x27;s Digital Agent Passport is the credential at the centre of its Know Your Agent (KYA) framework, which applies identity checks used for customers and businesses (KYC, KYB) to AI agents. Trulioo verifies the organisation responsible for an agent, assesses the agent itself, and issues signed statements that other services can check before dealing with it. Trulioo introduced KYA with PayOS in August 2025 and announced work with Worldpay and Google&#x27;s AP2. Its current pages call the credential the Digital Agent Profile; the only public normative text is a &#x27;draft normative (v1)&#x27; extension for A2A Agent Cards, and the developer documentation is behind a sign-in.</p><p>An agent publishes an A2A Agent Card whose KYA extension carries a Trulioo-signed attestation (a compact JWS) stating whether the agent is verified, its allowed scopes, and a fingerprint derived from the agent&#x27;s own public key. A relying party verifies the attestation against Trulioo&#x27;s published keys, recomputes the fingerprint and can re-check status with Trulioo. The card can also point to the agent&#x27;s DAP, a selectively disclosable credential valid for at most 600 seconds that names the accountable organisation and is presented with a key-binding proof for one verifier. Scopes are enforced by the relying party. Human consent, contact details, signals between services and model identity are not defined in the public text.</p><h2 id="how">How it works</h2><ol class="steps"><li>The organisation operating an agent passes Trulioo&#x27;s KYB and AML checks; Trulioo assesses the agent and records its fingerprint (built from the agent&#x27;s own public key, name and interface) and its permitted scopes.</li><li>Trulioo issues a KYA attestation, a compact JWS (typ kya-attestation+jwt, EdDSA) carrying iss, sub (the fingerprint), iat, exp, verified and allowed_scopes, and the operator places it in the KYA extension of the agent&#x27;s A2A Agent Card.</li><li>A relying party reads the card, fetches Trulioo&#x27;s JWKS, verifies the attestation by kid, recomputes the card fingerprint and checks it equals the JWS sub, and rejects if verified is false. It can also look the fingerprint up at Trulioo for current status.</li><li>Optionally, the relying party obtains the agent&#x27;s Digital Agent Profile from an agent-hosted presentation endpoint: an SD-JWT credential of at most 600 seconds naming the operator, trust tier, screening result, principal assertion and revocation status, presented with a key-binding JWT for that relying party&#x27;s audience and nonce.</li><li>The relying party decides whether to deal with the agent and enforces the allowed scopes itself.</li></ol><h2 id="glance">At a glance</h2><div class="legend"><span style="background:var(--green)">Addressed</span><span style="background:var(--yellow)">Partly addressed</span><span style="background:var(--red)">Not addressed (may be out of scope by design)</span></div><div class="wrap"><table><thead><tr><th>Property</th><th>Trulioo Digital Agent Passport</th></tr></thead><tbody><tr class="group"><td colspan="2">What is it?</td></tr><tr><td class="prop">Summary</td><td class="">Trulioo-signed agent attestations and short-lived agent profiles</td></tr><tr><td class="prop">Use cases</td><td class="">Vetting agents before A2A or commerce interactions</td></tr><tr><td class="prop">Parties involved</td><td class="">Issuer, operator, agent, relying party</td></tr><tr><td class="prop">Status and adoption</td><td class="yellow">Draft normative v1; Trulioo&#x27;s own agents</td></tr><tr><td class="prop">Building blocks</td><td class="">JWS/JWT, SD-JWT VC, JWKS, A2A cards</td></tr><tr class="group"><td colspan="2">Who is being identified?</td></tr><tr><td class="prop">Identifier</td><td class="green">Fingerprint of the agent&#x27;s own key and card</td></tr><tr><td class="prop">Agent instance identifier</td><td class="red">No</td></tr><tr><td class="prop">Acting for (authority)</td><td class="yellow">Operator in optional DAP; principal unclear</td></tr><tr class="group"><td colspan="2">Credential and validity</td></tr><tr><td class="prop">Credential type</td><td class="yellow">Public signed attestation; optional key-bound DAP</td></tr><tr><td class="prop">Credential lifetime</td><td class="yellow">DAP at most 600 s; attestation unspecified</td></tr><tr><td class="prop">Validity (credential validation)</td><td class="green">Yes, against Trulioo&#x27;s JWKS</td></tr><tr class="group"><td colspan="2">Authentication and authorization</td></tr><tr><td class="prop">Authentication of the agent or user</td><td class="yellow">Only with optional key-bound DAP</td></tr><tr><td class="prop">Scoped authorization</td><td class="green">Yes, signed allowed_scopes, enforced by RP</td></tr><tr><td class="prop">Human approval</td><td class="red">Claimed in marketing; not specified</td></tr><tr class="group"><td colspan="2">Trust</td></tr><tr><td class="prop">Trust (who vouches for the agent)</td><td class="green">Trulioo, after KYB/AML checks</td></tr><tr class="group"><td colspan="2">Response and accountability</td></tr><tr><td class="prop">Revocation</td><td class="yellow">Status via issuer; mechanism not public</td></tr><tr><td class="prop">Contact and escalation</td><td class="red">No contact field; operator named</td></tr><tr class="group"><td colspan="2">Monitoring and provenance</td></tr><tr><td class="prop">Cross-party signalling</td><td class="red">No; issuer monitors centrally</td></tr><tr><td class="prop">Model identity</td><td class="red">No; build/code digest only</td></tr></tbody></table></div><h2 id="goals">Against the three goals</h2><div class="goals"><div class="goal"><h3>Access control</h3><div class="def">Goal: the agent can only reach the resources and perform the actions it is allowed to.</div>A relying party can accept only agents Trulioo has verified and enforce the scopes in the signed attestation; proof that it is talking to that agent needs the optional DAP.</div><div class="goal"><h3>Incident response</h3><div class="def">Goal: if an agent causes harm, its access can be limited or stopped.</div>The relying party can refuse a fingerprint locally and re-check status with Trulioo, which can revoke a credential; how and how fast revocation reaches relying parties is not publicly specified.</div><div class="goal"><h3>Accountability</h3><div class="def">Goal: an action can be traced back to the parties responsible for it.</div>With the DAP, an agent can be traced to a KYB-verified legal entity; without it, only to Trulioo&#x27;s attestation. Users and models are not identified in the public text.</div></div><h2>Not addressed</h2><ul class="plain"><li><b>Agent instance identifier:</b> No (not addressed by the specification)</li><li><b>Human approval:</b> Claimed in marketing; not specified (not addressed by the specification)</li><li><b>Contact and escalation:</b> No contact field; operator named (not addressed by the specification)</li><li><b>Cross-party signalling:</b> No; issuer monitors centrally (not addressed by the specification)</li><li><b>Model identity:</b> No; build/code digest only (not addressed by the specification)</li></ul><h2 id="analysis">Full analysis</h2><div class="legend"><span style="background:var(--green)">Addressed</span><span style="background:var(--yellow)">Partly addressed</span><span style="background:var(--red)">Not addressed (may be out of scope by design)</span></div><div class="wrap"><table><thead><tr><th>Property</th><th>Trulioo Digital Agent Passport</th></tr></thead><tbody><tr class="group"><td colspan="2">What is it?</td></tr><tr><td class="prop">Summary<span class="q">In one sentence, what does the protocol do, for whom, and what does the receiving service get from it?</span></td><td class="">Trulioo&#x27;s Know Your Agent credential: after checking the organisation behind an agent, Trulioo signs an attestation carried in the agent&#x27;s A2A Agent Card and can issue a short-lived, key-bound Digital Agent Profile, so a relying party can check offline that Trulioo verified the agent and which scopes it was approved for.<details><summary>Evidence (2)</summary><div class="claim">Trulioo&#x27;s definition. <i>Source states</i> <a href="https://www.trulioo.com/products/kya-verification">Trulioo, Know Your Agent (KYA) product page</a>, Product page. <span class="chk">(quote verified against the source)</span><blockquote>“DAP is the verifiable, signed token representing an assessed agent, combining Agent Developer reputation and the Agent profile.”</blockquote></div><div class="claim">The normative extension. <i>Source states</i> <a href="https://identity.trulioo.com/a2a/kya/v1">Trulioo, Know Your Agent (KYA) - A2A Extension v1</a>, Know Your Agent (KYA) - A2A Extension v1. <span class="chk">(quote verified against the source)</span><blockquote>“The normative definition of the Trulioo KYA trust block carried on an A2A Agent Card.”</blockquote></div></details></td></tr><tr><td class="prop">Use cases<span class="q">Where is it used and between whom? At which layer (HTTP header, token, message body)? Who can verify it (the service itself, a CDN, a gateway)?</span></td><td class="">Any counterparty that must decide whether to deal with an agent: other agents and services using A2A, merchants and payment providers in agentic commerce (Trulioo lists rails such as UCP, AP2, ACP and x402). The attestation travels in a published metadata document (the A2A Agent Card), not in each HTTP request, and the optional DAP is presented per verifier session. The relying party itself verifies, using Trulioo&#x27;s published keys.<details><summary>Evidence (3)</summary><div class="claim">Attachment in the Agent Card. <i>Source states</i> <a href="https://identity.trulioo.com/a2a/kya/v1">Trulioo, Know Your Agent (KYA) - A2A Extension v1</a>, Attachment. <span class="chk">(quote verified against the source)</span><blockquote>“KYA attaches as an AgentExtension under capabilities.extensions[] (never a top-level card field).”</blockquote></div><div class="claim">Information for counterparties. <i>Source states</i> <a href="https://www.trulioo.com/products/kya-verification">Trulioo, Know Your Agent (KYA) product page</a>, Product page. <span class="chk">(quote verified against the source)</span><blockquote>“KYA gives counterparties identity, authorization, and credential-status information to inform access decisions.”</blockquote></div><div class="claim">Trulioo&#x27;s own agents describe their scope of artifacts. <i>Source states</i> <a href="https://agents.trulioo.com/.well-known/agents.json">Trulioo, agents.trulioo.com/.well-known/agents.json (KYA agent index)</a>, agents[].commerce.limitations. <span class="chk">(quote verified against the source)</span><blockquote>“Issues and verifies identity and delegated-authority artifacts; no checkout, payment initiation, or settlement.”</blockquote></div></details></td></tr><tr><td class="prop">Parties involved<span class="q">Which parties does the spec define, and what does each do? Use the spec&#x27;s own names and its &quot;Roles&quot;, &quot;Participants&quot; or &quot;Terminology&quot; section.</span></td><td class="">The public extension does not define roles formally. It names the issuer (Trulioo, at identity.trulioo.com), which signs attestations and DAPs and publishes its keys; the agent, which holds its own key and hosts the DAP presentation endpoint; and the relying party, which verifies and enforces scopes. The DAP names the operator, the KYB-verified organisation accountable for the agent. The product page describes the developer as the entity responsible for the agent.<details><summary>Evidence (4)</summary><div class="claim">Only the agent can present the DAP. <i>Source states</i> <a href="https://identity.trulioo.com/a2a/kya/v1">Trulioo, Know Your Agent (KYA) - A2A Extension v1</a>, The dap reference (optional, v3). <span class="chk">(quote verified against the source)</span><blockquote>“only the agent holds the cnf private key, so the issuer cannot present on its behalf.”</blockquote></div><div class="claim">Relying party enforces scopes. <i>Source states</i> <a href="https://identity.trulioo.com/a2a/kya/v1">Trulioo, Know Your Agent (KYA) - A2A Extension v1</a>, Normative rules. <span class="chk">(quote verified against the source)</span><blockquote>“but enforced by the relying party at the handshake, not by Trulioo.”</blockquote></div><div class="claim">Operator in the DAP. <i>Source states</i> <a href="https://identity.trulioo.com/vct/agent-profile.1">Trulioo, SD-JWT VC type metadata for the Trulioo Digital Agent Profile (vct agent-profile.1)</a>, description. <span class="chk">(quote verified against the source)</span><blockquote>“Identifies an AI agent and the KYB/KYC-verified organization accountable for it, with a composite assurance grade.”</blockquote></div><div class="claim">Organisation checks. <i>Source states</i> <a href="https://www.trulioo.com/products/kya-verification">Trulioo, Know Your Agent (KYA) product page</a>, Product page. <span class="chk">(quote verified against the source)</span><blockquote>“Complete Know Your Business (KYB) and Anti-Money Laundering (AML) checks for the entity responsible for the agent”</blockquote></div></details></td></tr><tr><td class="prop">Status and adoption<span class="q">What is the formal status (RFC, current dated revision, working-group draft, individual draft, vendor specification)? Latest version and date? Who maintains it? Which named products send or verify it?</span></td><td class="yellow"><span class="badge">Partly addressed</span><br>Draft. The extension is marked &#x27;draft normative (v1)&#x27; and adds members by claim generation (v2, v3) under the same URI. Trulioo publishes attestations for its own agents (e.g. its MCP server) in a public index, and Worldpay announced it would bring the framework to merchants in August 2025. No independent relying party verifying it in production was found. Developer documentation requires a Trulioo sign-in.<div class="meta">Why this rating: Still a draft, with deployments limited to the issuer&#x27;s own agents and an announced partnership.</div><details><summary>Evidence (3)</summary><div class="claim">Draft status. <i>Source states</i> <a href="https://identity.trulioo.com/a2a/kya/v1">Trulioo, Know Your Agent (KYA) - A2A Extension v1</a>, Status and versioning lines. <span class="chk">(quote verified against the source)</span><blockquote>“Status: draft normative (v1).”</blockquote></div><div class="claim">Trulioo&#x27;s own index. <i>Source states</i> <a href="https://agents.trulioo.com/.well-known/agents.json">Trulioo, agents.trulioo.com/.well-known/agents.json (KYA agent index)</a>, description. <span class="chk">(quote verified against the source)</span><blockquote>“Summary: KYA agent index. Identifiers resolve at the issuer; the issuer&#x27;s signed attestation is in each A2A card; the mirrored values are non-authoritative.”</blockquote></div><div class="claim">Worldpay partnership. <i>Source states</i> <a href="https://www.worldpay.com/en/press-releases/worldpay-and-trulioo-collaborate-embed-trust-agentic-commerce">Worldpay press release, Worldpay and Trulioo Collaborate to Embed Trust in the Agentic Commerce Era</a>, Press release, closing notes. <span class="chk">(quote verified against the source)</span><blockquote>“Know Your Agent (KYA) framework which is powered by a Digital Agent Passport was developed by Trulioo in partnership with PayOS.”</blockquote></div></details></td></tr><tr><td class="prop">Building blocks<span class="q">Which standards does it build on (with RFC numbers)? Note non-standard dependencies (vendor programmes) and deprecated parts.</span></td><td class="">Compact JWS with EdDSA (Ed25519) for the attestation, verified against a JWKS that Trulioo publishes; SD-JWT VC with type metadata and a key-binding JWT (holder-of-key via cnf) for the DAP; RFC 7638 JWK thumbprints and RFC 8785 (JCS) canonicalisation inside the card fingerprint; A2A Agent Card extensions as the carrier. A transparency log for attestations is mentioned in deployment, with self-cosigned heads.<details><summary>Evidence (4)</summary><div class="claim">Key-binding JWT for the DAP. <i>Source states</i> <a href="https://identity.trulioo.com/a2a/kya/v1">Trulioo, Know Your Agent (KYA) - A2A Extension v1</a>, The dap reference (optional, v3). <span class="chk">(quote verified against the source)</span><blockquote>“while a DAP is a ≤600s credential that only means anything when presented with a Key-Binding JWT”</blockquote></div><div class="claim">Fingerprint inputs. <i>Source states</i> <a href="https://agents.trulioo.com/mcp/a2a/v1">Trulioo, A2A Agent Card of the Trulioo MCP Server</a>, _note. <span class="chk">(quote verified against the source)</span><blockquote>“agent_key is the agent&#x27;s own public key (OKP/Ed25519): its RFC 7638 thumbprint is the FIRST input to the fingerprint,”</blockquote></div><div class="claim">SD-JWT VC type name. <i>Source states</i> <a href="https://identity.trulioo.com/vct/agent-profile.1">Trulioo, SD-JWT VC type metadata for the Trulioo Digital Agent Profile (vct agent-profile.1)</a>, display. <span class="chk">(quote verified against the source)</span><blockquote>“Trulioo Digital Agent Profile”</blockquote></div><div class="claim">Self-cosigned transparency. <i>Source states</i> <a href="https://agents.trulioo.com/.well-known/agents.json">Trulioo, agents.trulioo.com/.well-known/agents.json (KYA agent index)</a>, issuer_posture. <span class="chk">(quote verified against the source)</span><blockquote>“&quot;witness&quot;: &quot;self-cosigned&quot;”</blockquote></div></details></td></tr><tr class="group"><td colspan="2">Who is being identified?</td></tr><tr><td class="prop">Identifier<span class="q">What does the agent identifier look like, and what does it actually name (client application, agent provider, the provider&#x27;s key or URL, a domain, the individual agent)?</span></td><td class="green"><span class="badge">Addressed</span><br>Yes. The attestation&#x27;s subject is the agent&#x27;s fingerprint, a hash whose first input is the RFC 7638 thumbprint of the agent&#x27;s own public key, plus its name and interface URL; a relying party can recompute it from the card. Trulioo also assigns an agent_id and a build_id (optional members). The identifier names the agent&#x27;s key and card, not the operating organisation, which is named separately in the DAP.<div class="meta">Required by the specification · requirement level: MUST</div><div class="meta">Why this rating: The identifier is derived from the agent&#x27;s own key (rated like ACK-ID and World AgentKit); the calibration examples name a client application or provider key and are yellow.</div><details><summary>Evidence (3)</summary><div class="claim">Fingerprint must match the card and sub. <i>Source states</i> <a href="https://identity.trulioo.com/a2a/kya/v1">Trulioo, Know Your Agent (KYA) - A2A Extension v1</a>, Normative rules. <span class="chk">(quote verified against the source)</span><blockquote>“fingerprint MUST equal the recomputed card fingerprint AND the JWS sub;”</blockquote></div><div class="claim">Fingerprint built from the agent&#x27;s key. <i>Source states</i> <a href="https://agents.trulioo.com/mcp/a2a/v1">Trulioo, A2A Agent Card of the Trulioo MCP Server</a>, _note. <span class="chk">(quote verified against the source)</span><blockquote>“agent_key is the agent&#x27;s own public key (OKP/Ed25519): its RFC 7638 thumbprint is the FIRST input to the fingerprint,”</blockquote></div><div class="claim">agent_id and build_id are optional members. <i>Source states</i> <a href="https://identity.trulioo.com/a2a/kya/v1">Trulioo, Know Your Agent (KYA) - A2A Extension v1</a>, Status and versioning lines. <span class="chk">(quote verified against the source)</span><blockquote>“agent_id/build_id (v2) and dap (v3) were added this way”</blockquote></div></details></td></tr><tr><td class="prop">Agent instance identifier<span class="q">Can the service tell which specific agent instance sent the request, not just which application or provider?</span></td><td class="red"><span class="badge">Not addressed</span><br>No. The fingerprint and agent_id name an agent identity and the build_id names a build of its code. Neither the attestation nor the DAP&#x27;s listed claims identify a running instance; the DAP&#x27;s key-binding proof is tied to one verifier&#x27;s audience and nonce, which identifies a presentation, not an instance.<div class="meta">Not addressed by the specification</div><div class="meta">Why this rating: No per-instance identifier (same as all three calibration examples).</div><details><summary>Evidence (2)</summary><div class="claim">Key binding is per verifier and nonce. <i>Source states</i> <a href="https://identity.trulioo.com/a2a/kya/v1">Trulioo, Know Your Agent (KYA) - A2A Extension v1</a>, The dap reference (optional, v3). <span class="chk">(quote verified against the source)</span><blockquote>“bound to one verifier&#x27;s audience and nonce.”</blockquote></div><div class="claim">Searched the extension&#x27;s block fields and the DAP claim list (agent_id, build_id, operator, assurance, screening, principal_assertion, status_reference) for an instance identifier. None is defined. <i>Not found in</i> <a href="https://identity.trulioo.com/vct/agent-profile.1">Trulioo, SD-JWT VC type metadata for the Trulioo Digital Agent Profile (vct agent-profile.1)</a>, claims.</div></details></td></tr><tr><td class="prop">Acting for (authority)<span class="q">Does the service learn whom the agent is acting for (user, consumer, organisation)? Is this required, optional, or only possible through another party?</span></td><td class="yellow"><span class="badge">Partly addressed</span><br>Partly, through the optional DAP. The DAP names the KYB-verified operator (legal name, entity type, jurisdiction, registration number) and carries a &#x27;principal assertion&#x27; claim, whose content is not specified in public text. The card&#x27;s attestation itself carries no operator or user. Because the DAP reference is optional, a relying party cannot count on learning whom the agent acts for.<div class="meta">Optional in the specification · requirement level: MAY*</div><div class="meta">Why this rating: The organisation and a principal claim are defined but only in an optional credential (as Visa TAP&#x27;s optional consumer object).</div><details><summary>Evidence (4)</summary><div class="claim">The DAP reference is optional. <i>Source states</i> <a href="https://identity.trulioo.com/a2a/kya/v1">Trulioo, Know Your Agent (KYA) - A2A Extension v1</a>, The dap reference (optional, v3). <span class="chk">(quote verified against the source)</span><blockquote>“A third, OPTIONAL member points at the agent&#x27;s Digital Agent Profile.”</blockquote></div><div class="claim">Operator named in the DAP. <i>Source states</i> <a href="https://identity.trulioo.com/vct/agent-profile.1">Trulioo, SD-JWT VC type metadata for the Trulioo Digital Agent Profile (vct agent-profile.1)</a>, description. <span class="chk">(quote verified against the source)</span><blockquote>“Identifies an AI agent and the KYB/KYC-verified organization accountable for it, with a composite assurance grade.”</blockquote></div><div class="claim">Principal assertion claim. <i>Source states</i> <a href="https://identity.trulioo.com/vct/agent-profile.1">Trulioo, SD-JWT VC type metadata for the Trulioo Digital Agent Profile (vct agent-profile.1)</a>, claims. <span class="chk">(quote verified against the source)</span><blockquote>“Principal assertion”</blockquote></div><div class="claim">Searched the extension for a definition of the principal assertion or of a user or consumer identity. None is given. <i>Not found in</i> <a href="https://identity.trulioo.com/a2a/kya/v1">Trulioo, Know Your Agent (KYA) - A2A Extension v1</a>, The KYA block (params); The dap reference (optional, v3).</div></details></td></tr><tr class="group"><td colspan="2">Credential and validity</td></tr><tr><td class="prop">Credential type<span class="q">What credential does the service receive on each request (bearer token, HTTP Message Signature, mTLS certificate, verifiable credential)? What exactly is signed or bound (host, path, time, nonce, body)? Is it proof of possession?</span></td><td class="yellow"><span class="badge">Partly addressed</span><br>Partly. The required credential is an issuer-signed attestation inside the agent&#x27;s public Agent Card; anyone who reads the card can copy it, so it does not prove the presenter is the agent. Proof of possession comes only from the optional DAP, an SD-JWT presented with a key-binding JWT for one verifier&#x27;s audience and nonce, signed with the agent&#x27;s key. Neither is defined as a signature on each HTTP request.<div class="meta">Optional in the specification</div><div class="meta">Why this rating: A proof-of-possession credential exists only in the optional DAP; the mandatory attestation is a public document, not a per-request credential.</div><details><summary>Evidence (3)</summary><div class="claim">The attestation is a compact JWS in the card. <i>Source states</i> <a href="https://identity.trulioo.com/a2a/kya/v1">Trulioo, Know Your Agent (KYA) - A2A Extension v1</a>, The KYA block (params). <span class="chk">(quote verified against the source)</span><blockquote>“attestation is the authoritative compact JWS a verifier MUST check;”</blockquote></div><div class="claim">Why the DAP is not inlined. <i>Source states</i> <a href="https://identity.trulioo.com/a2a/kya/v1">Trulioo, Know Your Agent (KYA) - A2A Extension v1</a>, The dap reference (optional, v3). <span class="chk">(quote verified against the source)</span><blockquote>“Inlining one would ship bytes past their exp, discard the holder-of-key proof (any card reader could replay”</blockquote></div><div class="claim">Hosting a card proves no key possession. <i>Source states</i> <a href="https://agents.trulioo.com/">Trulioo, Agent Directory (agents.trulioo.com)</a>, Directory page. <span class="chk">(quote verified against the source)</span><blockquote>“does not establish control of the agent&#x27;s runtime domain or possession of its private key.”</blockquote></div></details></td></tr><tr><td class="prop">Credential lifetime<span class="q">How long is the credential valid? Is the limit a MUST, a SHOULD or unspecified? Is the verifier told to reject longer ones?</span></td><td class="yellow"><span class="badge">Partly addressed</span><br>Mixed. The extension states that a DAP is a credential of at most 600 seconds and is bound to one verifier&#x27;s nonce. The attestation carries iat and exp, but the public text gives no maximum lifetime and no rule for verifiers beyond verifying it; Trulioo&#x27;s own published attestation is valid for about one month. Because the short-lived DAP is optional, the credential a relying party always gets has no specified limit.<div class="meta">Optional in the specification</div><div class="meta">Why this rating: A short limit exists only for the optional DAP and is stated as a property, not as a verifier rule; the required attestation&#x27;s lifetime is unspecified.</div><details><summary>Evidence (3)</summary><div class="claim">600-second DAP. <i>Source states</i> <a href="https://identity.trulioo.com/a2a/kya/v1">Trulioo, Know Your Agent (KYA) - A2A Extension v1</a>, The dap reference (optional, v3). <span class="chk">(quote verified against the source)</span><blockquote>“while a DAP is a ≤600s credential that only means anything when presented with a Key-Binding JWT”</blockquote></div><div class="claim">Attestation claims include exp. <i>Source states</i> <a href="https://identity.trulioo.com/a2a/kya/v1">Trulioo, Know Your Agent (KYA) - A2A Extension v1</a>, The KYA block (params). <span class="chk">(quote verified against the source)</span><blockquote>“The JWS payload (decode attestation) carries the header claims iss, sub (=fingerprint), iat, exp”</blockquote></div><div class="claim">Deployed attestation validity (example). <i>Source states</i> <a href="https://agents.trulioo.com/.well-known/agents.json">Trulioo, agents.trulioo.com/.well-known/agents.json (KYA agent index)</a>, agents[].attestation. <span class="chk">(quote verified against the source)</span><blockquote>“&quot;valid_until&quot;: &quot;2026-12-23T13:00:21.710740634Z&quot;”</blockquote></div></details></td></tr><tr><td class="prop">Validity (credential validation)<span class="q">Can the service check that the credential is genuine, current and unaltered, without a prior relationship with the agent? What does it check, and against what?</span></td><td class="green"><span class="badge">Addressed</span><br>Yes. A verifier must verify the attestation, resolving the key by kid from Trulioo&#x27;s JWKS and using that key&#x27;s algorithm (never alg none), must check that the fingerprint equals both the recomputed card fingerprint and the JWS sub, and must treat verified false as a hard reject. It can also look up the attestation by fingerprint at a public Trulioo endpoint. No prior relationship with the agent is needed.<div class="meta">Required by the specification · requirement level: MUST</div><div class="meta">Why this rating: Verifiable against published keys with no prior relationship (same as all three calibration examples).</div><details><summary>Evidence (4)</summary><div class="claim">Must verify; display is a copy. <i>Source states</i> <a href="https://identity.trulioo.com/a2a/kya/v1">Trulioo, Know Your Agent (KYA) - A2A Extension v1</a>, Normative rules. <span class="chk">(quote verified against the source)</span><blockquote>“A verifier MUST verify it and MUST NOT trust display on its own (display is a convenience copy).”</blockquote></div><div class="claim">Key by kid from JWKS. <i>Source states</i> <a href="https://identity.trulioo.com/a2a/kya/v1">Trulioo, Know Your Agent (KYA) - A2A Extension v1</a>, Normative rules. <span class="chk">(quote verified against the source)</span><blockquote>“Signature verification MUST resolve the key by kid from the issuer JWKS”</blockquote></div><div class="claim">verified:false rejected. <i>Source states</i> <a href="https://identity.trulioo.com/a2a/kya/v1">Trulioo, Know Your Agent (KYA) - A2A Extension v1</a>, Normative rules. <span class="chk">(quote verified against the source)</span><blockquote>“Treat verified:false as a hard reject.”</blockquote></div><div class="claim">Public lookup. <i>Source states</i> <a href="https://identity.trulioo.com/a2a/kya/v1">Trulioo, Know Your Agent (KYA) - A2A Extension v1</a>, Verify an agent. <span class="chk">(quote verified against the source)</span><blockquote>“or look up by fingerprint (public, no key):”</blockquote></div></details></td></tr><tr class="group"><td colspan="2">Authentication and authorization</td></tr><tr><td class="prop">Authentication of the agent or user<span class="q">Does the receiving service itself authenticate the party making the request (the individual agent or the user)? Who exactly is authenticated, and by whom?</span></td><td class="yellow"><span class="badge">Partly addressed</span><br>Partly. Verifying the attestation proves Trulioo vouched for a card, not that the party talking to the relying party is that agent. Only the optional DAP, presented with a key-binding JWT signed by the agent&#x27;s own key for this verifier&#x27;s audience and nonce, authenticates the agent. No user is authenticated by the relying party.<div class="meta">Optional in the specification</div><div class="meta">Why this rating: Per-agent proof of possession is defined but only in the optional DAP (green would need it by default, as in ACK-ID).</div><details><summary>Evidence (3)</summary><div class="claim">Key binding to one verifier. <i>Source states</i> <a href="https://identity.trulioo.com/a2a/kya/v1">Trulioo, Know Your Agent (KYA) - A2A Extension v1</a>, The dap reference (optional, v3). <span class="chk">(quote verified against the source)</span><blockquote>“bound to one verifier&#x27;s audience and nonce.”</blockquote></div><div class="claim">Only the agent holds the key. <i>Source states</i> <a href="https://identity.trulioo.com/a2a/kya/v1">Trulioo, Know Your Agent (KYA) - A2A Extension v1</a>, The dap reference (optional, v3). <span class="chk">(quote verified against the source)</span><blockquote>“only the agent holds the cnf private key, so the issuer cannot present on its behalf.”</blockquote></div><div class="claim">A card proves no key possession. <i>Source states</i> <a href="https://agents.trulioo.com/">Trulioo, Agent Directory (agents.trulioo.com)</a>, Directory page. <span class="chk">(quote verified against the source)</span><blockquote>“does not establish control of the agent&#x27;s runtime domain or possession of its private key.”</blockquote></div></details></td></tr><tr><td class="prop">Scoped authorization<span class="q">Does the protocol tell the service what the agent is allowed to do (scopes, per-action limits)? How fine-grained is it?</span></td><td class="green"><span class="badge">Addressed</span><br>Yes. The attestation must carry allowed_scopes, the signed actions recorded for the agent (e.g. kyc.verify, or purchase in the spec&#x27;s example), and the relying party enforces them at the handshake, not Trulioo. The product page says the credential records the agent&#x27;s permitted scope. The public text defines no constraints such as amounts or merchants; Trulioo&#x27;s tools mention spend mandates, which are not specified there.<div class="meta">Required by the specification · requirement level: MUST*</div><div class="meta">Why this rating: Scoped permissions the service enforces (as MCP Authorization), though limited to scope names in the public text.</div><details><summary>Evidence (3)</summary><div class="claim">Scopes are signed actions. <i>Source states</i> <a href="https://identity.trulioo.com/a2a/kya/v1">Trulioo, Know Your Agent (KYA) - A2A Extension v1</a>, Normative rules. <span class="chk">(quote verified against the source)</span><blockquote>“allowed_scopes are the mandate&#x27;s signed actions - signed + auditable,”</blockquote></div><div class="claim">Enforced by the relying party. <i>Source states</i> <a href="https://identity.trulioo.com/a2a/kya/v1">Trulioo, Know Your Agent (KYA) - A2A Extension v1</a>, Normative rules. <span class="chk">(quote verified against the source)</span><blockquote>“but enforced by the relying party at the handshake, not by Trulioo.”</blockquote></div><div class="claim">Scope recorded in the credential. <i>Source states</i> <a href="https://www.trulioo.com/products/kya-verification">Trulioo, Know Your Agent (KYA) product page</a>, Product page. <span class="chk">(quote verified against the source)</span><blockquote>“Issue a signed, time-bound credential that records the agent&#x27;s permitted scope and can be revoked when necessary.”</blockquote></div></details></td></tr><tr><td class="prop">Human approval<span class="q">Does the protocol include a step where a person approves the agent&#x27;s access or action? Can the service ask for it?</span></td><td class="red"><span class="badge">Not addressed</span><br>Not in the public specification. Trulioo&#x27;s KYA material says the framework captures user consent, and the DAP has a &#x27;principal assertion&#x27; claim, but the extension and the DAP type metadata define no consent step, consent format or way for a relying party to request approval. The details may be in Trulioo&#x27;s gated documentation.<div class="meta">Not addressed by the specification</div><div class="meta">Why this rating: No approval step is defined in the public normative text; marketing claims are not counted (native-only rule).</div><details><summary>Evidence (2)</summary><div class="claim">Marketing claim of consent capture. <i>Source states</i> <a href="https://www.trulioo.com/?p=51039">Trulioo, What is Know Your Agent (KYA)? (KYA white paper landing page)</a>, Frequently Asked Questions. <span class="chk">(quote verified against the source)</span><blockquote>“With KYA, Trulioo and PayOS verify the developer&#x27;s identity, lock source code, capture user consent, issue a Digital Agent Passport (DAP), and validate each agent action.”</blockquote></div><div class="claim">Searched the KYA A2A extension (all sections) and the DAP type metadata for consent, approval or user interaction. None is defined. <i>Not found in</i> <a href="https://identity.trulioo.com/a2a/kya/v1">Trulioo, Know Your Agent (KYA) - A2A Extension v1</a>, All sections.</div></details></td></tr><tr class="group"><td colspan="2">Trust</td></tr><tr><td class="prop">Trust (who vouches for the agent)<span class="q">Once the credential is valid, why should the service rely on the party behind it? Who vouches for the agent (a central authority, the authorization server and the user&#x27;s consent, a registry, nobody)?</span></td><td class="green"><span class="badge">Addressed</span><br>Trulioo, as issuer. It verifies the organisation responsible for the agent (KYB and AML), assesses the agent, and only then signs the attestation and DAP that relying parties verify against its keys; the DAP adds a trust tier and screening result. The spec deliberately gives no ordinal trust score. Trulioo&#x27;s own index states that its transparency log is self-cosigned without independent witnesses.<div class="meta">Required by the specification</div><div class="meta">Why this rating: A named party (Trulioo) vouches and relying parties accept only what it signs (same as Visa TAP).</div><details><summary>Evidence (3)</summary><div class="claim">Organisation checks. <i>Source states</i> <a href="https://www.trulioo.com/products/kya-verification">Trulioo, Know Your Agent (KYA) product page</a>, Product page. <span class="chk">(quote verified against the source)</span><blockquote>“Complete Know Your Business (KYB) and Anti-Money Laundering (AML) checks for the entity responsible for the agent”</blockquote></div><div class="claim">No ordinal trust score. <i>Source states</i> <a href="https://identity.trulioo.com/a2a/kya/v1">Trulioo, Know Your Agent (KYA) - A2A Extension v1</a>, Normative rules. <span class="chk">(quote verified against the source)</span><blockquote>“There is deliberately no ordinal trust score (not audit-defensible).”</blockquote></div><div class="claim">Self-cosigned witness. <i>Source states</i> <a href="https://agents.trulioo.com/.well-known/agents.json">Trulioo, agents.trulioo.com/.well-known/agents.json (KYA agent index)</a>, issuer_posture. <span class="chk">(quote verified against the source)</span><blockquote>“&quot;witness&quot;: &quot;self-cosigned&quot;”</blockquote></div></details></td></tr><tr class="group"><td colspan="2">Response and accountability</td></tr><tr><td class="prop">Revocation<span class="q">Does the protocol define a way to revoke an agent&#x27;s access? Who can revoke what, how fast does it take effect at the service, and at what granularity (one instance, one user, a whole provider)?</span></td><td class="yellow"><span class="badge">Partly addressed</span><br>Partly. Trulioo says the credential can be revoked, the DAP carries a revocation status claim, and a screening hit or review drives revocation; a relying party can re-check an agent by fingerprint at Trulioo&#x27;s public endpoint, and Trulioo&#x27;s card notes say the issuer decides whether an identity is currently unrevoked. The public text does not define the status mechanism, how often to check, or a verifier obligation to check, and the card&#x27;s attestation can stay valid for weeks.<div class="meta">Optional in the specification</div><div class="meta">Why this rating: Revocation exists and is per agent, but checking it is optional and its mechanism is not publicly specified (calibration examples are red because they define none).</div><details><summary>Evidence (4)</summary><div class="claim">Revocable credential. <i>Source states</i> <a href="https://www.trulioo.com/products/kya-verification">Trulioo, Know Your Agent (KYA) product page</a>, Product page. <span class="chk">(quote verified against the source)</span><blockquote>“Issue a signed, time-bound credential that records the agent&#x27;s permitted scope and can be revoked when necessary.”</blockquote></div><div class="claim">Revocation status claim in the DAP. <i>Source states</i> <a href="https://identity.trulioo.com/vct/agent-profile.1">Trulioo, SD-JWT VC type metadata for the Trulioo Digital Agent Profile (vct agent-profile.1)</a>, claims. <span class="chk">(quote verified against the source)</span><blockquote>“Revocation status”</blockquote></div><div class="claim">Screening drives revocation. <i>Source states</i> <a href="https://identity.trulioo.com/a2a/kya/v1">Trulioo, Know Your Agent (KYA) - A2A Extension v1</a>, Normative rules. <span class="chk">(quote verified against the source)</span><blockquote>“present only when a screen ran (a hit/review drives revocation) - not carried on this block.”</blockquote></div><div class="claim">Issuer is the source of status. <i>Source states</i> <a href="https://agents.trulioo.com/mcp/a2a/v1">Trulioo, A2A Agent Card of the Trulioo MCP Server</a>, _note. <span class="chk">(quote verified against the source)</span><blockquote>“the issuer still says whether the identity is currently verified and unrevoked.”</blockquote></div></details></td></tr><tr><td class="prop">Contact and escalation<span class="q">Can the service contact whoever is responsible for the agent (agent provider, user, model provider) if something goes wrong? Is a contact field required, optional or absent?</span></td><td class="red"><span class="badge">Not addressed</span><br>No. Neither the attestation nor the DAP claims include a contact or escalation field. The DAP does name the operator&#x27;s legal name, jurisdiction and registration number, so a relying party could find the accountable organisation through public registries, and Trulioo as issuer could act as a de facto route, but no process is defined.<div class="meta">Not addressed by the specification</div><div class="meta">Why this rating: No contact field or process is defined (same as all three calibration examples).</div><details><summary>Evidence (2)</summary><div class="claim">Operator identity in the DAP. <i>Source states</i> <a href="https://identity.trulioo.com/vct/agent-profile.1">Trulioo, SD-JWT VC type metadata for the Trulioo Digital Agent Profile (vct agent-profile.1)</a>, claims. <span class="chk">(quote verified against the source)</span><blockquote>“Registration number”</blockquote></div><div class="claim">Searched the extension and the DAP claim list for contact, support, abuse or escalation fields. None is defined. <i>Not found in</i> <a href="https://identity.trulioo.com/a2a/kya/v1">Trulioo, Know Your Agent (KYA) - A2A Extension v1</a>, All sections.</div></details></td></tr><tr class="group"><td colspan="2">Monitoring and provenance</td></tr><tr><td class="prop">Cross-party signalling<span class="q">Can one service warn others about a misbehaving agent (shared signals, reputation, abuse reports)?</span></td><td class="red"><span class="badge">Not addressed</span><br>No. Trulioo monitors organisations and agents and updates profiles when material information changes, and screening results can lead to revocation, but this is the issuer&#x27;s own monitoring. The public text defines no way for a relying party to report a misbehaving agent or to share signals with other relying parties.<div class="meta">Not addressed by the specification</div><div class="meta">Why this rating: No signalling between services is defined; issuer-side monitoring is outside the relying party&#x27;s reach (same colour as the calibration examples).</div><details><summary>Evidence (2)</summary><div class="claim">Issuer monitoring. <i>Source states</i> <a href="https://www.trulioo.com/products/kya-verification">Trulioo, Know Your Agent (KYA) product page</a>, Product page. <span class="chk">(quote verified against the source)</span><blockquote>“Monitor the organization and agent signals together, and update the profile when material information changes.”</blockquote></div><div class="claim">Searched the extension for reporting or feedback from relying parties. None is defined. <i>Not found in</i> <a href="https://identity.trulioo.com/a2a/kya/v1">Trulioo, Know Your Agent (KYA) - A2A Extension v1</a>, All sections.</div></details></td></tr><tr><td class="prop">Model identity<span class="q">Does the service learn which AI model (and version) is behind the agent? Is it verifiable or self-asserted?</span></td><td class="red"><span class="badge">Not addressed</span><br>No. The attestation and DAP can carry a build identifier and a code digest of the agent&#x27;s software, which describe the agent&#x27;s build, but nothing names the AI model behind it. Trulioo&#x27;s own published attestation marks its build as not verified.<div class="meta">Not addressed by the specification</div><div class="meta">Why this rating: Nothing identifies the model; build provenance is a different property (same colour as the calibration examples).</div><details><summary>Evidence (2)</summary><div class="claim">Build is a discriminator, not a model. <i>Source states</i> <a href="https://agents.trulioo.com/mcp/a2a/v1">Trulioo, A2A Agent Card of the Trulioo MCP Server</a>, _note. <span class="chk">(quote verified against the source)</span><blockquote>“under domain &quot;trulioo-agent-fp:v2&quot;) is retained as the BUILD discriminator.”</blockquote></div><div class="claim">Searched the extension and the DAP claim list for a model field. None is defined. <i>Not found in</i> <a href="https://identity.trulioo.com/vct/agent-profile.1">Trulioo, SD-JWT VC type metadata for the Trulioo Digital Agent Profile (vct agent-profile.1)</a>, claims.</div></details></td></tr></tbody></table></div><h2 id="sources">Sources</h2><ul class="plain"><li><a href="https://identity.trulioo.com/a2a/kya/v1">Trulioo, Know Your Agent (KYA) - A2A Extension v1</a> (draft normative (v1), claim generation v3, accessed 2026-11-28)</li><li><a href="https://identity.trulioo.com/vct/agent-profile.1">Trulioo, SD-JWT VC type metadata for the Trulioo Digital Agent Profile (vct agent-profile.1)</a> (agent-profile.1, accessed 2026-11-28)</li><li><a href="https://www.trulioo.com/products/kya-verification">Trulioo, Know Your Agent (KYA) product page</a> (accessed 2026-11-28)</li><li><a href="https://www.trulioo.com/?p=51039">Trulioo, What is Know Your Agent (KYA)? (KYA white paper landing page)</a> (accessed 2026-11-28)</li><li><a href="https://agents.trulioo.com/.well-known/agents.json">Trulioo, agents.trulioo.com/.well-known/agents.json (KYA agent index)</a> (updated 2026-11-23, accessed 2026-11-28)</li><li><a href="https://agents.trulioo.com/mcp/a2a/v1">Trulioo, A2A Agent Card of the Trulioo MCP Server</a> (card version 1.0.0, accessed 2026-11-28)</li><li><a href="https://agents.trulioo.com/">Trulioo, Agent Directory (agents.trulioo.com)</a> (accessed 2026-11-28)</li><li><a href="https://www.worldpay.com/en/press-releases/worldpay-and-trulioo-collaborate-embed-trust-agentic-commerce">Worldpay press release, Worldpay and Trulioo Collaborate to Embed Trust in the Agentic Commerce Era</a> (2025-08-14)</li></ul><h2>Notes</h2><ul class="plain"><li>Name collision: Trulioo&#x27;s 2025 materials (with PayOS and Worldpay) call the credential the Digital Agent Passport; its current normative pages and type metadata call it the Digital Agent Profile, and the product page uses both. Both are treated as the same &#x27;DAP&#x27;. &#x27;Know Your Agent (KYA)&#x27; is also used by other vendors and papers; this analysis covers Trulioo&#x27;s.</li><li>The only public normative text is the KYA A2A Extension v1 (&#x27;draft normative&#x27;). The DAP definition page linked from it (lumina.trulioo.com/dap.html) and the extension&#x27;s JSON schema could not be retrieved; Trulioo&#x27;s developer documentation requires a sign-in, and the KYA white paper is behind a form. Ratings rely on the public text only.</li><li>The live agent index and Agent Card on agents.trulioo.com are deployment artefacts, used as evidence of how the extension is used, not as specification. The directory page contains guidance addressed to automated readers (e.g. read agents.json directly, check issuer_posture); it was treated as data.</li><li>Trulioo&#x27;s pages mix RFC 2119 keywords (MUST) with ordinary words; requirement tags with an asterisk mark lowercase or descriptive statements.</li><li>All Trulioo and Worldpay pages block scripted downloads, so quotes were checked with a web tool (WEB-OK); some quotes are short fragments because of the tool&#x27;s quote limit. Markdown formatting (bold, code) in the source was dropped from quotes. The FAQ quote on consent was taken from search-result page text after the web tool&#x27;s usage limit was reached.</li></ul><h2>Open questions</h2><ul class="plain"><li>How does a relying party obtain and verify a DAP in practice (presentation endpoint protocol, key-binding JWT claims), and is it required for any rail?</li><li>What does the DAP&#x27;s &#x27;principal assertion&#x27; contain, and does it represent the end user&#x27;s consent or only the operator?</li><li>Which revocation mechanism does the DAP&#x27;s status reference use, and is a relying party expected to check it on every interaction?</li><li>Where are user consent and spend mandates (mentioned in Trulioo&#x27;s marketing and MCP tools) specified, and are they part of the DAP?</li><li>Does any party other than Trulioo verify KYA attestations in production (e.g. Worldpay merchants or AP2 participants)?</li></ul><section class="about" id="about"><h2>About this analysis</h2><p>The protocol is assessed from the side of the service that receives an AI agent's request (e.g. a website, an API or a merchant), against three goals: access control, incident response and accountability. Each property is rated by what the protocol's own specification defines; features that other standards or parties could add are described but not counted. "Not addressed" does not mean the protocol is flawed: many protocols leave things out on purpose.</p><p>Every statement is backed by evidence from the sources (50 of 50 quotes verified word for word against the source). Ratings use rubric v2.1, analysed on 2026-11-28. This report was generated with the protocol-analyzer skill and should be reviewed by a person before it is relied on.</p></section></main><script type="application/json" id="protocol-analysis-data">{
+ "schema_version": "2.1",
+ "rubric_version": "2.1",
+ "analysed_on": "2026-11-28",
+ "protocol": {
+  "name": "Trulioo Digital Agent Passport",
+  "full_name": "Trulioo Know Your Agent (KYA): Digital Agent Passport / Digital Agent Profile (DAP) and the KYA A2A Extension v1",
+  "spec_version": "KYA A2A Extension v1 ('draft normative (v1)', claim generation v3) and DAP type metadata vct agent-profile.1; no dates shown",
+  "spec_date": "KYA announced 2025-08; pages accessed 2026-11-28",
+  "maintainer": "Trulioo (vendor), KYA framework first published with PayOS",
+  "newer_version_note": "The public pages show no dates and Trulioo's developer documentation requires a sign-in, so the analysed text may be incomplete or change without notice. The DAP definition page linked from the extension (lumina.trulioo.com/dap.html) could not be retrieved."
+ },
+ "profile": {
+  "id": "trulioo-digital-agent-passport",
+  "category": "credentials-trust",
+  "secondary_categories": [
+   "agentic-commerce",
+   "discovery-registry"
+  ],
+  "mechanisms": [
+   "signed-metadata",
+   "verifiable-credential",
+   "pop-token"
+  ],
+  "venue": "vendor",
+  "maturity": "draft",
+  "openness": "vendor-terms",
+  "layers": [
+   "metadata-document",
+   "token"
+  ],
+  "building_blocks": [
+   "JWS",
+   "JWT",
+   "SD-JWT VC",
+   "RFC 7638",
+   "RFC 8785",
+   "A2A Agent Card"
+  ],
+  "website": "https://identity.trulioo.com/a2a/kya/v1",
+  "first_published": "2025-08"
+ },
+ "review": {
+  "status": "draft",
+  "reviewed_by": "",
+  "reviewed_on": ""
+ },
+ "summary": [
+  "Trulioo's Digital Agent Passport is the credential at the centre of its Know Your Agent (KYA) framework, which applies identity checks used for customers and businesses (KYC, KYB) to AI agents. Trulioo verifies the organisation responsible for an agent, assesses the agent itself, and issues signed statements that other services can check before dealing with it. Trulioo introduced KYA with PayOS in August 2025 and announced work with Worldpay and Google's AP2. Its current pages call the credential the Digital Agent Profile; the only public normative text is a 'draft normative (v1)' extension for A2A Agent Cards, and the developer documentation is behind a sign-in.",
+  "An agent publishes an A2A Agent Card whose KYA extension carries a Trulioo-signed attestation (a compact JWS) stating whether the agent is verified, its allowed scopes, and a fingerprint derived from the agent's own public key. A relying party verifies the attestation against Trulioo's published keys, recomputes the fingerprint and can re-check status with Trulioo. The card can also point to the agent's DAP, a selectively disclosable credential valid for at most 600 seconds that names the accountable organisation and is presented with a key-binding proof for one verifier. Scopes are enforced by the relying party. Human consent, contact details, signals between services and model identity are not defined in the public text."
+ ],
+ "how_it_works": [
+  "The organisation operating an agent passes Trulioo's KYB and AML checks; Trulioo assesses the agent and records its fingerprint (built from the agent's own public key, name and interface) and its permitted scopes.",
+  "Trulioo issues a KYA attestation, a compact JWS (typ kya-attestation+jwt, EdDSA) carrying iss, sub (the fingerprint), iat, exp, verified and allowed_scopes, and the operator places it in the KYA extension of the agent's A2A Agent Card.",
+  "A relying party reads the card, fetches Trulioo's JWKS, verifies the attestation by kid, recomputes the card fingerprint and checks it equals the JWS sub, and rejects if verified is false. It can also look the fingerprint up at Trulioo for current status.",
+  "Optionally, the relying party obtains the agent's Digital Agent Profile from an agent-hosted presentation endpoint: an SD-JWT credential of at most 600 seconds naming the operator, trust tier, screening result, principal assertion and revocation status, presented with a key-binding JWT for that relying party's audience and nonce.",
+  "The relying party decides whether to deal with the agent and enforces the allowed scopes itself."
+ ],
+ "sources": [
+  {
+   "id": "kya-ext",
+   "title": "Trulioo, Know Your Agent (KYA) - A2A Extension v1",
+   "url": "https://identity.trulioo.com/a2a/kya/v1",
+   "version": "draft normative (v1), claim generation v3",
+   "date": "accessed 2026-11-28",
+   "kind": "primary"
+  },
+  {
+   "id": "dap-vct",
+   "title": "Trulioo, SD-JWT VC type metadata for the Trulioo Digital Agent Profile (vct agent-profile.1)",
+   "url": "https://identity.trulioo.com/vct/agent-profile.1",
+   "version": "agent-profile.1",
+   "date": "accessed 2026-11-28",
+   "kind": "primary"
+  },
+  {
+   "id": "kya-product",
+   "title": "Trulioo, Know Your Agent (KYA) product page",
+   "url": "https://www.trulioo.com/products/kya-verification",
+   "version": "",
+   "date": "accessed 2026-11-28",
+   "kind": "primary"
+  },
+  {
+   "id": "kya-faq",
+   "title": "Trulioo, What is Know Your Agent (KYA)? (KYA white paper landing page)",
+   "url": "https://www.trulioo.com/?p=51039",
+   "version": "",
+   "date": "accessed 2026-11-28",
+   "kind": "primary"
+  },
+  {
+   "id": "kya-index",
+   "title": "Trulioo, agents.trulioo.com/.well-known/agents.json (KYA agent index)",
+   "url": "https://agents.trulioo.com/.well-known/agents.json",
+   "version": "updated 2026-11-23",
+   "date": "accessed 2026-11-28",
+   "kind": "primary"
+  },
+  {
+   "id": "kya-card",
+   "title": "Trulioo, A2A Agent Card of the Trulioo MCP Server",
+   "url": "https://agents.trulioo.com/mcp/a2a/v1",
+   "version": "card version 1.0.0",
+   "date": "accessed 2026-11-28",
+   "kind": "primary"
+  },
+  {
+   "id": "kya-directory",
+   "title": "Trulioo, Agent Directory (agents.trulioo.com)",
+   "url": "https://agents.trulioo.com/",
+   "version": "",
+   "date": "accessed 2026-11-28",
+   "kind": "primary"
+  },
+  {
+   "id": "worldpay-pr",
+   "title": "Worldpay press release, Worldpay and Trulioo Collaborate to Embed Trust in the Agentic Commerce Era",
+   "url": "https://www.worldpay.com/en/press-releases/worldpay-and-trulioo-collaborate-embed-trust-agentic-commerce",
+   "version": "",
+   "date": "2025-08-14",
+   "kind": "primary"
+  }
+ ],
+ "rows": [
+  {
+   "id": "summary",
+   "group": "What is it?",
+   "property": "Summary",
+   "short": "Trulioo-signed agent attestations and short-lived agent profiles",
+   "answer": "Trulioo's Know Your Agent credential: after checking the organisation behind an agent, Trulioo signs an attestation carried in the agent's A2A Agent Card and can issue a short-lived, key-bound Digital Agent Profile, so a relying party can check offline that Trulioo verified the agent and which scopes it was approved for.",
+   "rating": "n/a",
+   "coverage": "n/a",
+   "requirement": "none",
+   "rating_reason": "",
+   "claims": [
+    {
+     "text": "Trulioo's definition.",
+     "type": "fact",
+     "source": "kya-product",
+     "section": "Product page",
+     "quote": "DAP is the verifiable, signed token representing an assessed agent, combining Agent Developer reputation and the Agent profile.",
+     "check": "WEB-OK",
+     "check_fp": "7c6530790c"
+    },
+    {
+     "text": "The normative extension.",
+     "type": "fact",
+     "source": "kya-ext",
+     "section": "Know Your Agent (KYA) - A2A Extension v1",
+     "quote": "The normative definition of the Trulioo KYA trust block carried on an A2A Agent Card.",
+     "check": "WEB-OK",
+     "check_fp": "621ed870bb"
+    }
+   ]
+  },
+  {
+   "id": "use_cases",
+   "group": "What is it?",
+   "property": "Use cases",
+   "short": "Vetting agents before A2A or commerce interactions",
+   "answer": "Any counterparty that must decide whether to deal with an agent: other agents and services using A2A, merchants and payment providers in agentic commerce (Trulioo lists rails such as UCP, AP2, ACP and x402). The attestation travels in a published metadata document (the A2A Agent Card), not in each HTTP request, and the optional DAP is presented per verifier session. The relying party itself verifies, using Trulioo's published keys.",
+   "rating": "n/a",
+   "coverage": "n/a",
+   "requirement": "none",
+   "rating_reason": "",
+   "claims": [
+    {
+     "text": "Attachment in the Agent Card.",
+     "type": "fact",
+     "source": "kya-ext",
+     "section": "Attachment",
+     "quote": "KYA attaches as an AgentExtension under capabilities.extensions[] (never a top-level card field).",
+     "check": "WEB-OK",
+     "check_fp": "7071bdae8f"
+    },
+    {
+     "text": "Information for counterparties.",
+     "type": "fact",
+     "source": "kya-product",
+     "section": "Product page",
+     "quote": "KYA gives counterparties identity, authorization, and credential-status information to inform access decisions.",
+     "check": "WEB-OK",
+     "check_fp": "cb105f7fe2"
+    },
+    {
+     "text": "Trulioo's own agents describe their scope of artifacts.",
+     "type": "fact",
+     "source": "kya-index",
+     "section": "agents[].commerce.limitations",
+     "quote": "Issues and verifies identity and delegated-authority artifacts; no checkout, payment initiation, or settlement.",
+     "check": "WEB-OK",
+     "check_fp": "02efc2623b"
+    }
+   ]
+  },
+  {
+   "id": "actors",
+   "group": "What is it?",
+   "property": "Parties involved",
+   "short": "Issuer, operator, agent, relying party",
+   "answer": "The public extension does not define roles formally. It names the issuer (Trulioo, at identity.trulioo.com), which signs attestations and DAPs and publishes its keys; the agent, which holds its own key and hosts the DAP presentation endpoint; and the relying party, which verifies and enforces scopes. The DAP names the operator, the KYB-verified organisation accountable for the agent. The product page describes the developer as the entity responsible for the agent.",
+   "rating": "n/a",
+   "coverage": "n/a",
+   "requirement": "none",
+   "rating_reason": "",
+   "claims": [
+    {
+     "text": "Only the agent can present the DAP.",
+     "type": "fact",
+     "source": "kya-ext",
+     "section": "The dap reference (optional, v3)",
+     "quote": "only the agent holds the cnf private key, so the issuer cannot present on its behalf.",
+     "check": "WEB-OK",
+     "check_fp": "e7eea6986c"
+    },
+    {
+     "text": "Relying party enforces scopes.",
+     "type": "fact",
+     "source": "kya-ext",
+     "section": "Normative rules",
+     "quote": "but enforced by the relying party at the handshake, not by Trulioo.",
+     "check": "WEB-OK",
+     "check_fp": "46d768c4e6"
+    },
+    {
+     "text": "Operator in the DAP.",
+     "type": "fact",
+     "source": "dap-vct",
+     "section": "description",
+     "quote": "Identifies an AI agent and the KYB/KYC-verified organization accountable for it, with a composite assurance grade.",
+     "check": "WEB-OK",
+     "check_fp": "ccb405c674"
+    },
+    {
+     "text": "Organisation checks.",
+     "type": "fact",
+     "source": "kya-product",
+     "section": "Product page",
+     "quote": "Complete Know Your Business (KYB) and Anti-Money Laundering (AML) checks for the entity responsible for the agent",
+     "check": "WEB-OK",
+     "check_fp": "dc06556029"
+    }
+   ]
+  },
+  {
+   "id": "status_adoption",
+   "group": "What is it?",
+   "property": "Status and adoption",
+   "short": "Draft normative v1; Trulioo's own agents",
+   "answer": "Draft. The extension is marked 'draft normative (v1)' and adds members by claim generation (v2, v3) under the same URI. Trulioo publishes attestations for its own agents (e.g. its MCP server) in a public index, and Worldpay announced it would bring the framework to merchants in August 2025. No independent relying party verifying it in production was found. Developer documentation requires a Trulioo sign-in.",
+   "rating": "yellow",
+   "coverage": "n/a",
+   "requirement": "none",
+   "rating_reason": "Yellow: still a draft, with deployments limited to the issuer's own agents and an announced partnership.",
+   "claims": [
+    {
+     "text": "Draft status.",
+     "type": "fact",
+     "source": "kya-ext",
+     "section": "Status and versioning lines",
+     "quote": "Status: draft normative (v1).",
+     "check": "WEB-OK",
+     "check_fp": "b5eecb1b73"
+    },
+    {
+     "text": "Trulioo's own index.",
+     "type": "fact",
+     "source": "kya-index",
+     "section": "description",
+     "quote": "Summary: KYA agent index. Identifiers resolve at the issuer; the issuer's signed attestation is in each A2A card; the mirrored values are non-authoritative.",
+     "check": "WEB-OK",
+     "check_fp": "eb9824c288"
+    },
+    {
+     "text": "Worldpay partnership.",
+     "type": "fact",
+     "source": "worldpay-pr",
+     "section": "Press release, closing notes",
+     "quote": "Know Your Agent (KYA) framework which is powered by a Digital Agent Passport was developed by Trulioo in partnership with PayOS.",
+     "check": "WEB-OK",
+     "check_fp": "19de66c6b0"
+    }
+   ]
+  },
+  {
+   "id": "building_blocks",
+   "group": "What is it?",
+   "property": "Building blocks",
+   "short": "JWS/JWT, SD-JWT VC, JWKS, A2A cards",
+   "answer": "Compact JWS with EdDSA (Ed25519) for the attestation, verified against a JWKS that Trulioo publishes; SD-JWT VC with type metadata and a key-binding JWT (holder-of-key via cnf) for the DAP; RFC 7638 JWK thumbprints and RFC 8785 (JCS) canonicalisation inside the card fingerprint; A2A Agent Card extensions as the carrier. A transparency log for attestations is mentioned in deployment, with self-cosigned heads.",
+   "rating": "n/a",
+   "coverage": "n/a",
+   "requirement": "none",
+   "rating_reason": "",
+   "claims": [
+    {
+     "text": "Key-binding JWT for the DAP.",
+     "type": "fact",
+     "source": "kya-ext",
+     "section": "The dap reference (optional, v3)",
+     "quote": "while a DAP is a ≤600s credential that only means anything when presented with a Key-Binding JWT",
+     "check": "WEB-OK",
+     "check_fp": "00dbcaec05"
+    },
+    {
+     "text": "Fingerprint inputs.",
+     "type": "fact",
+     "source": "kya-card",
+     "section": "_note",
+     "quote": "agent_key is the agent's own public key (OKP/Ed25519): its RFC 7638 thumbprint is the FIRST input to the fingerprint,",
+     "check": "WEB-OK",
+     "check_fp": "fd8bb74d6f"
+    },
+    {
+     "text": "SD-JWT VC type name.",
+     "type": "fact",
+     "source": "dap-vct",
+     "section": "display",
+     "quote": "Trulioo Digital Agent Profile",
+     "check": "WEB-OK",
+     "check_fp": "4a2e79dbd2"
+    },
+    {
+     "text": "Self-cosigned transparency.",
+     "type": "fact",
+     "source": "kya-index",
+     "section": "issuer_posture",
+     "quote": "\"witness\": \"self-cosigned\"",
+     "check": "WEB-OK",
+     "check_fp": "391f90ee67"
+    }
+   ]
+  },
+  {
+   "id": "identifier",
+   "group": "Who is being identified?",
+   "property": "Identifier",
+   "short": "Fingerprint of the agent's own key and card",
+   "answer": "Yes. The attestation's subject is the agent's fingerprint, a hash whose first input is the RFC 7638 thumbprint of the agent's own public key, plus its name and interface URL; a relying party can recompute it from the card. Trulioo also assigns an agent_id and a build_id (optional members). The identifier names the agent's key and card, not the operating organisation, which is named separately in the DAP.",
+   "rating": "green",
+   "coverage": "required",
+   "requirement": "MUST",
+   "rating_reason": "Green: the identifier is derived from the agent's own key (rated like ACK-ID and World AgentKit); the calibration examples name a client application or provider key and are yellow.",
+   "claims": [
+    {
+     "text": "Fingerprint must match the card and sub.",
+     "type": "fact",
+     "source": "kya-ext",
+     "section": "Normative rules",
+     "quote": "fingerprint MUST equal the recomputed card fingerprint AND the JWS sub;",
+     "check": "WEB-OK",
+     "check_fp": "4e292d8b23"
+    },
+    {
+     "text": "Fingerprint built from the agent's key.",
+     "type": "fact",
+     "source": "kya-card",
+     "section": "_note",
+     "quote": "agent_key is the agent's own public key (OKP/Ed25519): its RFC 7638 thumbprint is the FIRST input to the fingerprint,",
+     "check": "WEB-OK",
+     "check_fp": "fd8bb74d6f"
+    },
+    {
+     "text": "agent_id and build_id are optional members.",
+     "type": "fact",
+     "source": "kya-ext",
+     "section": "Status and versioning lines",
+     "quote": "agent_id/build_id (v2) and dap (v3) were added this way",
+     "check": "WEB-OK",
+     "check_fp": "b24a03f587"
+    }
+   ]
+  },
+  {
+   "id": "instance_identifier",
+   "group": "Who is being identified?",
+   "property": "Agent instance identifier",
+   "short": "No",
+   "answer": "No. The fingerprint and agent_id name an agent identity and the build_id names a build of its code. Neither the attestation nor the DAP's listed claims identify a running instance; the DAP's key-binding proof is tied to one verifier's audience and nonce, which identifies a presentation, not an instance.",
+   "rating": "red",
+   "coverage": "none",
+   "requirement": "none",
+   "rating_reason": "Red: no per-instance identifier (same as all three calibration examples).",
+   "claims": [
+    {
+     "text": "Key binding is per verifier and nonce.",
+     "type": "fact",
+     "source": "kya-ext",
+     "section": "The dap reference (optional, v3)",
+     "quote": "bound to one verifier's audience and nonce.",
+     "check": "WEB-OK",
+     "check_fp": "9519b09a15"
+    },
+    {
+     "text": "Searched the extension's block fields and the DAP claim list (agent_id, build_id, operator, assurance, screening, principal_assertion, status_reference) for an instance identifier. None is defined.",
+     "type": "silent",
+     "source": "dap-vct",
+     "section": "claims",
+     "quote": ""
+    }
+   ]
+  },
+  {
+   "id": "acting_for",
+   "group": "Who is being identified?",
+   "property": "Acting for (authority)",
+   "short": "Operator in optional DAP; principal unclear",
+   "answer": "Partly, through the optional DAP. The DAP names the KYB-verified operator (legal name, entity type, jurisdiction, registration number) and carries a 'principal assertion' claim, whose content is not specified in public text. The card's attestation itself carries no operator or user. Because the DAP reference is optional, a relying party cannot count on learning whom the agent acts for.",
+   "rating": "yellow",
+   "coverage": "optional",
+   "requirement": "MAY*",
+   "rating_reason": "Yellow: the organisation and a principal claim are defined but only in an optional credential (as Visa TAP's optional consumer object).",
+   "claims": [
+    {
+     "text": "The DAP reference is optional.",
+     "type": "fact",
+     "source": "kya-ext",
+     "section": "The dap reference (optional, v3)",
+     "quote": "A third, OPTIONAL member points at the agent's Digital Agent Profile.",
+     "check": "WEB-OK",
+     "check_fp": "9b3d1f4cea"
+    },
+    {
+     "text": "Operator named in the DAP.",
+     "type": "fact",
+     "source": "dap-vct",
+     "section": "description",
+     "quote": "Identifies an AI agent and the KYB/KYC-verified organization accountable for it, with a composite assurance grade.",
+     "check": "WEB-OK",
+     "check_fp": "ccb405c674"
+    },
+    {
+     "text": "Principal assertion claim.",
+     "type": "fact",
+     "source": "dap-vct",
+     "section": "claims",
+     "quote": "Principal assertion",
+     "check": "WEB-OK",
+     "check_fp": "875be890e3"
+    },
+    {
+     "text": "Searched the extension for a definition of the principal assertion or of a user or consumer identity. None is given.",
+     "type": "silent",
+     "source": "kya-ext",
+     "section": "The KYA block (params); The dap reference (optional, v3)",
+     "quote": ""
+    }
+   ]
+  },
+  {
+   "id": "credential_type",
+   "group": "Credential and validity",
+   "property": "Credential type",
+   "short": "Public signed attestation; optional key-bound DAP",
+   "answer": "Partly. The required credential is an issuer-signed attestation inside the agent's public Agent Card; anyone who reads the card can copy it, so it does not prove the presenter is the agent. Proof of possession comes only from the optional DAP, an SD-JWT presented with a key-binding JWT for one verifier's audience and nonce, signed with the agent's key. Neither is defined as a signature on each HTTP request.",
+   "rating": "yellow",
+   "coverage": "optional",
+   "requirement": "none",
+   "rating_reason": "Yellow: a proof-of-possession credential exists only in the optional DAP; the mandatory attestation is a public document, not a per-request credential.",
+   "claims": [
+    {
+     "text": "The attestation is a compact JWS in the card.",
+     "type": "fact",
+     "source": "kya-ext",
+     "section": "The KYA block (params)",
+     "quote": "attestation is the authoritative compact JWS a verifier MUST check;",
+     "check": "WEB-OK",
+     "check_fp": "54568fb278"
+    },
+    {
+     "text": "Why the DAP is not inlined.",
+     "type": "fact",
+     "source": "kya-ext",
+     "section": "The dap reference (optional, v3)",
+     "quote": "Inlining one would ship bytes past their exp, discard the holder-of-key proof (any card reader could replay",
+     "check": "WEB-OK",
+     "check_fp": "aa12bdb438"
+    },
+    {
+     "text": "Hosting a card proves no key possession.",
+     "type": "fact",
+     "source": "kya-directory",
+     "section": "Directory page",
+     "quote": "does not establish control of the agent's runtime domain or possession of its private key.",
+     "check": "WEB-OK",
+     "check_fp": "0bf16b3787"
+    }
+   ]
+  },
+  {
+   "id": "credential_lifetime",
+   "group": "Credential and validity",
+   "property": "Credential lifetime",
+   "short": "DAP at most 600 s; attestation unspecified",
+   "answer": "Mixed. The extension states that a DAP is a credential of at most 600 seconds and is bound to one verifier's nonce. The attestation carries iat and exp, but the public text gives no maximum lifetime and no rule for verifiers beyond verifying it; Trulioo's own published attestation is valid for about one month. Because the short-lived DAP is optional, the credential a relying party always gets has no specified limit.",
+   "rating": "yellow",
+   "coverage": "optional",
+   "requirement": "none",
+   "rating_reason": "Yellow: a short limit exists only for the optional DAP and is stated as a property, not as a verifier rule; the required attestation's lifetime is unspecified.",
+   "claims": [
+    {
+     "text": "600-second DAP.",
+     "type": "fact",
+     "source": "kya-ext",
+     "section": "The dap reference (optional, v3)",
+     "quote": "while a DAP is a ≤600s credential that only means anything when presented with a Key-Binding JWT",
+     "check": "WEB-OK",
+     "check_fp": "00dbcaec05"
+    },
+    {
+     "text": "Attestation claims include exp.",
+     "type": "fact",
+     "source": "kya-ext",
+     "section": "The KYA block (params)",
+     "quote": "The JWS payload (decode attestation) carries the header claims iss, sub (=fingerprint), iat, exp",
+     "check": "WEB-OK",
+     "check_fp": "0f9510988a"
+    },
+    {
+     "text": "Deployed attestation validity (example).",
+     "type": "fact",
+     "source": "kya-index",
+     "section": "agents[].attestation",
+     "quote": "\"valid_until\": \"2026-12-23T13:00:21.710740634Z\"",
+     "check": "WEB-OK",
+     "check_fp": "731642ecf1"
+    }
+   ]
+  },
+  {
+   "id": "validity",
+   "group": "Credential and validity",
+   "property": "Validity (credential validation)",
+   "short": "Yes, against Trulioo's JWKS",
+   "answer": "Yes. A verifier must verify the attestation, resolving the key by kid from Trulioo's JWKS and using that key's algorithm (never alg none), must check that the fingerprint equals both the recomputed card fingerprint and the JWS sub, and must treat verified false as a hard reject. It can also look up the attestation by fingerprint at a public Trulioo endpoint. No prior relationship with the agent is needed.",
+   "rating": "green",
+   "coverage": "required",
+   "requirement": "MUST",
+   "rating_reason": "Green: verifiable against published keys with no prior relationship (same as all three calibration examples).",
+   "claims": [
+    {
+     "text": "Must verify; display is a copy.",
+     "type": "fact",
+     "source": "kya-ext",
+     "section": "Normative rules",
+     "quote": "A verifier MUST verify it and MUST NOT trust display on its own (display is a convenience copy).",
+     "check": "WEB-OK",
+     "check_fp": "d5db5298c8"
+    },
+    {
+     "text": "Key by kid from JWKS.",
+     "type": "fact",
+     "source": "kya-ext",
+     "section": "Normative rules",
+     "quote": "Signature verification MUST resolve the key by kid from the issuer JWKS",
+     "check": "WEB-OK",
+     "check_fp": "f9360daed1"
+    },
+    {
+     "text": "verified:false rejected.",
+     "type": "fact",
+     "source": "kya-ext",
+     "section": "Normative rules",
+     "quote": "Treat verified:false as a hard reject.",
+     "check": "WEB-OK",
+     "check_fp": "56ed2977d5"
+    },
+    {
+     "text": "Public lookup.",
+     "type": "fact",
+     "source": "kya-ext",
+     "section": "Verify an agent",
+     "quote": "or look up by fingerprint (public, no key):",
+     "check": "WEB-OK",
+     "check_fp": "26a2c3edb3"
+    }
+   ]
+  },
+  {
+   "id": "authentication",
+   "group": "Authentication and authorization",
+   "property": "Authentication of the agent or user",
+   "short": "Only with optional key-bound DAP",
+   "answer": "Partly. Verifying the attestation proves Trulioo vouched for a card, not that the party talking to the relying party is that agent. Only the optional DAP, presented with a key-binding JWT signed by the agent's own key for this verifier's audience and nonce, authenticates the agent. No user is authenticated by the relying party.",
+   "rating": "yellow",
+   "coverage": "optional",
+   "requirement": "none",
+   "rating_reason": "Yellow: per-agent proof of possession is defined but only in the optional DAP (green would need it by default, as in ACK-ID).",
+   "claims": [
+    {
+     "text": "Key binding to one verifier.",
+     "type": "fact",
+     "source": "kya-ext",
+     "section": "The dap reference (optional, v3)",
+     "quote": "bound to one verifier's audience and nonce.",
+     "check": "WEB-OK",
+     "check_fp": "9519b09a15"
+    },
+    {
+     "text": "Only the agent holds the key.",
+     "type": "fact",
+     "source": "kya-ext",
+     "section": "The dap reference (optional, v3)",
+     "quote": "only the agent holds the cnf private key, so the issuer cannot present on its behalf.",
+     "check": "WEB-OK",
+     "check_fp": "e7eea6986c"
+    },
+    {
+     "text": "A card proves no key possession.",
+     "type": "fact",
+     "source": "kya-directory",
+     "section": "Directory page",
+     "quote": "does not establish control of the agent's runtime domain or possession of its private key.",
+     "check": "WEB-OK",
+     "check_fp": "0bf16b3787"
+    }
+   ]
+  },
+  {
+   "id": "authorization",
+   "group": "Authentication and authorization",
+   "property": "Scoped authorization",
+   "short": "Yes, signed allowed_scopes, enforced by RP",
+   "answer": "Yes. The attestation must carry allowed_scopes, the signed actions recorded for the agent (e.g. kyc.verify, or purchase in the spec's example), and the relying party enforces them at the handshake, not Trulioo. The product page says the credential records the agent's permitted scope. The public text defines no constraints such as amounts or merchants; Trulioo's tools mention spend mandates, which are not specified there.",
+   "rating": "green",
+   "coverage": "required",
+   "requirement": "MUST*",
+   "rating_reason": "Green: scoped permissions the service enforces (as MCP Authorization), though limited to scope names in the public text.",
+   "claims": [
+    {
+     "text": "Scopes are signed actions.",
+     "type": "fact",
+     "source": "kya-ext",
+     "section": "Normative rules",
+     "quote": "allowed_scopes are the mandate's signed actions - signed + auditable,",
+     "check": "WEB-OK",
+     "check_fp": "c3cbf008c3"
+    },
+    {
+     "text": "Enforced by the relying party.",
+     "type": "fact",
+     "source": "kya-ext",
+     "section": "Normative rules",
+     "quote": "but enforced by the relying party at the handshake, not by Trulioo.",
+     "check": "WEB-OK",
+     "check_fp": "46d768c4e6"
+    },
+    {
+     "text": "Scope recorded in the credential.",
+     "type": "fact",
+     "source": "kya-product",
+     "section": "Product page",
+     "quote": "Issue a signed, time-bound credential that records the agent's permitted scope and can be revoked when necessary.",
+     "check": "WEB-OK",
+     "check_fp": "124856c5ad"
+    }
+   ]
+  },
+  {
+   "id": "human_approval",
+   "group": "Authentication and authorization",
+   "property": "Human approval",
+   "short": "Claimed in marketing; not specified",
+   "answer": "Not in the public specification. Trulioo's KYA material says the framework captures user consent, and the DAP has a 'principal assertion' claim, but the extension and the DAP type metadata define no consent step, consent format or way for a relying party to request approval. The details may be in Trulioo's gated documentation.",
+   "rating": "red",
+   "coverage": "none",
+   "requirement": "none",
+   "rating_reason": "Red: no approval step is defined in the public normative text; marketing claims are not counted (native-only rule).",
+   "claims": [
+    {
+     "text": "Marketing claim of consent capture.",
+     "type": "fact",
+     "source": "kya-faq",
+     "section": "Frequently Asked Questions",
+     "quote": "With KYA, Trulioo and PayOS verify the developer's identity, lock source code, capture user consent, issue a Digital Agent Passport (DAP), and validate each agent action.",
+     "check": "WEB-OK",
+     "check_fp": "e597b5f823"
+    },
+    {
+     "text": "Searched the KYA A2A extension (all sections) and the DAP type metadata for consent, approval or user interaction. None is defined.",
+     "type": "silent",
+     "source": "kya-ext",
+     "section": "All sections",
+     "quote": ""
+    }
+   ]
+  },
+  {
+   "id": "trust",
+   "group": "Trust",
+   "property": "Trust (who vouches for the agent)",
+   "short": "Trulioo, after KYB/AML checks",
+   "answer": "Trulioo, as issuer. It verifies the organisation responsible for the agent (KYB and AML), assesses the agent, and only then signs the attestation and DAP that relying parties verify against its keys; the DAP adds a trust tier and screening result. The spec deliberately gives no ordinal trust score. Trulioo's own index states that its transparency log is self-cosigned without independent witnesses.",
+   "rating": "green",
+   "coverage": "required",
+   "requirement": "none",
+   "rating_reason": "Green: a named party (Trulioo) vouches and relying parties accept only what it signs (same as Visa TAP).",
+   "claims": [
+    {
+     "text": "Organisation checks.",
+     "type": "fact",
+     "source": "kya-product",
+     "section": "Product page",
+     "quote": "Complete Know Your Business (KYB) and Anti-Money Laundering (AML) checks for the entity responsible for the agent",
+     "check": "WEB-OK",
+     "check_fp": "dc06556029"
+    },
+    {
+     "text": "No ordinal trust score.",
+     "type": "fact",
+     "source": "kya-ext",
+     "section": "Normative rules",
+     "quote": "There is deliberately no ordinal trust score (not audit-defensible).",
+     "check": "WEB-OK",
+     "check_fp": "088b93bd6b"
+    },
+    {
+     "text": "Self-cosigned witness.",
+     "type": "fact",
+     "source": "kya-index",
+     "section": "issuer_posture",
+     "quote": "\"witness\": \"self-cosigned\"",
+     "check": "WEB-OK",
+     "check_fp": "391f90ee67"
+    }
+   ]
+  },
+  {
+   "id": "revocation",
+   "group": "Response and accountability",
+   "property": "Revocation",
+   "short": "Status via issuer; mechanism not public",
+   "answer": "Partly. Trulioo says the credential can be revoked, the DAP carries a revocation status claim, and a screening hit or review drives revocation; a relying party can re-check an agent by fingerprint at Trulioo's public endpoint, and Trulioo's card notes say the issuer decides whether an identity is currently unrevoked. The public text does not define the status mechanism, how often to check, or a verifier obligation to check, and the card's attestation can stay valid for weeks.",
+   "rating": "yellow",
+   "coverage": "optional",
+   "requirement": "none",
+   "rating_reason": "Yellow: revocation exists and is per agent, but checking it is optional and its mechanism is not publicly specified (calibration examples are red because they define none).",
+   "claims": [
+    {
+     "text": "Revocable credential.",
+     "type": "fact",
+     "source": "kya-product",
+     "section": "Product page",
+     "quote": "Issue a signed, time-bound credential that records the agent's permitted scope and can be revoked when necessary.",
+     "check": "WEB-OK",
+     "check_fp": "124856c5ad"
+    },
+    {
+     "text": "Revocation status claim in the DAP.",
+     "type": "fact",
+     "source": "dap-vct",
+     "section": "claims",
+     "quote": "Revocation status",
+     "check": "WEB-OK",
+     "check_fp": "e2415c140e"
+    },
+    {
+     "text": "Screening drives revocation.",
+     "type": "fact",
+     "source": "kya-ext",
+     "section": "Normative rules",
+     "quote": "present only when a screen ran (a hit/review drives revocation) - not carried on this block.",
+     "check": "WEB-OK",
+     "check_fp": "b03fd52168"
+    },
+    {
+     "text": "Issuer is the source of status.",
+     "type": "fact",
+     "source": "kya-card",
+     "section": "_note",
+     "quote": "the issuer still says whether the identity is currently verified and unrevoked.",
+     "check": "WEB-OK",
+     "check_fp": "5358e8ba97"
+    }
+   ]
+  },
+  {
+   "id": "contact_escalation",
+   "group": "Response and accountability",
+   "property": "Contact and escalation",
+   "short": "No contact field; operator named",
+   "answer": "No. Neither the attestation nor the DAP claims include a contact or escalation field. The DAP does name the operator's legal name, jurisdiction and registration number, so a relying party could find the accountable organisation through public registries, and Trulioo as issuer could act as a de facto route, but no process is defined.",
+   "rating": "red",
+   "coverage": "none",
+   "requirement": "none",
+   "rating_reason": "Red: no contact field or process is defined (same as all three calibration examples).",
+   "claims": [
+    {
+     "text": "Operator identity in the DAP.",
+     "type": "fact",
+     "source": "dap-vct",
+     "section": "claims",
+     "quote": "Registration number",
+     "check": "WEB-OK",
+     "check_fp": "7a32b8a83b"
+    },
+    {
+     "text": "Searched the extension and the DAP claim list for contact, support, abuse or escalation fields. None is defined.",
+     "type": "silent",
+     "source": "kya-ext",
+     "section": "All sections",
+     "quote": ""
+    }
+   ]
+  },
+  {
+   "id": "cross_party_signalling",
+   "group": "Monitoring and provenance",
+   "property": "Cross-party signalling",
+   "short": "No; issuer monitors centrally",
+   "answer": "No. Trulioo monitors organisations and agents and updates profiles when material information changes, and screening results can lead to revocation, but this is the issuer's own monitoring. The public text defines no way for a relying party to report a misbehaving agent or to share signals with other relying parties.",
+   "rating": "red",
+   "coverage": "none",
+   "requirement": "none",
+   "rating_reason": "Red: no signalling between services is defined; issuer-side monitoring is outside the relying party's reach (same colour as the calibration examples).",
+   "claims": [
+    {
+     "text": "Issuer monitoring.",
+     "type": "fact",
+     "source": "kya-product",
+     "section": "Product page",
+     "quote": "Monitor the organization and agent signals together, and update the profile when material information changes.",
+     "check": "WEB-OK",
+     "check_fp": "1ecc9f9e1d"
+    },
+    {
+     "text": "Searched the extension for reporting or feedback from relying parties. None is defined.",
+     "type": "silent",
+     "source": "kya-ext",
+     "section": "All sections",
+     "quote": ""
+    }
+   ]
+  },
+  {
+   "id": "model_identity",
+   "group": "Monitoring and provenance",
+   "property": "Model identity",
+   "short": "No; build/code digest only",
+   "answer": "No. The attestation and DAP can carry a build identifier and a code digest of the agent's software, which describe the agent's build, but nothing names the AI model behind it. Trulioo's own published attestation marks its build as not verified.",
+   "rating": "red",
+   "coverage": "none",
+   "requirement": "none",
+   "rating_reason": "Red: nothing identifies the model; build provenance is a different property (same colour as the calibration examples).",
+   "claims": [
+    {
+     "text": "Build is a discriminator, not a model.",
+     "type": "fact",
+     "source": "kya-card",
+     "section": "_note",
+     "quote": "under domain \"trulioo-agent-fp:v2\") is retained as the BUILD discriminator.",
+     "check": "WEB-OK",
+     "check_fp": "3b31b5815a"
+    },
+    {
+     "text": "Searched the extension and the DAP claim list for a model field. None is defined.",
+     "type": "silent",
+     "source": "dap-vct",
+     "section": "claims",
+     "quote": ""
+    }
+   ]
+  }
+ ],
+ "goals_reading": {
+  "access_control": "A relying party can accept only agents Trulioo has verified and enforce the scopes in the signed attestation; proof that it is talking to that agent needs the optional DAP.",
+  "incident_response": "The relying party can refuse a fingerprint locally and re-check status with Trulioo, which can revoke a credential; how and how fast revocation reaches relying parties is not publicly specified.",
+  "accountability": "With the DAP, an agent can be traced to a KYB-verified legal entity; without it, only to Trulioo's attestation. Users and models are not identified in the public text."
+ },
+ "notes": [
+  "Name collision: Trulioo's 2025 materials (with PayOS and Worldpay) call the credential the Digital Agent Passport; its current normative pages and type metadata call it the Digital Agent Profile, and the product page uses both. Both are treated as the same 'DAP'. 'Know Your Agent (KYA)' is also used by other vendors and papers; this analysis covers Trulioo's.",
+  "The only public normative text is the KYA A2A Extension v1 ('draft normative'). The DAP definition page linked from it (lumina.trulioo.com/dap.html) and the extension's JSON schema could not be retrieved; Trulioo's developer documentation requires a sign-in, and the KYA white paper is behind a form. Ratings rely on the public text only.",
+  "The live agent index and Agent Card on agents.trulioo.com are deployment artefacts, used as evidence of how the extension is used, not as specification. The directory page contains guidance addressed to automated readers (e.g. read agents.json directly, check issuer_posture); it was treated as data.",
+  "Trulioo's pages mix RFC 2119 keywords (MUST) with ordinary words; requirement tags with an asterisk mark lowercase or descriptive statements.",
+  "All Trulioo and Worldpay pages block scripted downloads, so quotes were checked with a web tool (WEB-OK); some quotes are short fragments because of the tool's quote limit. Markdown formatting (bold, code) in the source was dropped from quotes. The FAQ quote on consent was taken from search-result page text after the web tool's usage limit was reached."
+ ],
+ "open_questions": [
+  "How does a relying party obtain and verify a DAP in practice (presentation endpoint protocol, key-binding JWT claims), and is it required for any rail?",
+  "What does the DAP's 'principal assertion' contain, and does it represent the end user's consent or only the operator?",
+  "Which revocation mechanism does the DAP's status reference use, and is a relying party expected to check it on every interaction?",
+  "Where are user consent and spend mandates (mentioned in Trulioo's marketing and MCP tools) specified, and are they part of the DAP?",
+  "Does any party other than Trulioo verify KYA attestations in production (e.g. Worldpay merchants or AP2 participants)?"
+ ]
+}</script></body></html>

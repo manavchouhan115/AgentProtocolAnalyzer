@@ -1,0 +1,938 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>OpenID Connect Agent Identity Claims (Sharif): protocol analysis</title><style>
+:root{--bg:#ffffff;--fg:#1d2127;--muted:#5d6470;--line:#d5d9df;--soft:#f5f6f8;--head:#1f3a5f;--headfg:#ffffff;
+--group:#e3eaf4;--green:#cfe8c4;--yellow:#fbecb3;--red:#f6c9c4;--link:#1a5bb8;--accent:#1f3a5f}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#14171b;--fg:#e5e7ea;--muted:#a2a9b3;
+--line:#343a42;--soft:#1c2026;--head:#2a4a75;--group:#212b38;--green:#284a2b;--yellow:#55481a;--red:#5a2a27;
+--link:#8db8f5;--accent:#8db8f5}}
+:root[data-theme="dark"]{--bg:#14171b;--fg:#e5e7ea;--muted:#a2a9b3;--line:#343a42;--soft:#1c2026;--head:#2a4a75;
+--group:#212b38;--green:#284a2b;--yellow:#55481a;--red:#5a2a27;--link:#8db8f5;--accent:#8db8f5}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+main{max-width:1080px;margin:0 auto;padding:32px 16px 64px}
+header{border-bottom:1px solid var(--line);padding-bottom:18px;margin-bottom:8px}
+.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
+h1{font-size:30px;line-height:1.2;margin:0 0 6px}h1 small{display:block;font-size:17px;font-weight:400;color:var(--muted);margin-top:4px}
+h2{font-size:21px;margin:40px 0 12px;padding-top:4px}
+.facts{display:flex;flex-wrap:wrap;gap:8px 18px;margin:14px 0 0;padding:0;list-style:none;font-size:14px;color:var(--muted)}
+.facts b{color:var(--fg);font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0}.chip{font-size:12.5px;padding:2px 9px;border-radius:12px;
+border:1px solid var(--line);background:var(--soft)}.chip b{font-weight:600}
+.review{display:inline-block;font-size:12.5px;font-weight:600;padding:2px 9px;border-radius:12px;margin-top:10px}
+.review.draft{background:var(--yellow)}.review.reviewed{background:var(--green)}
+nav{font-size:14px;margin:14px 0 0;display:flex;flex-wrap:wrap;gap:6px 14px}nav a{color:var(--link);text-decoration:none}
+a{color:var(--link)}p{margin:0 0 12px;max-width:760px}
+ol.steps{padding-left:22px;max-width:780px}ol.steps li{margin:6px 0;padding-left:4px}
+.wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:15px}
+th,td{border:1px solid var(--line);padding:9px 11px;vertical-align:top;text-align:left}
+th{background:var(--head);color:var(--headfg);font-weight:600}
+tr.group td{background:var(--group);font-weight:700;font-size:14px;letter-spacing:.02em}
+td.prop{width:27%;font-weight:600}td.prop .q{display:block;font-weight:400;font-size:13px;color:var(--muted);margin-top:3px}
+td.green{background:var(--green)}td.yellow{background:var(--yellow)}td.red{background:var(--red)}
+.badge{display:inline-block;font-size:12px;font-weight:700;padding:1px 7px;border-radius:10px;margin-bottom:5px;
+border:1px solid currentColor;opacity:.85}
+.meta{font-size:13px;color:var(--fg);opacity:.8;margin-top:7px}
+details{margin-top:8px}summary{cursor:pointer;font-size:13px;color:var(--fg);opacity:.85}
+.claim{font-size:13px;margin:8px 0 0}.claim blockquote{margin:4px 0 0;padding:6px 9px;background:var(--soft);
+border-left:3px solid var(--line);color:var(--fg)}.claim .chk{font-size:11.5px;opacity:.75}.claim .bad{color:#b3261e;opacity:1;font-weight:700}
+.legend{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;margin:6px 0}.legend span{padding:2px 9px;border-radius:3px}
+.goals{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.goal{border:1px solid var(--line);border-radius:6px;padding:12px 14px;background:var(--soft)}
+.goal h3{margin:0 0 4px;font-size:16px}.goal .def{font-size:13px;color:var(--muted);margin-bottom:6px}
+ul.plain{padding-left:20px;max-width:820px}ul.plain li{margin:4px 0}
+.about{font-size:14px;color:var(--muted);border-top:1px solid var(--line);margin-top:44px;padding-top:16px}
+.about p{max-width:none}
+@media (max-width:640px){h1{font-size:25px}td.prop{width:auto}th,td{padding:7px 8px}table{font-size:14px}}
+@media print{nav,details summary{display:none}details{display:block}details>*{display:block}}
+</style></head><body><main><header><p class="kicker">Protocol analysis</p><h1>OpenID Connect Agent Identity Claims (Sharif)<small>OpenID Connect Agent Identity Claims for Autonomous AI Agents</small></h1><ul class="facts"><li><b>Specification:</b> draft-sharif-openid-agent-identity-02</li><li><b>Date:</b> 2026-10-21</li><li><b>Maintainer:</b> Individual Internet-Draft by Raza Sharif (CyberSecAI Ltd)</li><li><b>Analysed:</b> 2026-11-28</li><li><b>Version note:</b> -02 is the latest revision (checked 2026-11-28). It added the sub_type claim and Section 8.5 (Entity Class Spoofing).</li></ul><div class=chips><span class="chip"><b>Category:</b> Agent authorization</span><span class="chip"><b>Also:</b> Agentic commerce</span><span class="chip"><b>Mechanism:</b> Bearer token</span><span class="chip"><b>Venue:</b> IETF individual draft</span><span class="chip"><b>Maturity:</b> Proposal</span><span class="chip"><b>Openness:</b> Open standard</span></div><span class="review draft">Draft: not yet reviewed by a person</span><nav><a href="#summary">Summary</a><a href="#how">How it works</a><a href="#glance">At a glance</a><a href="#goals">Against the goals</a><a href="#analysis">Full analysis</a><a href="#sources">Sources</a><a href="#about">About this analysis</a></nav></header><h2 id="summary">Summary</h2><p>This draft gives AI agents their own identity in OpenID Connect, the sign-in layer built on OAuth that normally describes human users. It defines claims that an Agent Identity Provider puts into a signed ID Token so that a relying party (the service the agent deals with) can see which agent it is, who owns it, how far it is trusted, what it may do and whether it has passed sanctions screening. It is aimed especially at regulated and financial services. It is an individual Internet-Draft (-02, October 2026) by Raza Sharif of CyberSecAI Ltd, with no working group and no deployments confirmed by a deployer.</p><p>The agent&#x27;s controller gets an Agent ID Token from the Agent Identity Provider with the OAuth client credentials grant, optionally after proving possession of the agent&#x27;s registered key in a challenge-response step. The token must carry an agent identifier, the owner and an entity type (sub_type), and may carry a trust score and level (L0 to L4), a capability list, a sanctions status and a spending limit. Relying parties validate it as an ID Token and apply graduated rules, e.g. refusing payments when sanctions screening shows a match. The draft does not say how the agent presents the token to a relying party, and defines no revocation, contact channel, cross-party reporting or model identity.</p><h2 id="how">How it works</h2><ol class="steps"><li>The agent&#x27;s owner (a user or organisation) registers the agent with an Agent Identity Provider, which assigns an agent_id, records the owner and may register a public key for the agent, screen it against sanctions lists and compute a trust score.</li><li>The agent&#x27;s controller asks the provider&#x27;s token endpoint for a token with the client credentials grant, scope openid (and agent_identity) and the agent_id. Optionally it first fetches a challenge and returns it signed with the agent&#x27;s key.</li><li>The provider checks that the client may act for this agent, that the agent is active, that trust and sanctions data are current and that the scopes fit the agent&#x27;s capabilities, then returns an access token and a signed Agent ID Token.</li><li>The agent presents the Agent ID Token to a relying party (the draft does not define how).</li><li>The relying party validates it as an OpenID Connect ID Token (signature, issuer it trusts, audience, expiry), checks the agent claims, and allows or refuses each action by trust level, capabilities, sanctions status and spending limit, answering 403 if the trust level is too low.</li></ol><h2 id="glance">At a glance</h2><div class="legend"><span style="background:var(--green)">Addressed</span><span style="background:var(--yellow)">Partly addressed</span><span style="background:var(--red)">Not addressed (may be out of scope by design)</span></div><div class="wrap"><table><thead><tr><th>Property</th><th>OpenID Connect Agent Identity Claims (Sharif)</th></tr></thead><tbody><tr class="group"><td colspan="2">What is it?</td></tr><tr><td class="prop">Summary</td><td class="">OpenID Connect ID Tokens describing an agent and its owner</td></tr><tr><td class="prop">Use cases</td><td class="">Agents at relying parties, esp. financial services</td></tr><tr><td class="prop">Parties involved</td><td class="">Agent, Agent IdP, Agent Owner, Relying Party</td></tr><tr><td class="prop">Status and adoption</td><td class="red">Individual draft, one self-reported implementation</td></tr><tr><td class="prop">Building blocks</td><td class="">OpenID Connect Core, OAuth 2.0, JWT/JWS, RFC 7523</td></tr><tr class="group"><td colspan="2">Who is being identified?</td></tr><tr><td class="prop">Identifier</td><td class="green">agent_id per registered agent, required</td></tr><tr><td class="prop">Agent instance identifier</td><td class="yellow">Partly; &#x27;instance&#x27; is not defined</td></tr><tr><td class="prop">Acting for (authority)</td><td class="green">Yes, agent_owner required in every token</td></tr><tr class="group"><td colspan="2">Credential and validity</td></tr><tr><td class="prop">Credential type</td><td class="yellow">Signed ID Token (JWT), bearer; presentation undefined</td></tr><tr><td class="prop">Credential lifetime</td><td class="yellow">1 hour, 5 min for payments, recommended</td></tr><tr><td class="prop">Validity (credential validation)</td><td class="green">Yes, OpenID Connect ID Token validation</td></tr><tr class="group"><td colspan="2">Authentication and authorization</td></tr><tr><td class="prop">Authentication of the agent or user</td><td class="red">No; the provider authenticates the agent</td></tr><tr><td class="prop">Scoped authorization</td><td class="yellow">Optional capabilities, trust levels, spend limit</td></tr><tr><td class="prop">Human approval</td><td class="red">No</td></tr><tr class="group"><td colspan="2">Trust</td></tr><tr><td class="prop">Trust (who vouches for the agent)</td><td class="green">The Agent IdP, if the RP trusts it</td></tr><tr class="group"><td colspan="2">Response and accountability</td></tr><tr><td class="prop">Revocation</td><td class="red">Not defined</td></tr><tr><td class="prop">Contact and escalation</td><td class="red">No</td></tr><tr class="group"><td colspan="2">Monitoring and provenance</td></tr><tr><td class="prop">Cross-party signalling</td><td class="red">No</td></tr><tr><td class="prop">Model identity</td><td class="red">No</td></tr></tbody></table></div><h2 id="goals">Against the three goals</h2><div class="goals"><div class="goal"><h3>Access control</h3><div class="def">Goal: the agent can only reach the resources and perform the actions it is allowed to.</div>When the provider includes them, the relying party gets a per-agent identifier, owner, trust level, capability ceiling, spending limit and sanctions status to enforce; all except identifier, owner and entity type are optional.</div><div class="goal"><h3>Incident response</h3><div class="def">Goal: if an agent causes harm, its access can be limited or stopped.</div>No revocation is defined. A relying party can refuse a specific agent_id or owner locally; the provider can stop issuing tokens, which takes effect at expiry (recommended up to one hour, five minutes for payments).</div><div class="goal"><h3>Accountability</h3><div class="def">Goal: an action can be traced back to the parties responsible for it.</div>Actions can be traced to an individual registered agent and its owner, as identified by the provider; the token is a bearer token, so this holds only if it was not stolen.</div></div><h2>Not addressed</h2><ul class="plain"><li><b>Status and adoption:</b> Individual draft, one self-reported implementation ()</li><li><b>Authentication of the agent or user:</b> No; the provider authenticates the agent (handled outside the protocol)</li><li><b>Human approval:</b> No (not addressed by the specification)</li><li><b>Revocation:</b> Not defined (not addressed by the specification)</li><li><b>Contact and escalation:</b> No (not addressed by the specification)</li><li><b>Cross-party signalling:</b> No (not addressed by the specification)</li><li><b>Model identity:</b> No (not addressed by the specification)</li></ul><h2 id="analysis">Full analysis</h2><div class="legend"><span style="background:var(--green)">Addressed</span><span style="background:var(--yellow)">Partly addressed</span><span style="background:var(--red)">Not addressed (may be out of scope by design)</span></div><div class="wrap"><table><thead><tr><th>Property</th><th>OpenID Connect Agent Identity Claims (Sharif)</th></tr></thead><tbody><tr class="group"><td colspan="2">What is it?</td></tr><tr><td class="prop">Summary<span class="q">In one sentence, what does the protocol do, for whom, and what does the receiving service get from it?</span></td><td class="">A profile of OpenID Connect in which an Agent Identity Provider issues signed ID Tokens describing an AI agent (identifier, owner, trust level, capabilities, sanctions status, spending limit) that relying parties validate and use for graduated access decisions.<details><summary>Evidence (2)</summary><div class="claim">Purpose: an OpenID Connect profile for agent identity tokens. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-sharif-openid-agent-identity-02">OpenID Connect Agent Identity Claims for Autonomous AI Agents, draft-sharif-openid-agent-identity-02</a>, Abstract. <span class="chk">(quote verified against the source)</span><blockquote>“This specification defines a profile of OpenID Connect Core 1.0 that enables Identity Providers (IdPs)”</blockquote></div><div class="claim">Relying parties validate the tokens and apply graduated access controls. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-sharif-openid-agent-identity-02">OpenID Connect Agent Identity Claims for Autonomous AI Agents, draft-sharif-openid-agent-identity-02</a>, Abstract. <span class="chk">(quote verified against the source)</span><blockquote>“It defines how Relying Parties (RPs) validate agent tokens and enforce graduated access controls”</blockquote></div></details></td></tr><tr><td class="prop">Use cases<span class="q">Where is it used and between whom? At which layer (HTTP header, token, message body)? Who can verify it (the service itself, a CDN, a gateway)?</span></td><td class="">Autonomous agents acting for users or organisations at relying parties, with a focus on regulated and financial services (sanctions screening, spending limits, payments). The identity travels inside a signed ID Token (a JWT) issued by an Agent Identity Provider, which may be the user&#x27;s existing OpenID Provider. The relying party validates the token itself; the draft does not define the HTTP header or parameter used to present it.<details><summary>Evidence (4)</summary><div class="claim">Agents act on behalf of users or organisations. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-sharif-openid-agent-identity-02">OpenID Connect Agent Identity Claims for Autonomous AI Agents, draft-sharif-openid-agent-identity-02</a>, 3. Terminology. <span class="chk">(quote verified against the source)</span><blockquote>“An autonomous software program that acts on behalf of a user or organisation to perform tasks,”</blockquote></div><div class="claim">Financial rules are built in (sanctions). <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-sharif-openid-agent-identity-02">OpenID Connect Agent Identity Claims for Autonomous AI Agents, draft-sharif-openid-agent-identity-02</a>, 7.3 Sanctions Status Enforcement. <span class="chk">(quote verified against the source)</span><blockquote>“MUST deny all financial transaction requests from the Agent”</blockquote></div><div class="claim">The provider may be the user&#x27;s existing OpenID Provider. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-sharif-openid-agent-identity-02">OpenID Connect Agent Identity Claims for Autonomous AI Agents, draft-sharif-openid-agent-identity-02</a>, 3. Terminology. <span class="chk">(quote verified against the source)</span><blockquote>“An Agent IdP MAY be the same entity as the user&#x27;s OpenID Provider”</blockquote></div><div class="claim">Searched sections 5 to 7 for how the agent presents the Agent ID Token to a relying party (header, parameter, binding). Not defined; the token is only returned to the client in the token response. <i>Not found in</i> <a href="https://datatracker.ietf.org/doc/html/draft-sharif-openid-agent-identity-02">OpenID Connect Agent Identity Claims for Autonomous AI Agents, draft-sharif-openid-agent-identity-02</a>, 5. Agent ID Token; 6. Agent Authentication Flow; 7. Agent Token Validation.</div></details></td></tr><tr><td class="prop">Parties involved<span class="q">Which parties does the spec define, and what does each do? Use the spec&#x27;s own names and its &quot;Roles&quot;, &quot;Participants&quot; or &quot;Terminology&quot; section.</span></td><td class="">Agent: an autonomous program acting for a user or organisation. Agent Identity Provider (Agent IdP): an OpenID Provider that issues ID Tokens with the agent claims, either the user&#x27;s own provider or a separate service. Agent Owner: the End-User or organisation that deployed and controls the agent, responsible for its actions. Relying Party (RP, the OpenID Connect term): the service that validates the token and decides what the agent may do.<details><summary>Evidence (4)</summary><div class="claim">Agent definition. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-sharif-openid-agent-identity-02">OpenID Connect Agent Identity Claims for Autonomous AI Agents, draft-sharif-openid-agent-identity-02</a>, 3. Terminology. <span class="chk">(quote verified against the source)</span><blockquote>“An autonomous software program that acts on behalf of a user or organisation to perform tasks,”</blockquote></div><div class="claim">Agent IdP definition. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-sharif-openid-agent-identity-02">OpenID Connect Agent Identity Claims for Autonomous AI Agents, draft-sharif-openid-agent-identity-02</a>, 3. Terminology. <span class="chk">(quote verified against the source)</span><blockquote>“An OpenID Provider (OP) that issues ID Tokens containing the agent claims defined in this specification.”</blockquote></div><div class="claim">Agent Owner definition. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-sharif-openid-agent-identity-02">OpenID Connect Agent Identity Claims for Autonomous AI Agents, draft-sharif-openid-agent-identity-02</a>, 3. Terminology. <span class="chk">(quote verified against the source)</span><blockquote>“The End-User or organisation that deployed and controls the Agent.”</blockquote></div><div class="claim">Relying parties validate agent tokens. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-sharif-openid-agent-identity-02">OpenID Connect Agent Identity Claims for Autonomous AI Agents, draft-sharif-openid-agent-identity-02</a>, Abstract. <span class="chk">(quote verified against the source)</span><blockquote>“It defines how Relying Parties (RPs) validate agent tokens and enforce graduated access controls”</blockquote></div></details></td></tr><tr><td class="prop">Status and adoption<span class="q">What is the formal status (RFC, current dated revision, working-group draft, individual draft, vendor specification)? Latest version and date? Who maintains it? Which named products send or verify it?</span></td><td class="red"><span class="badge">Not addressed</span><br>Early proposal. -02 (21 October 2026) is an active individual Internet-Draft by one author, with no working group. The draft itself says ThunderID (an open-source identity project from WSO2) shipped its sub_type claim in August 2026, but no ThunderID documentation confirming this was found, and nothing indicates the full set of agent claims is deployed. The author has filed a patent disclosure on the draft, later updated to a royalty-free commitment.<div class="meta">Why this rating: An individual draft with no named deployment confirmed by a deployer (the only implementation claim is the draft&#x27;s own, for one claim).</div><details><summary>Evidence (4)</summary><div class="claim">Datatracker lists it as an individual draft. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/draft-sharif-openid-agent-identity/">IETF Datatracker, draft-sharif-openid-agent-identity document page</a>, Document. <span class="chk">(quote verified against the source)</span><blockquote>“Active Internet-Draft (individual)”</blockquote></div><div class="claim">Datatracker notes that the draft has no formal standing. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/draft-sharif-openid-agent-identity/">IETF Datatracker, draft-sharif-openid-agent-identity document page</a>, Document. <span class="chk">(quote verified against the source)</span><blockquote>“has no formal standing in the IETF standards process”</blockquote></div><div class="claim">Self-reported implementation of one claim. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-sharif-openid-agent-identity-02">OpenID Connect Agent Identity Claims for Autonomous AI Agents, draft-sharif-openid-agent-identity-02</a>, Appendix A. Acknowledgements. <span class="chk">(quote verified against the source)</span><blockquote>“ThunderID shipped the claim in August 2026 and is the first known implementation of it.”</blockquote></div><div class="claim">Searched the web and ThunderID and WSO2 documentation for a deployer&#x27;s own statement that it implements this draft. None was found. <i>Not found in</i> <a href="https://datatracker.ietf.org/doc/html/draft-sharif-openid-agent-identity-02">OpenID Connect Agent Identity Claims for Autonomous AI Agents, draft-sharif-openid-agent-identity-02</a>, Appendix A. Acknowledgements.</div></details></td></tr><tr><td class="prop">Building blocks<span class="q">Which standards does it build on (with RFC numbers)? Note non-standard dependencies (vendor programmes) and deprecated parts.</span></td><td class="">OpenID Connect Core 1.0 (ID Tokens and their validation) and OpenID Connect Discovery; OAuth 2.0 (RFC 6749) with the client credentials grant; JWT and JWS (RFC 7519, RFC 7515); JWT client assertions (RFC 7523) in the challenge-response step. Token introspection (RFC 7662), token exchange actor claims (RFC 8693) and DPoP (RFC 9449) are cited for optional features.<details><summary>Evidence (3)</summary><div class="claim">Relying parties use OpenID Connect Core ID Token validation. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-sharif-openid-agent-identity-02">OpenID Connect Agent Identity Claims for Autonomous AI Agents, draft-sharif-openid-agent-identity-02</a>, 7.1 Standard Validation. <span class="chk">(quote verified against the source)</span><blockquote>“MUST perform all validation steps defined in Section 3.1.3.7”</blockquote></div><div class="claim">Tokens are requested with the client credentials grant. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-sharif-openid-agent-identity-02">OpenID Connect Agent Identity Claims for Autonomous AI Agents, draft-sharif-openid-agent-identity-02</a>, 6.1 Token Issuance via Client Credentials. <span class="chk">(quote verified against the source)</span><blockquote>“Value MUST be &quot;client_credentials&quot;.”</blockquote></div><div class="claim">DPoP is cited as a recommendation. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-sharif-openid-agent-identity-02">OpenID Connect Agent Identity Claims for Autonomous AI Agents, draft-sharif-openid-agent-identity-02</a>, 8.3 Token Replay. <span class="chk">(quote verified against the source)</span><blockquote>“Relying Parties SHOULD implement token binding or sender-constrained tokens as defined in [RFC9449] (DPoP)”</blockquote></div></details></td></tr><tr class="group"><td colspan="2">Who is being identified?</td></tr><tr><td class="prop">Identifier<span class="q">What does the agent identifier look like, and what does it actually name (client application, agent provider, the provider&#x27;s key or URL, a domain, the individual agent)?</span></td><td class="green"><span class="badge">Addressed</span><br>Yes. Every Agent ID Token must carry agent_id, a string the Agent Identity Provider assigns to one agent, unique within that provider and never reused for a different agent instance. It is separate from the OAuth client_id of the software that requests tokens. The draft recommends formats such as a UUID or a domain-style name, and says agent_name is for display only and must not be used for access decisions.<div class="meta">Required by the specification · requirement level: MUST</div><div class="meta">Why this rating: The identifier names the individual agent registered at the provider, not only the client application (unlike all three calibration examples, which name an application or provider).</div><details><summary>Evidence (4)</summary><div class="claim">agent_id is unique within the issuing provider. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-sharif-openid-agent-identity-02">OpenID Connect Agent Identity Claims for Autonomous AI Agents, draft-sharif-openid-agent-identity-02</a>, 4.1 agent_id. <span class="chk">(quote verified against the source)</span><blockquote>“The value MUST be unique within the namespace of the issuing Agent IdP.”</blockquote></div><div class="claim">agent_id is not reused across agent instances. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-sharif-openid-agent-identity-02">OpenID Connect Agent Identity Claims for Autonomous AI Agents, draft-sharif-openid-agent-identity-02</a>, 4.1 agent_id. <span class="chk">(quote verified against the source)</span><blockquote>“The Agent IdP MUST NOT reuse an &quot;agent_id&quot; value for a different agent instance.”</blockquote></div><div class="claim">The token must contain agent_id, agent_owner and sub_type. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-sharif-openid-agent-identity-02">OpenID Connect Agent Identity Claims for Autonomous AI Agents, draft-sharif-openid-agent-identity-02</a>, 5. Agent ID Token. <span class="chk">(quote verified against the source)</span><blockquote>“MUST contain at minimum the”</blockquote></div><div class="claim">Standard OpenID Connect subjects name a user, not an agent; this is the gap agent_id fills. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-sharif-openid-agent-identity-02">OpenID Connect Agent Identity Claims for Autonomous AI Agents, draft-sharif-openid-agent-identity-02</a>, 1. Introduction. <span class="chk">(quote verified against the source)</span><blockquote>“The &quot;sub&quot; claim identifies an End-User, not the autonomous agent acting on their behalf.”</blockquote></div></details></td></tr><tr><td class="prop">Agent instance identifier<span class="q">Can the service tell which specific agent instance sent the request, not just which application or provider?</span></td><td class="yellow"><span class="badge">Partly addressed</span><br>Partly. agent_id may not be reused for a different agent instance, so each registered agent has its own identifier, and the optional challenge-response step proves possession of that agent&#x27;s registered key. But the draft does not define what an instance is, and nothing stops one registered agent from running as many parallel copies that share its agent_id and key. No session or run identifier is defined.<div class="meta">Required by the specification · requirement level: MUST</div><div class="meta">Why this rating: Yellow (tie, lower colour chosen): agent_id is per agent, but &#x27;agent instance&#x27; is undefined, so a per-running-copy identifier is not assured; the calibration examples are red because they have no agent-level identifier at all.</div><details><summary>Evidence (3)</summary><div class="claim">The draft speaks of agent instances. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-sharif-openid-agent-identity-02">OpenID Connect Agent Identity Claims for Autonomous AI Agents, draft-sharif-openid-agent-identity-02</a>, 4.1 agent_id. <span class="chk">(quote verified against the source)</span><blockquote>“The Agent IdP MUST NOT reuse an &quot;agent_id&quot; value for a different agent instance.”</blockquote></div><div class="claim">Each agent can have a registered key used in the challenge-response step. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-sharif-openid-agent-identity-02">OpenID Connect Agent Identity Claims for Autonomous AI Agents, draft-sharif-openid-agent-identity-02</a>, 6.2 Challenge-Response Extension. <span class="chk">(quote verified against the source)</span><blockquote>“The &quot;challenge_response&quot; value MUST be the digital signature of the &quot;challenge&quot; value”</blockquote></div><div class="claim">Searched Terminology, Section 4 and Section 6 for a definition of &#x27;agent instance&#x27; or a session or run identifier. None is given. <i>Not found in</i> <a href="https://datatracker.ietf.org/doc/html/draft-sharif-openid-agent-identity-02">OpenID Connect Agent Identity Claims for Autonomous AI Agents, draft-sharif-openid-agent-identity-02</a>, 3. Terminology; 4. Agent Identity Claims; 6. Agent Authentication Flow.</div></details></td></tr><tr><td class="prop">Acting for (authority)<span class="q">Does the service learn whom the agent is acting for (user, consumer, organisation)? Is this required, optional, or only possible through another party?</span></td><td class="green"><span class="badge">Addressed</span><br>Yes. Every Agent ID Token must name the agent&#x27;s owner (the End-User or organisation that deployed it) in agent_owner, as the owner&#x27;s subject identifier at the same provider or a URI to the owner&#x27;s record, and relying parties must check that the owner is a valid, active subject. The token&#x27;s sub SHOULD hold the user&#x27;s subject identifier. Providers SHOULD use pairwise identifiers, so the value may differ per relying party.<div class="meta">Required by the specification · requirement level: MUST</div><div class="meta">Why this rating: The protocol defines the party the agent acts for and requires it in every token (Visa TAP is yellow because its consumer object is optional).</div><details><summary>Evidence (4)</summary><div class="claim">agent_owner value. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-sharif-openid-agent-identity-02">OpenID Connect Agent Identity Claims for Autonomous AI Agents, draft-sharif-openid-agent-identity-02</a>, 4.3 agent_owner. <span class="chk">(quote verified against the source)</span><blockquote>“The value MUST be the &quot;sub&quot; claim value of the Agent Owner as issued by the same Agent IdP”</blockquote></div><div class="claim">Relying parties must check the owner. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-sharif-openid-agent-identity-02">OpenID Connect Agent Identity Claims for Autonomous AI Agents, draft-sharif-openid-agent-identity-02</a>, 4.3 agent_owner. <span class="chk">(quote verified against the source)</span><blockquote>“Relying Parties MUST verify that the &quot;agent_owner&quot; value corresponds to a valid, active subject”</blockquote></div><div class="claim">sub should name the user. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-sharif-openid-agent-identity-02">OpenID Connect Agent Identity Claims for Autonomous AI Agents, draft-sharif-openid-agent-identity-02</a>, 5. Agent ID Token. <span class="chk">(quote verified against the source)</span><blockquote>“SHOULD contain the user&#x27;s subject identifier”</blockquote></div><div class="claim">Pairwise identifiers are recommended. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-sharif-openid-agent-identity-02">OpenID Connect Agent Identity Claims for Autonomous AI Agents, draft-sharif-openid-agent-identity-02</a>, 9.1 Agent Identity as PII. <span class="chk">(quote verified against the source)</span><blockquote>“SHOULD support pairwise subject identifiers”</blockquote></div></details></td></tr><tr class="group"><td colspan="2">Credential and validity</td></tr><tr><td class="prop">Credential type<span class="q">What credential does the service receive on each request (bearer token, HTTP Message Signature, mTLS certificate, verifiable credential)? What exactly is signed or bound (host, path, time, nonce, body)? Is it proof of possession?</span></td><td class="yellow"><span class="badge">Partly addressed</span><br>Partly. The credential is the Agent ID Token, a JWT signed by the Agent Identity Provider with an audience set to the relying party&#x27;s client_id. It is a bearer token (whoever holds it can use it); relying parties SHOULD use sender-constrained tokens such as DPoP, but the draft defines no binding claim for ID Tokens. The draft does not say how or when the agent presents the token to the relying party, so per-request presentation is not specified.<div class="meta">Part of the normal flow · requirement level: MUST</div><div class="meta">Why this rating: Yellow (tie, lower colour chosen): the credential is defined and verifiable, but the draft does not define its presentation on requests, unlike the three calibration examples (green), which send a credential on every request.</div><details><summary>Evidence (5)</summary><div class="claim">Audience is the relying party. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-sharif-openid-agent-identity-02">OpenID Connect Agent Identity Claims for Autonomous AI Agents, draft-sharif-openid-agent-identity-02</a>, 5. Agent ID Token. <span class="chk">(quote verified against the source)</span><blockquote>“MUST contain the client_id of the Relying Party.”</blockquote></div><div class="claim">It is a bearer token. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-sharif-openid-agent-identity-02">OpenID Connect Agent Identity Claims for Autonomous AI Agents, draft-sharif-openid-agent-identity-02</a>, 8.3 Token Replay. <span class="chk">(quote verified against the source)</span><blockquote>“Agent ID Tokens are bearer tokens and are susceptible to replay attacks if intercepted.”</blockquote></div><div class="claim">Sender constraint is only recommended. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-sharif-openid-agent-identity-02">OpenID Connect Agent Identity Claims for Autonomous AI Agents, draft-sharif-openid-agent-identity-02</a>, 8.3 Token Replay. <span class="chk">(quote verified against the source)</span><blockquote>“Relying Parties SHOULD implement token binding or sender-constrained tokens as defined in [RFC9449] (DPoP)”</blockquote></div><div class="claim">The token is returned to the requesting client in the token response. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-sharif-openid-agent-identity-02">OpenID Connect Agent Identity Claims for Autonomous AI Agents, draft-sharif-openid-agent-identity-02</a>, 6.1 Token Issuance via Client Credentials. <span class="chk">(quote verified against the source)</span><blockquote>“with the addition of an &quot;id_token&quot; parameter containing the Agent ID Token”</blockquote></div><div class="claim">Searched sections 5 to 8 for how the token is sent to a relying party (Authorization header, parameter, per request). Not defined. <i>Not found in</i> <a href="https://datatracker.ietf.org/doc/html/draft-sharif-openid-agent-identity-02">OpenID Connect Agent Identity Claims for Autonomous AI Agents, draft-sharif-openid-agent-identity-02</a>, 5. Agent ID Token; 6. Agent Authentication Flow; 7. Agent Token Validation; 8. Security Considerations.</div></details></td></tr><tr><td class="prop">Credential lifetime<span class="q">How long is the credential valid? Is the limit a MUST, a SHOULD or unspecified? Is the verifier told to reject longer ones?</span></td><td class="yellow"><span class="badge">Partly addressed</span><br>Recommended, not enforced. Agent ID Tokens SHOULD be short-lived: an expiry of no more than one hour after issuance is RECOMMENDED for general use, and no more than five minutes for financial transactions. Relying parties check expiry as part of normal ID Token validation, but the draft gives them no rule to reject tokens issued with a longer lifetime. The separate challenge in the challenge-response step must expire within ten minutes.<div class="meta">Optional in the specification · requirement level: SHOULD</div><div class="meta">Why this rating: A specific limit recommended for the issuer with no verifier rule (same as MCP Authorization and Web Bot Auth; Visa TAP is green because merchants are told to block).</div><details><summary>Evidence (4)</summary><div class="claim">Short lifetimes recommended. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-sharif-openid-agent-identity-02">OpenID Connect Agent Identity Claims for Autonomous AI Agents, draft-sharif-openid-agent-identity-02</a>, 8.3 Token Replay. <span class="chk">(quote verified against the source)</span><blockquote>“Agent ID Tokens SHOULD have short expiration times”</blockquote></div><div class="claim">One hour for general use. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-sharif-openid-agent-identity-02">OpenID Connect Agent Identity Claims for Autonomous AI Agents, draft-sharif-openid-agent-identity-02</a>, 8.3 Token Replay. <span class="chk">(quote verified against the source)</span><blockquote>“An expiration time (&quot;exp&quot;) of no more than 3600 seconds after issuance (&quot;iat&quot;) is RECOMMENDED for general use.”</blockquote></div><div class="claim">Five minutes for financial transactions. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-sharif-openid-agent-identity-02">OpenID Connect Agent Identity Claims for Autonomous AI Agents, draft-sharif-openid-agent-identity-02</a>, 8.3 Token Replay. <span class="chk">(quote verified against the source)</span><blockquote>“For financial transactions, an expiration time of no more than 300 seconds is RECOMMENDED.”</blockquote></div><div class="claim">Challenge lifetime limit. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-sharif-openid-agent-identity-02">OpenID Connect Agent Identity Claims for Autonomous AI Agents, draft-sharif-openid-agent-identity-02</a>, 6.2 Challenge-Response Extension. <span class="chk">(quote verified against the source)</span><blockquote>“MUST NOT exceed 600 seconds”</blockquote></div></details></td></tr><tr><td class="prop">Validity (credential validation)<span class="q">Can the service check that the credential is genuine, current and unaltered, without a prior relationship with the agent? What does it check, and against what?</span></td><td class="green"><span class="badge">Addressed</span><br>Yes. The relying party must run the standard OpenID Connect ID Token validation (signature with the provider&#x27;s published keys, issuer, audience, expiry) and then ten checks on the agent claims (e.g. trust score in range, level consistent with score), rejecting the token if any check is not met. No prior relationship with the agent is needed, but the audience must be the relying party&#x27;s own client_id at the provider, and it must trust that provider.<div class="meta">Required by the specification · requirement level: MUST</div><div class="meta">Why this rating: The service validates signature, issuer, audience and expiry against the provider&#x27;s published keys (same as the three calibration examples).</div><details><summary>Evidence (3)</summary><div class="claim">Standard ID Token validation is required. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-sharif-openid-agent-identity-02">OpenID Connect Agent Identity Claims for Autonomous AI Agents, draft-sharif-openid-agent-identity-02</a>, 7.1 Standard Validation. <span class="chk">(quote verified against the source)</span><blockquote>“MUST perform all validation steps defined in Section 3.1.3.7”</blockquote></div><div class="claim">Failure means rejection. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-sharif-openid-agent-identity-02">OpenID Connect Agent Identity Claims for Autonomous AI Agents, draft-sharif-openid-agent-identity-02</a>, 7.1 Standard Validation. <span class="chk">(quote verified against the source)</span><blockquote>“MUST reject the token and MUST NOT grant access to protected resources”</blockquote></div><div class="claim">Inconsistent trust level and score are rejected. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-sharif-openid-agent-identity-02">OpenID Connect Agent Identity Claims for Autonomous AI Agents, draft-sharif-openid-agent-identity-02</a>, 4.5 agent_trust_level. <span class="chk">(quote verified against the source)</span><blockquote>“the Relying Party MUST reject the token”</blockquote></div></details></td></tr><tr class="group"><td colspan="2">Authentication and authorization</td></tr><tr><td class="prop">Authentication of the agent or user<span class="q">Does the receiving service itself authenticate the party making the request (the individual agent or the user)? Who exactly is authenticated, and by whom?</span></td><td class="red"><span class="badge">Not addressed</span><br>No. The Agent Identity Provider authenticates the agent&#x27;s client (client credentials) and, optionally, the agent itself through a challenge signed with the agent&#x27;s registered key. The relying party only validates the resulting bearer token. The draft says relying parties SHOULD use sender-constrained tokens such as DPoP, which would let them check the holder&#x27;s key on each request, but it does not define how to bind an ID Token to the agent&#x27;s key.<div class="meta">Handled outside the protocol</div><div class="meta">Why this rating: The service checks a token issued elsewhere; the DPoP recommendation is not profiled for ID Tokens, so it is not counted (native-only rule; same as MCP Authorization).</div><details><summary>Evidence (4)</summary><div class="claim">The provider verifies the agent before issuing. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-sharif-openid-agent-identity-02">OpenID Connect Agent Identity Claims for Autonomous AI Agents, draft-sharif-openid-agent-identity-02</a>, 6.1 Token Issuance via Client Credentials. <span class="chk">(quote verified against the source)</span><blockquote>“The Agent IdP MUST verify the following before issuing the token”</blockquote></div><div class="claim">Challenge-response proves the agent&#x27;s key to the provider. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-sharif-openid-agent-identity-02">OpenID Connect Agent Identity Claims for Autonomous AI Agents, draft-sharif-openid-agent-identity-02</a>, 6.2 Challenge-Response Extension. <span class="chk">(quote verified against the source)</span><blockquote>“The &quot;challenge_response&quot; value MUST be the digital signature of the &quot;challenge&quot; value”</blockquote></div><div class="claim">The relying party receives a bearer token. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-sharif-openid-agent-identity-02">OpenID Connect Agent Identity Claims for Autonomous AI Agents, draft-sharif-openid-agent-identity-02</a>, 8.3 Token Replay. <span class="chk">(quote verified against the source)</span><blockquote>“Agent ID Tokens are bearer tokens and are susceptible to replay attacks if intercepted.”</blockquote></div><div class="claim">Searched sections 5, 7 and 8 for a cnf claim or other binding of the ID Token to the agent&#x27;s key. None is defined. <i>Not found in</i> <a href="https://datatracker.ietf.org/doc/html/draft-sharif-openid-agent-identity-02">OpenID Connect Agent Identity Claims for Autonomous AI Agents, draft-sharif-openid-agent-identity-02</a>, 5. Agent ID Token; 7. Agent Token Validation; 8.3 Token Replay.</div></details></td></tr><tr><td class="prop">Scoped authorization<span class="q">Does the protocol tell the service what the agent is allowed to do (scopes, per-action limits)? How fine-grained is it?</span></td><td class="yellow"><span class="badge">Partly addressed</span><br>Partly. The token may carry agent_capabilities, which relying parties must treat as the maximum set of allowed actions, a trust level from L0 (public resources only) to L4 (high-value transactions), a spending limit and a sanctions status that blocks payments on a match. Relying parties SHOULD set minimum trust levels per scope and answer 403 when the level is too low. All of these claims are optional.<div class="meta">Optional in the specification · requirement level: MAY</div><div class="meta">Why this rating: Scoped permissions the service can enforce are defined, but every one of these claims is OPTIONAL.</div><details><summary>Evidence (4)</summary><div class="claim">Capabilities are the upper bound. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-sharif-openid-agent-identity-02">OpenID Connect Agent Identity Claims for Autonomous AI Agents, draft-sharif-openid-agent-identity-02</a>, 4.6 agent_capabilities. <span class="chk">(quote verified against the source)</span><blockquote>“Relying Parties MUST treat the &quot;agent_capabilities&quot; claim as the maximum set of actions the Agent is authorised to perform.”</blockquote></div><div class="claim">Capabilities are separate from OAuth scopes. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-sharif-openid-agent-identity-02">OpenID Connect Agent Identity Claims for Autonomous AI Agents, draft-sharif-openid-agent-identity-02</a>, 4.6 agent_capabilities. <span class="chk">(quote verified against the source)</span><blockquote>“The &quot;agent_capabilities&quot; claim is distinct from OAuth 2.0 scopes.”</blockquote></div><div class="claim">Under-trusted requests are refused. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-sharif-openid-agent-identity-02">OpenID Connect Agent Identity Claims for Autonomous AI Agents, draft-sharif-openid-agent-identity-02</a>, 6.3 Trust Level Requirements per Scope. <span class="chk">(quote verified against the source)</span><blockquote>“MUST reject the request with an HTTP 403 response”</blockquote></div><div class="claim">Only agent_id, agent_owner and sub_type are required; the other claims are optional (Table 1). <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-sharif-openid-agent-identity-02">OpenID Connect Agent Identity Claims for Autonomous AI Agents, draft-sharif-openid-agent-identity-02</a>, 5. Agent ID Token. <span class="chk">(quote verified against the source)</span><blockquote>“MUST contain at minimum the”</blockquote></div></details></td></tr><tr><td class="prop">Human approval<span class="q">Does the protocol include a step where a person approves the agent&#x27;s access or action? Can the service ask for it?</span></td><td class="red"><span class="badge">Not addressed</span><br>No. Tokens are issued with the client credentials grant, with no step where the owner or a user approves the agent&#x27;s access or an action. The owner&#x27;s informed consent is required only for processing agent identity data when the owner is a natural person.<div class="meta">Not addressed by the specification</div><div class="meta">Why this rating: No approval step is defined (same as Visa TAP and Web Bot Auth).</div><details><summary>Evidence (3)</summary><div class="claim">Client credentials grant, no user interaction. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-sharif-openid-agent-identity-02">OpenID Connect Agent Identity Claims for Autonomous AI Agents, draft-sharif-openid-agent-identity-02</a>, 6.1 Token Issuance via Client Credentials. <span class="chk">(quote verified against the source)</span><blockquote>“Value MUST be &quot;client_credentials&quot;.”</blockquote></div><div class="claim">Consent concerns data processing. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-sharif-openid-agent-identity-02">OpenID Connect Agent Identity Claims for Autonomous AI Agents, draft-sharif-openid-agent-identity-02</a>, 9.1 Agent Identity as PII. <span class="chk">(quote verified against the source)</span><blockquote>“the Agent Owner MUST have provided informed consent”</blockquote></div><div class="claim">Searched sections 4 to 7 for consent, approval or user interaction before access or actions. None is defined. <i>Not found in</i> <a href="https://datatracker.ietf.org/doc/html/draft-sharif-openid-agent-identity-02">OpenID Connect Agent Identity Claims for Autonomous AI Agents, draft-sharif-openid-agent-identity-02</a>, 4. Agent Identity Claims; 6. Agent Authentication Flow; 7. Agent Token Validation.</div></details></td></tr><tr class="group"><td colspan="2">Trust</td></tr><tr><td class="prop">Trust (who vouches for the agent)<span class="q">Once the credential is valid, why should the service rely on the party behind it? Who vouches for the agent (a central authority, the authorization server and the user&#x27;s consent, a registry, nobody)?</span></td><td class="green"><span class="badge">Addressed</span><br>The Agent Identity Provider. Before issuing a token it must check that the agent exists and is active, that its trust and sanctions data are current and that the requested scopes fit its capabilities, and it computes the trust score. Relying parties must not accept trust scores from providers they have not explicitly trusted, but the draft leaves how they choose providers open, and the scoring method is up to each provider.<div class="meta">Required by the specification · requirement level: MUST</div><div class="meta">Why this rating: The protocol names a party that vouches (the Agent IdP, which checks the agent before issuing), like MCP Authorization&#x27;s authorization server and Visa&#x27;s key store.</div><details><summary>Evidence (3)</summary><div class="claim">The provider checks the agent before issuing. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-sharif-openid-agent-identity-02">OpenID Connect Agent Identity Claims for Autonomous AI Agents, draft-sharif-openid-agent-identity-02</a>, 6.1 Token Issuance via Client Credentials. <span class="chk">(quote verified against the source)</span><blockquote>“The specified Agent exists and is in an active state.”</blockquote></div><div class="claim">Relying parties only trust providers they chose. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-sharif-openid-agent-identity-02">OpenID Connect Agent Identity Claims for Autonomous AI Agents, draft-sharif-openid-agent-identity-02</a>, 8.2 Trust Score Manipulation. <span class="chk">(quote verified against the source)</span><blockquote>“Relying Parties MUST NOT accept trust scores from Agent IdPs that they have not explicitly trusted.”</blockquote></div><div class="claim">The scoring method is left to the provider. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-sharif-openid-agent-identity-02">OpenID Connect Agent Identity Claims for Autonomous AI Agents, draft-sharif-openid-agent-identity-02</a>, 4.4 agent_trust_score. <span class="chk">(quote verified against the source)</span><blockquote>“The methodology for computing trust scores is not defined by this specification and is at the discretion of the Agent IdP.”</blockquote></div></details></td></tr><tr class="group"><td colspan="2">Response and accountability</td></tr><tr><td class="prop">Revocation<span class="q">Does the protocol define a way to revoke an agent&#x27;s access? Who can revoke what, how fast does it take effect at the service, and at what granularity (one instance, one user, a whole provider)?</span></td><td class="red"><span class="badge">Not addressed</span><br>Not defined. The provider checks that an agent is active only when it issues a token, and changes to trust score or sanctions status reach relying parties only in the next token. A provider could stop issuing tokens for an agent, which takes effect when existing tokens expire (recommended within one hour, or five minutes for payments). Token introspection (RFC 7662) is referenced, but not as a revocation check for ID Tokens.<div class="meta">Not addressed by the specification</div><div class="meta">Why this rating: The protocol does not define revocation (same as all three calibration examples).</div><details><summary>Evidence (3)</summary><div class="claim">Searched sections 1 to 10 for revocation, revoke, status lists and suspension. None is defined. <i>Not found in</i> <a href="https://datatracker.ietf.org/doc/html/draft-sharif-openid-agent-identity-02">OpenID Connect Agent Identity Claims for Autonomous AI Agents, draft-sharif-openid-agent-identity-02</a>, Sections 1 to 10.</div><div class="claim">Active status is checked at issuance. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-sharif-openid-agent-identity-02">OpenID Connect Agent Identity Claims for Autonomous AI Agents, draft-sharif-openid-agent-identity-02</a>, 6.1 Token Issuance via Client Credentials. <span class="chk">(quote verified against the source)</span><blockquote>“The specified Agent exists and is in an active state.”</blockquote></div><div class="claim">Token lifetime bounds how long a stopped agent keeps working. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-sharif-openid-agent-identity-02">OpenID Connect Agent Identity Claims for Autonomous AI Agents, draft-sharif-openid-agent-identity-02</a>, 8.3 Token Replay. <span class="chk">(quote verified against the source)</span><blockquote>“An expiration time (&quot;exp&quot;) of no more than 3600 seconds after issuance (&quot;iat&quot;) is RECOMMENDED for general use.”</blockquote></div></details></td></tr><tr><td class="prop">Contact and escalation<span class="q">Can the service contact whoever is responsible for the agent (agent provider, user, model provider) if something goes wrong? Is a contact field required, optional or absent?</span></td><td class="red"><span class="badge">Not addressed</span><br>No. No contact or escalation claim is defined. The relying party learns the owner&#x27;s identifier (agent_owner), which the provider can map to a person or organisation, but the draft gives the relying party no channel to reach the owner or the provider.<div class="meta">Not addressed by the specification</div><div class="meta">Why this rating: No contact field is defined (same as all three calibration examples).</div><details><summary>Evidence (2)</summary><div class="claim">Searched sections 1 to 10 for contact, abuse, support or escalation fields. None is defined. <i>Not found in</i> <a href="https://datatracker.ietf.org/doc/html/draft-sharif-openid-agent-identity-02">OpenID Connect Agent Identity Claims for Autonomous AI Agents, draft-sharif-openid-agent-identity-02</a>, Sections 1 to 10.</div><div class="claim">The owner identifier is a subject at the provider, not a contact address. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-sharif-openid-agent-identity-02">OpenID Connect Agent Identity Claims for Autonomous AI Agents, draft-sharif-openid-agent-identity-02</a>, 4.3 agent_owner. <span class="chk">(quote verified against the source)</span><blockquote>“The value MUST be the &quot;sub&quot; claim value of the Agent Owner as issued by the same Agent IdP”</blockquote></div></details></td></tr><tr class="group"><td colspan="2">Monitoring and provenance</td></tr><tr><td class="prop">Cross-party signalling<span class="q">Can one service warn others about a misbehaving agent (shared signals, reputation, abuse reports)?</span></td><td class="red"><span class="badge">Not addressed</span><br>No. Relying parties SHOULD log their access decisions and may run their own anomaly detection or scoring, but no mechanism lets them report an agent to the provider or warn other relying parties. The provider&#x27;s trust score may draw on dispute history, but how it learns of disputes is not defined.<div class="meta">Not addressed by the specification</div><div class="meta">Why this rating: Not addressed (same as all three calibration examples).</div><details><summary>Evidence (2)</summary><div class="claim">Logging is local. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-sharif-openid-agent-identity-02">OpenID Connect Agent Identity Claims for Autonomous AI Agents, draft-sharif-openid-agent-identity-02</a>, 7.2 Trust Score Thresholds. <span class="chk">(quote verified against the source)</span><blockquote>“Relying Parties SHOULD log all access decisions”</blockquote></div><div class="claim">Searched sections 4.4, 7 and 8 for reporting, shared signals or feedback from relying parties to the provider. None is defined. <i>Not found in</i> <a href="https://datatracker.ietf.org/doc/html/draft-sharif-openid-agent-identity-02">OpenID Connect Agent Identity Claims for Autonomous AI Agents, draft-sharif-openid-agent-identity-02</a>, 4.4 agent_trust_score; 7. Agent Token Validation; 8. Security Considerations.</div></details></td></tr><tr><td class="prop">Model identity<span class="q">Does the service learn which AI model (and version) is behind the agent? Is it verifiable or self-asserted?</span></td><td class="red"><span class="badge">Not addressed</span><br>No. No claim names the AI model. The draft says model identifiers must not be put into sub_type; agent_attestation_method describes how the agent authenticated to the provider (e.g. challenge-response, certificate), not which model runs it.<div class="meta">Not addressed by the specification</div><div class="meta">Why this rating: Nothing identifies the model (same as all three calibration examples).</div><details><summary>Evidence (2)</summary><div class="claim">Model identifiers are excluded from sub_type. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-sharif-openid-agent-identity-02">OpenID Connect Agent Identity Claims for Autonomous AI Agents, draft-sharif-openid-agent-identity-02</a>, 4.11 sub_type. <span class="chk">(quote verified against the source)</span><blockquote>“Functional roles, agent templates, model identifiers and similar detail MUST NOT be folded into this claim;”</blockquote></div><div class="claim">Searched Section 4 for a model, version or provenance claim. None is defined. <i>Not found in</i> <a href="https://datatracker.ietf.org/doc/html/draft-sharif-openid-agent-identity-02">OpenID Connect Agent Identity Claims for Autonomous AI Agents, draft-sharif-openid-agent-identity-02</a>, 4. Agent Identity Claims.</div></details></td></tr></tbody></table></div><h2 id="sources">Sources</h2><ul class="plain"><li><a href="https://datatracker.ietf.org/doc/html/draft-sharif-openid-agent-identity-02">OpenID Connect Agent Identity Claims for Autonomous AI Agents, draft-sharif-openid-agent-identity-02</a> (-02, 2026-10-21)</li><li><a href="https://datatracker.ietf.org/doc/draft-sharif-openid-agent-identity/">IETF Datatracker, draft-sharif-openid-agent-identity document page</a> (-02, accessed 2026-11-28)</li></ul><h2>Notes</h2><ul class="plain"><li>The specification text is available only from IETF sites, which the quote checker cannot reach from this environment. Every quote was checked against the -02 text on Datatracker with a web tool, phrase by phrase (WEB-OK). The web tool limits quotes to about 125 characters, so some quotes are sentence fragments.</li><li>The draft uses RFC 2119 keywords in capitals, so requirement tags carry no asterisk.</li><li>IPR: the author filed IPR disclosure #7559 covering this draft (UK patent application GB2606543), first with possible royalties, then updated by #7609 (19 September 2026) to a royalty-free licence to all implementers.</li><li>Name collision: &#x27;OpenID Connect for Agents (OIDC-A) 1.0&#x27; by S. Nagabhushanaradhya (arXiv 2509.25974) is a different proposal. The author&#x27;s other drafts (agent-identity-framework, x509-agent-identity-profile, agent-audit-trail) are separate documents and not assessed.</li><li>The draft has internal inconsistencies noted during reading: sub_type is REQUIRED but an administrator may omit it per client; Section 4.7 requires a screening time to be recorded while Section 8.4 makes a screened_at claim only a SHOULD and does not register it; Section 4.3 requires agent_owner to equal the owner&#x27;s sub while Section 9.1 recommends pairwise identifiers.</li><li>No instructions aimed at AI tools were found in the sources.</li></ul><h2>Open questions</h2><ul class="plain"><li>How does the agent present the Agent ID Token to a relying party (header, parameter, per request or per session)? The draft does not say, which affects the credential type rating.</li><li>The token&#x27;s audience must be the relying party&#x27;s client_id, but the client credentials request in Section 6.1 carries no audience or resource parameter. How does the provider know which relying party the token is for?</li><li>What is an &#x27;agent instance&#x27; (Section 4.1)? If it means one running copy, agent_id would be a true instance identifier; if it means one registered agent, it is not.</li><li>How should DPoP (RFC 9449), which binds access tokens, be applied to an ID Token that has no confirmation (cnf) claim? This decides whether the relying party can authenticate the agent itself.</li><li>How does a relying party decide which Agent IdPs to trust, and is there any discovery of providers beyond OpenID Connect Discovery?</li></ul><section class="about" id="about"><h2>About this analysis</h2><p>The protocol is assessed from the side of the service that receives an AI agent's request (e.g. a website, an API or a merchant), against three goals: access control, incident response and accountability. Each property is rated by what the protocol's own specification defines; features that other standards or parties could add are described but not counted. "Not addressed" does not mean the protocol is flawed: many protocols leave things out on purpose.</p><p>Every statement is backed by evidence from the sources (53 of 53 quotes verified word for word against the source). Ratings use rubric v2.1, analysed on 2026-11-28. This report was generated with the protocol-analyzer skill and should be reviewed by a person before it is relied on.</p></section></main><script type="application/json" id="protocol-analysis-data">{
+ "schema_version": "2.1",
+ "rubric_version": "2.1",
+ "analysed_on": "2026-11-28",
+ "protocol": {
+  "name": "OpenID Connect Agent Identity Claims (Sharif)",
+  "full_name": "OpenID Connect Agent Identity Claims for Autonomous AI Agents",
+  "spec_version": "draft-sharif-openid-agent-identity-02",
+  "spec_date": "2026-10-21",
+  "maintainer": "Individual Internet-Draft by Raza Sharif (CyberSecAI Ltd)",
+  "newer_version_note": "-02 is the latest revision (checked 2026-11-28). It added the sub_type claim and Section 8.5 (Entity Class Spoofing)."
+ },
+ "profile": {
+  "id": "openid-agent-identity-claims",
+  "category": "agent-authorization",
+  "secondary_categories": [
+   "agentic-commerce"
+  ],
+  "mechanisms": [
+   "bearer-token"
+  ],
+  "venue": "ietf-individual",
+  "maturity": "proposal",
+  "openness": "open-standard",
+  "layers": [
+   "token"
+  ],
+  "building_blocks": [
+   "OpenID Connect Core 1.0",
+   "OpenID Connect Discovery",
+   "RFC 6749",
+   "RFC 7519",
+   "RFC 7515",
+   "RFC 7523",
+   "RFC 7662",
+   "RFC 8693",
+   "RFC 9449"
+  ],
+  "website": "https://datatracker.ietf.org/doc/draft-sharif-openid-agent-identity/",
+  "first_published": "2026-03"
+ },
+ "review": {
+  "status": "draft",
+  "reviewed_by": "",
+  "reviewed_on": ""
+ },
+ "summary": [
+  "This draft gives AI agents their own identity in OpenID Connect, the sign-in layer built on OAuth that normally describes human users. It defines claims that an Agent Identity Provider puts into a signed ID Token so that a relying party (the service the agent deals with) can see which agent it is, who owns it, how far it is trusted, what it may do and whether it has passed sanctions screening. It is aimed especially at regulated and financial services. It is an individual Internet-Draft (-02, October 2026) by Raza Sharif of CyberSecAI Ltd, with no working group and no deployments confirmed by a deployer.",
+  "The agent's controller gets an Agent ID Token from the Agent Identity Provider with the OAuth client credentials grant, optionally after proving possession of the agent's registered key in a challenge-response step. The token must carry an agent identifier, the owner and an entity type (sub_type), and may carry a trust score and level (L0 to L4), a capability list, a sanctions status and a spending limit. Relying parties validate it as an ID Token and apply graduated rules, e.g. refusing payments when sanctions screening shows a match. The draft does not say how the agent presents the token to a relying party, and defines no revocation, contact channel, cross-party reporting or model identity."
+ ],
+ "how_it_works": [
+  "The agent's owner (a user or organisation) registers the agent with an Agent Identity Provider, which assigns an agent_id, records the owner and may register a public key for the agent, screen it against sanctions lists and compute a trust score.",
+  "The agent's controller asks the provider's token endpoint for a token with the client credentials grant, scope openid (and agent_identity) and the agent_id. Optionally it first fetches a challenge and returns it signed with the agent's key.",
+  "The provider checks that the client may act for this agent, that the agent is active, that trust and sanctions data are current and that the scopes fit the agent's capabilities, then returns an access token and a signed Agent ID Token.",
+  "The agent presents the Agent ID Token to a relying party (the draft does not define how).",
+  "The relying party validates it as an OpenID Connect ID Token (signature, issuer it trusts, audience, expiry), checks the agent claims, and allows or refuses each action by trust level, capabilities, sanctions status and spending limit, answering 403 if the trust level is too low."
+ ],
+ "sources": [
+  {
+   "id": "spec",
+   "title": "OpenID Connect Agent Identity Claims for Autonomous AI Agents, draft-sharif-openid-agent-identity-02",
+   "url": "https://datatracker.ietf.org/doc/html/draft-sharif-openid-agent-identity-02",
+   "version": "-02",
+   "date": "2026-10-21",
+   "kind": "primary"
+  },
+  {
+   "id": "dt",
+   "title": "IETF Datatracker, draft-sharif-openid-agent-identity document page",
+   "url": "https://datatracker.ietf.org/doc/draft-sharif-openid-agent-identity/",
+   "version": "-02",
+   "date": "accessed 2026-11-28",
+   "kind": "primary"
+  }
+ ],
+ "rows": [
+  {
+   "id": "summary",
+   "group": "What is it?",
+   "property": "Summary",
+   "short": "OpenID Connect ID Tokens describing an agent and its owner",
+   "answer": "A profile of OpenID Connect in which an Agent Identity Provider issues signed ID Tokens describing an AI agent (identifier, owner, trust level, capabilities, sanctions status, spending limit) that relying parties validate and use for graduated access decisions.",
+   "rating": "n/a",
+   "coverage": "n/a",
+   "requirement": "none",
+   "rating_reason": "",
+   "claims": [
+    {
+     "text": "Purpose: an OpenID Connect profile for agent identity tokens.",
+     "type": "fact",
+     "source": "spec",
+     "section": "Abstract",
+     "quote": "This specification defines a profile of OpenID Connect Core 1.0 that enables Identity Providers (IdPs)",
+     "check": "WEB-OK",
+     "check_fp": "3e90615e45"
+    },
+    {
+     "text": "Relying parties validate the tokens and apply graduated access controls.",
+     "type": "fact",
+     "source": "spec",
+     "section": "Abstract",
+     "quote": "It defines how Relying Parties (RPs) validate agent tokens and enforce graduated access controls",
+     "check": "WEB-OK",
+     "check_fp": "18bab5b4a5"
+    }
+   ]
+  },
+  {
+   "id": "use_cases",
+   "group": "What is it?",
+   "property": "Use cases",
+   "short": "Agents at relying parties, esp. financial services",
+   "answer": "Autonomous agents acting for users or organisations at relying parties, with a focus on regulated and financial services (sanctions screening, spending limits, payments). The identity travels inside a signed ID Token (a JWT) issued by an Agent Identity Provider, which may be the user's existing OpenID Provider. The relying party validates the token itself; the draft does not define the HTTP header or parameter used to present it.",
+   "rating": "n/a",
+   "coverage": "n/a",
+   "requirement": "none",
+   "rating_reason": "",
+   "claims": [
+    {
+     "text": "Agents act on behalf of users or organisations.",
+     "type": "fact",
+     "source": "spec",
+     "section": "3. Terminology",
+     "quote": "An autonomous software program that acts on behalf of a user or organisation to perform tasks,",
+     "check": "WEB-OK",
+     "check_fp": "6cc5359902"
+    },
+    {
+     "text": "Financial rules are built in (sanctions).",
+     "type": "fact",
+     "source": "spec",
+     "section": "7.3 Sanctions Status Enforcement",
+     "quote": "MUST deny all financial transaction requests from the Agent",
+     "check": "WEB-OK",
+     "check_fp": "1db6ce538b"
+    },
+    {
+     "text": "The provider may be the user's existing OpenID Provider.",
+     "type": "fact",
+     "source": "spec",
+     "section": "3. Terminology",
+     "quote": "An Agent IdP MAY be the same entity as the user's OpenID Provider",
+     "check": "WEB-OK",
+     "check_fp": "3893b5909d"
+    },
+    {
+     "text": "Searched sections 5 to 7 for how the agent presents the Agent ID Token to a relying party (header, parameter, binding). Not defined; the token is only returned to the client in the token response.",
+     "type": "silent",
+     "source": "spec",
+     "section": "5. Agent ID Token; 6. Agent Authentication Flow; 7. Agent Token Validation",
+     "quote": ""
+    }
+   ]
+  },
+  {
+   "id": "actors",
+   "group": "What is it?",
+   "property": "Parties involved",
+   "short": "Agent, Agent IdP, Agent Owner, Relying Party",
+   "answer": "Agent: an autonomous program acting for a user or organisation. Agent Identity Provider (Agent IdP): an OpenID Provider that issues ID Tokens with the agent claims, either the user's own provider or a separate service. Agent Owner: the End-User or organisation that deployed and controls the agent, responsible for its actions. Relying Party (RP, the OpenID Connect term): the service that validates the token and decides what the agent may do.",
+   "rating": "n/a",
+   "coverage": "n/a",
+   "requirement": "none",
+   "rating_reason": "",
+   "claims": [
+    {
+     "text": "Agent definition.",
+     "type": "fact",
+     "source": "spec",
+     "section": "3. Terminology",
+     "quote": "An autonomous software program that acts on behalf of a user or organisation to perform tasks,",
+     "check": "WEB-OK",
+     "check_fp": "6cc5359902"
+    },
+    {
+     "text": "Agent IdP definition.",
+     "type": "fact",
+     "source": "spec",
+     "section": "3. Terminology",
+     "quote": "An OpenID Provider (OP) that issues ID Tokens containing the agent claims defined in this specification.",
+     "check": "WEB-OK",
+     "check_fp": "415f27a863"
+    },
+    {
+     "text": "Agent Owner definition.",
+     "type": "fact",
+     "source": "spec",
+     "section": "3. Terminology",
+     "quote": "The End-User or organisation that deployed and controls the Agent.",
+     "check": "WEB-OK",
+     "check_fp": "e76fb0282a"
+    },
+    {
+     "text": "Relying parties validate agent tokens.",
+     "type": "fact",
+     "source": "spec",
+     "section": "Abstract",
+     "quote": "It defines how Relying Parties (RPs) validate agent tokens and enforce graduated access controls",
+     "check": "WEB-OK",
+     "check_fp": "18bab5b4a5"
+    }
+   ]
+  },
+  {
+   "id": "status_adoption",
+   "group": "What is it?",
+   "property": "Status and adoption",
+   "short": "Individual draft, one self-reported implementation",
+   "answer": "Early proposal. -02 (21 October 2026) is an active individual Internet-Draft by one author, with no working group. The draft itself says ThunderID (an open-source identity project from WSO2) shipped its sub_type claim in August 2026, but no ThunderID documentation confirming this was found, and nothing indicates the full set of agent claims is deployed. The author has filed a patent disclosure on the draft, later updated to a royalty-free commitment.",
+   "rating": "red",
+   "coverage": "n/a",
+   "requirement": "none",
+   "rating_reason": "Red: an individual draft with no named deployment confirmed by a deployer (the only implementation claim is the draft's own, for one claim).",
+   "claims": [
+    {
+     "text": "Datatracker lists it as an individual draft.",
+     "type": "fact",
+     "source": "dt",
+     "section": "Document",
+     "quote": "Active Internet-Draft (individual)",
+     "check": "WEB-OK",
+     "check_fp": "936bd91386"
+    },
+    {
+     "text": "Datatracker notes that the draft has no formal standing.",
+     "type": "fact",
+     "source": "dt",
+     "section": "Document",
+     "quote": "has no formal standing in the IETF standards process",
+     "check": "WEB-OK",
+     "check_fp": "a51545d668"
+    },
+    {
+     "text": "Self-reported implementation of one claim.",
+     "type": "fact",
+     "source": "spec",
+     "section": "Appendix A. Acknowledgements",
+     "quote": "ThunderID shipped the claim in August 2026 and is the first known implementation of it.",
+     "check": "WEB-OK",
+     "check_fp": "8ca40cc3ff"
+    },
+    {
+     "text": "Searched the web and ThunderID and WSO2 documentation for a deployer's own statement that it implements this draft. None was found.",
+     "type": "silent",
+     "source": "spec",
+     "section": "Appendix A. Acknowledgements",
+     "quote": ""
+    }
+   ]
+  },
+  {
+   "id": "building_blocks",
+   "group": "What is it?",
+   "property": "Building blocks",
+   "short": "OpenID Connect Core, OAuth 2.0, JWT/JWS, RFC 7523",
+   "answer": "OpenID Connect Core 1.0 (ID Tokens and their validation) and OpenID Connect Discovery; OAuth 2.0 (RFC 6749) with the client credentials grant; JWT and JWS (RFC 7519, RFC 7515); JWT client assertions (RFC 7523) in the challenge-response step. Token introspection (RFC 7662), token exchange actor claims (RFC 8693) and DPoP (RFC 9449) are cited for optional features.",
+   "rating": "n/a",
+   "coverage": "n/a",
+   "requirement": "none",
+   "rating_reason": "",
+   "claims": [
+    {
+     "text": "Relying parties use OpenID Connect Core ID Token validation.",
+     "type": "fact",
+     "source": "spec",
+     "section": "7.1 Standard Validation",
+     "quote": "MUST perform all validation steps defined in Section 3.1.3.7",
+     "check": "WEB-OK",
+     "check_fp": "c8cc2b88fc"
+    },
+    {
+     "text": "Tokens are requested with the client credentials grant.",
+     "type": "fact",
+     "source": "spec",
+     "section": "6.1 Token Issuance via Client Credentials",
+     "quote": "Value MUST be \"client_credentials\".",
+     "check": "WEB-OK",
+     "check_fp": "dcd35bd1d3"
+    },
+    {
+     "text": "DPoP is cited as a recommendation.",
+     "type": "fact",
+     "source": "spec",
+     "section": "8.3 Token Replay",
+     "quote": "Relying Parties SHOULD implement token binding or sender-constrained tokens as defined in [RFC9449] (DPoP)",
+     "check": "WEB-OK",
+     "check_fp": "dd3e80199f"
+    }
+   ]
+  },
+  {
+   "id": "identifier",
+   "group": "Who is being identified?",
+   "property": "Identifier",
+   "short": "agent_id per registered agent, required",
+   "answer": "Yes. Every Agent ID Token must carry agent_id, a string the Agent Identity Provider assigns to one agent, unique within that provider and never reused for a different agent instance. It is separate from the OAuth client_id of the software that requests tokens. The draft recommends formats such as a UUID or a domain-style name, and says agent_name is for display only and must not be used for access decisions.",
+   "rating": "green",
+   "coverage": "required",
+   "requirement": "MUST",
+   "rating_reason": "Green: the identifier names the individual agent registered at the provider, not only the client application (unlike all three calibration examples, which name an application or provider).",
+   "claims": [
+    {
+     "text": "agent_id is unique within the issuing provider.",
+     "type": "fact",
+     "source": "spec",
+     "section": "4.1 agent_id",
+     "quote": "The value MUST be unique within the namespace of the issuing Agent IdP.",
+     "check": "WEB-OK",
+     "check_fp": "9efe3e6ca1"
+    },
+    {
+     "text": "agent_id is not reused across agent instances.",
+     "type": "fact",
+     "source": "spec",
+     "section": "4.1 agent_id",
+     "quote": "The Agent IdP MUST NOT reuse an \"agent_id\" value for a different agent instance.",
+     "check": "WEB-OK",
+     "check_fp": "771df965ef"
+    },
+    {
+     "text": "The token must contain agent_id, agent_owner and sub_type.",
+     "type": "fact",
+     "source": "spec",
+     "section": "5. Agent ID Token",
+     "quote": "MUST contain at minimum the",
+     "check": "WEB-OK",
+     "check_fp": "aa39e58bf1"
+    },
+    {
+     "text": "Standard OpenID Connect subjects name a user, not an agent; this is the gap agent_id fills.",
+     "type": "fact",
+     "source": "spec",
+     "section": "1. Introduction",
+     "quote": "The \"sub\" claim identifies an End-User, not the autonomous agent acting on their behalf.",
+     "check": "WEB-OK",
+     "check_fp": "020fdb9cbd"
+    }
+   ]
+  },
+  {
+   "id": "instance_identifier",
+   "group": "Who is being identified?",
+   "property": "Agent instance identifier",
+   "short": "Partly; 'instance' is not defined",
+   "answer": "Partly. agent_id may not be reused for a different agent instance, so each registered agent has its own identifier, and the optional challenge-response step proves possession of that agent's registered key. But the draft does not define what an instance is, and nothing stops one registered agent from running as many parallel copies that share its agent_id and key. No session or run identifier is defined.",
+   "rating": "yellow",
+   "coverage": "required",
+   "requirement": "MUST",
+   "rating_reason": "Yellow (tie, lower colour chosen): agent_id is per agent, but 'agent instance' is undefined, so a per-running-copy identifier is not assured; the calibration examples are red because they have no agent-level identifier at all.",
+   "claims": [
+    {
+     "text": "The draft speaks of agent instances.",
+     "type": "fact",
+     "source": "spec",
+     "section": "4.1 agent_id",
+     "quote": "The Agent IdP MUST NOT reuse an \"agent_id\" value for a different agent instance.",
+     "check": "WEB-OK",
+     "check_fp": "771df965ef"
+    },
+    {
+     "text": "Each agent can have a registered key used in the challenge-response step.",
+     "type": "fact",
+     "source": "spec",
+     "section": "6.2 Challenge-Response Extension",
+     "quote": "The \"challenge_response\" value MUST be the digital signature of the \"challenge\" value",
+     "check": "WEB-OK",
+     "check_fp": "1f5e278085"
+    },
+    {
+     "text": "Searched Terminology, Section 4 and Section 6 for a definition of 'agent instance' or a session or run identifier. None is given.",
+     "type": "silent",
+     "source": "spec",
+     "section": "3. Terminology; 4. Agent Identity Claims; 6. Agent Authentication Flow",
+     "quote": ""
+    }
+   ]
+  },
+  {
+   "id": "acting_for",
+   "group": "Who is being identified?",
+   "property": "Acting for (authority)",
+   "short": "Yes, agent_owner required in every token",
+   "answer": "Yes. Every Agent ID Token must name the agent's owner (the End-User or organisation that deployed it) in agent_owner, as the owner's subject identifier at the same provider or a URI to the owner's record, and relying parties must check that the owner is a valid, active subject. The token's sub SHOULD hold the user's subject identifier. Providers SHOULD use pairwise identifiers, so the value may differ per relying party.",
+   "rating": "green",
+   "coverage": "required",
+   "requirement": "MUST",
+   "rating_reason": "Green: the protocol defines the party the agent acts for and requires it in every token (Visa TAP is yellow because its consumer object is optional).",
+   "claims": [
+    {
+     "text": "agent_owner value.",
+     "type": "fact",
+     "source": "spec",
+     "section": "4.3 agent_owner",
+     "quote": "The value MUST be the \"sub\" claim value of the Agent Owner as issued by the same Agent IdP",
+     "check": "WEB-OK",
+     "check_fp": "1027093b5f"
+    },
+    {
+     "text": "Relying parties must check the owner.",
+     "type": "fact",
+     "source": "spec",
+     "section": "4.3 agent_owner",
+     "quote": "Relying Parties MUST verify that the \"agent_owner\" value corresponds to a valid, active subject",
+     "check": "WEB-OK",
+     "check_fp": "bb7e4cf617"
+    },
+    {
+     "text": "sub should name the user.",
+     "type": "fact",
+     "source": "spec",
+     "section": "5. Agent ID Token",
+     "quote": "SHOULD contain the user's subject identifier",
+     "check": "WEB-OK",
+     "check_fp": "74a313cb1d"
+    },
+    {
+     "text": "Pairwise identifiers are recommended.",
+     "type": "fact",
+     "source": "spec",
+     "section": "9.1 Agent Identity as PII",
+     "quote": "SHOULD support pairwise subject identifiers",
+     "check": "WEB-OK",
+     "check_fp": "94e05c72c2"
+    }
+   ]
+  },
+  {
+   "id": "credential_type",
+   "group": "Credential and validity",
+   "property": "Credential type",
+   "short": "Signed ID Token (JWT), bearer; presentation undefined",
+   "answer": "Partly. The credential is the Agent ID Token, a JWT signed by the Agent Identity Provider with an audience set to the relying party's client_id. It is a bearer token (whoever holds it can use it); relying parties SHOULD use sender-constrained tokens such as DPoP, but the draft defines no binding claim for ID Tokens. The draft does not say how or when the agent presents the token to the relying party, so per-request presentation is not specified.",
+   "rating": "yellow",
+   "coverage": "default",
+   "requirement": "MUST",
+   "rating_reason": "Yellow (tie, lower colour chosen): the credential is defined and verifiable, but the draft does not define its presentation on requests, unlike the three calibration examples (green), which send a credential on every request.",
+   "claims": [
+    {
+     "text": "Audience is the relying party.",
+     "type": "fact",
+     "source": "spec",
+     "section": "5. Agent ID Token",
+     "quote": "MUST contain the client_id of the Relying Party.",
+     "check": "WEB-OK",
+     "check_fp": "206f81461a"
+    },
+    {
+     "text": "It is a bearer token.",
+     "type": "fact",
+     "source": "spec",
+     "section": "8.3 Token Replay",
+     "quote": "Agent ID Tokens are bearer tokens and are susceptible to replay attacks if intercepted.",
+     "check": "WEB-OK",
+     "check_fp": "9e67eb2db6"
+    },
+    {
+     "text": "Sender constraint is only recommended.",
+     "type": "fact",
+     "source": "spec",
+     "section": "8.3 Token Replay",
+     "quote": "Relying Parties SHOULD implement token binding or sender-constrained tokens as defined in [RFC9449] (DPoP)",
+     "check": "WEB-OK",
+     "check_fp": "dd3e80199f"
+    },
+    {
+     "text": "The token is returned to the requesting client in the token response.",
+     "type": "fact",
+     "source": "spec",
+     "section": "6.1 Token Issuance via Client Credentials",
+     "quote": "with the addition of an \"id_token\" parameter containing the Agent ID Token",
+     "check": "WEB-OK",
+     "check_fp": "cc764234a5"
+    },
+    {
+     "text": "Searched sections 5 to 8 for how the token is sent to a relying party (Authorization header, parameter, per request). Not defined.",
+     "type": "silent",
+     "source": "spec",
+     "section": "5. Agent ID Token; 6. Agent Authentication Flow; 7. Agent Token Validation; 8. Security Considerations",
+     "quote": ""
+    }
+   ]
+  },
+  {
+   "id": "credential_lifetime",
+   "group": "Credential and validity",
+   "property": "Credential lifetime",
+   "short": "1 hour, 5 min for payments, recommended",
+   "answer": "Recommended, not enforced. Agent ID Tokens SHOULD be short-lived: an expiry of no more than one hour after issuance is RECOMMENDED for general use, and no more than five minutes for financial transactions. Relying parties check expiry as part of normal ID Token validation, but the draft gives them no rule to reject tokens issued with a longer lifetime. The separate challenge in the challenge-response step must expire within ten minutes.",
+   "rating": "yellow",
+   "coverage": "optional",
+   "requirement": "SHOULD",
+   "rating_reason": "Yellow: a specific limit recommended for the issuer with no verifier rule (same as MCP Authorization and Web Bot Auth; Visa TAP is green because merchants are told to block).",
+   "claims": [
+    {
+     "text": "Short lifetimes recommended.",
+     "type": "fact",
+     "source": "spec",
+     "section": "8.3 Token Replay",
+     "quote": "Agent ID Tokens SHOULD have short expiration times",
+     "check": "WEB-OK",
+     "check_fp": "341d423967"
+    },
+    {
+     "text": "One hour for general use.",
+     "type": "fact",
+     "source": "spec",
+     "section": "8.3 Token Replay",
+     "quote": "An expiration time (\"exp\") of no more than 3600 seconds after issuance (\"iat\") is RECOMMENDED for general use.",
+     "check": "WEB-OK",
+     "check_fp": "a57be0b886"
+    },
+    {
+     "text": "Five minutes for financial transactions.",
+     "type": "fact",
+     "source": "spec",
+     "section": "8.3 Token Replay",
+     "quote": "For financial transactions, an expiration time of no more than 300 seconds is RECOMMENDED.",
+     "check": "WEB-OK",
+     "check_fp": "ff00b74874"
+    },
+    {
+     "text": "Challenge lifetime limit.",
+     "type": "fact",
+     "source": "spec",
+     "section": "6.2 Challenge-Response Extension",
+     "quote": "MUST NOT exceed 600 seconds",
+     "check": "WEB-OK",
+     "check_fp": "66c0699b1d"
+    }
+   ]
+  },
+  {
+   "id": "validity",
+   "group": "Credential and validity",
+   "property": "Validity (credential validation)",
+   "short": "Yes, OpenID Connect ID Token validation",
+   "answer": "Yes. The relying party must run the standard OpenID Connect ID Token validation (signature with the provider's published keys, issuer, audience, expiry) and then ten checks on the agent claims (e.g. trust score in range, level consistent with score), rejecting the token if any check is not met. No prior relationship with the agent is needed, but the audience must be the relying party's own client_id at the provider, and it must trust that provider.",
+   "rating": "green",
+   "coverage": "required",
+   "requirement": "MUST",
+   "rating_reason": "Green: the service validates signature, issuer, audience and expiry against the provider's published keys (same as the three calibration examples).",
+   "claims": [
+    {
+     "text": "Standard ID Token validation is required.",
+     "type": "fact",
+     "source": "spec",
+     "section": "7.1 Standard Validation",
+     "quote": "MUST perform all validation steps defined in Section 3.1.3.7",
+     "check": "WEB-OK",
+     "check_fp": "c8cc2b88fc"
+    },
+    {
+     "text": "Failure means rejection.",
+     "type": "fact",
+     "source": "spec",
+     "section": "7.1 Standard Validation",
+     "quote": "MUST reject the token and MUST NOT grant access to protected resources",
+     "check": "WEB-OK",
+     "check_fp": "68b8e811a1"
+    },
+    {
+     "text": "Inconsistent trust level and score are rejected.",
+     "type": "fact",
+     "source": "spec",
+     "section": "4.5 agent_trust_level",
+     "quote": "the Relying Party MUST reject the token",
+     "check": "WEB-OK",
+     "check_fp": "2dd3b6ecec"
+    }
+   ]
+  },
+  {
+   "id": "authentication",
+   "group": "Authentication and authorization",
+   "property": "Authentication of the agent or user",
+   "short": "No; the provider authenticates the agent",
+   "answer": "No. The Agent Identity Provider authenticates the agent's client (client credentials) and, optionally, the agent itself through a challenge signed with the agent's registered key. The relying party only validates the resulting bearer token. The draft says relying parties SHOULD use sender-constrained tokens such as DPoP, which would let them check the holder's key on each request, but it does not define how to bind an ID Token to the agent's key.",
+   "rating": "red",
+   "coverage": "outside",
+   "requirement": "none",
+   "rating_reason": "Red: the service checks a token issued elsewhere; the DPoP recommendation is not profiled for ID Tokens, so it is not counted (native-only rule; same as MCP Authorization).",
+   "claims": [
+    {
+     "text": "The provider verifies the agent before issuing.",
+     "type": "fact",
+     "source": "spec",
+     "section": "6.1 Token Issuance via Client Credentials",
+     "quote": "The Agent IdP MUST verify the following before issuing the token",
+     "check": "WEB-OK",
+     "check_fp": "6ff5e01a4c"
+    },
+    {
+     "text": "Challenge-response proves the agent's key to the provider.",
+     "type": "fact",
+     "source": "spec",
+     "section": "6.2 Challenge-Response Extension",
+     "quote": "The \"challenge_response\" value MUST be the digital signature of the \"challenge\" value",
+     "check": "WEB-OK",
+     "check_fp": "1f5e278085"
+    },
+    {
+     "text": "The relying party receives a bearer token.",
+     "type": "fact",
+     "source": "spec",
+     "section": "8.3 Token Replay",
+     "quote": "Agent ID Tokens are bearer tokens and are susceptible to replay attacks if intercepted.",
+     "check": "WEB-OK",
+     "check_fp": "9e67eb2db6"
+    },
+    {
+     "text": "Searched sections 5, 7 and 8 for a cnf claim or other binding of the ID Token to the agent's key. None is defined.",
+     "type": "silent",
+     "source": "spec",
+     "section": "5. Agent ID Token; 7. Agent Token Validation; 8.3 Token Replay",
+     "quote": ""
+    }
+   ]
+  },
+  {
+   "id": "authorization",
+   "group": "Authentication and authorization",
+   "property": "Scoped authorization",
+   "short": "Optional capabilities, trust levels, spend limit",
+   "answer": "Partly. The token may carry agent_capabilities, which relying parties must treat as the maximum set of allowed actions, a trust level from L0 (public resources only) to L4 (high-value transactions), a spending limit and a sanctions status that blocks payments on a match. Relying parties SHOULD set minimum trust levels per scope and answer 403 when the level is too low. All of these claims are optional.",
+   "rating": "yellow",
+   "coverage": "optional",
+   "requirement": "MAY",
+   "rating_reason": "Yellow: scoped permissions the service can enforce are defined, but every one of these claims is OPTIONAL.",
+   "claims": [
+    {
+     "text": "Capabilities are the upper bound.",
+     "type": "fact",
+     "source": "spec",
+     "section": "4.6 agent_capabilities",
+     "quote": "Relying Parties MUST treat the \"agent_capabilities\" claim as the maximum set of actions the Agent is authorised to perform.",
+     "check": "WEB-OK",
+     "check_fp": "0c40702282"
+    },
+    {
+     "text": "Capabilities are separate from OAuth scopes.",
+     "type": "fact",
+     "source": "spec",
+     "section": "4.6 agent_capabilities",
+     "quote": "The \"agent_capabilities\" claim is distinct from OAuth 2.0 scopes.",
+     "check": "WEB-OK",
+     "check_fp": "3a83dc2fcd"
+    },
+    {
+     "text": "Under-trusted requests are refused.",
+     "type": "fact",
+     "source": "spec",
+     "section": "6.3 Trust Level Requirements per Scope",
+     "quote": "MUST reject the request with an HTTP 403 response",
+     "check": "WEB-OK",
+     "check_fp": "66be2ec38e"
+    },
+    {
+     "text": "Only agent_id, agent_owner and sub_type are required; the other claims are optional (Table 1).",
+     "type": "fact",
+     "source": "spec",
+     "section": "5. Agent ID Token",
+     "quote": "MUST contain at minimum the",
+     "check": "WEB-OK",
+     "check_fp": "aa39e58bf1"
+    }
+   ]
+  },
+  {
+   "id": "human_approval",
+   "group": "Authentication and authorization",
+   "property": "Human approval",
+   "short": "No",
+   "answer": "No. Tokens are issued with the client credentials grant, with no step where the owner or a user approves the agent's access or an action. The owner's informed consent is required only for processing agent identity data when the owner is a natural person.",
+   "rating": "red",
+   "coverage": "none",
+   "requirement": "none",
+   "rating_reason": "Red: no approval step is defined (same as Visa TAP and Web Bot Auth).",
+   "claims": [
+    {
+     "text": "Client credentials grant, no user interaction.",
+     "type": "fact",
+     "source": "spec",
+     "section": "6.1 Token Issuance via Client Credentials",
+     "quote": "Value MUST be \"client_credentials\".",
+     "check": "WEB-OK",
+     "check_fp": "dcd35bd1d3"
+    },
+    {
+     "text": "Consent concerns data processing.",
+     "type": "fact",
+     "source": "spec",
+     "section": "9.1 Agent Identity as PII",
+     "quote": "the Agent Owner MUST have provided informed consent",
+     "check": "WEB-OK",
+     "check_fp": "484a562a13"
+    },
+    {
+     "text": "Searched sections 4 to 7 for consent, approval or user interaction before access or actions. None is defined.",
+     "type": "silent",
+     "source": "spec",
+     "section": "4. Agent Identity Claims; 6. Agent Authentication Flow; 7. Agent Token Validation",
+     "quote": ""
+    }
+   ]
+  },
+  {
+   "id": "trust",
+   "group": "Trust",
+   "property": "Trust (who vouches for the agent)",
+   "short": "The Agent IdP, if the RP trusts it",
+   "answer": "The Agent Identity Provider. Before issuing a token it must check that the agent exists and is active, that its trust and sanctions data are current and that the requested scopes fit its capabilities, and it computes the trust score. Relying parties must not accept trust scores from providers they have not explicitly trusted, but the draft leaves how they choose providers open, and the scoring method is up to each provider.",
+   "rating": "green",
+   "coverage": "required",
+   "requirement": "MUST",
+   "rating_reason": "Green: the protocol names a party that vouches (the Agent IdP, which checks the agent before issuing), like MCP Authorization's authorization server and Visa's key store.",
+   "claims": [
+    {
+     "text": "The provider checks the agent before issuing.",
+     "type": "fact",
+     "source": "spec",
+     "section": "6.1 Token Issuance via Client Credentials",
+     "quote": "The specified Agent exists and is in an active state.",
+     "check": "WEB-OK",
+     "check_fp": "6d5d876540"
+    },
+    {
+     "text": "Relying parties only trust providers they chose.",
+     "type": "fact",
+     "source": "spec",
+     "section": "8.2 Trust Score Manipulation",
+     "quote": "Relying Parties MUST NOT accept trust scores from Agent IdPs that they have not explicitly trusted.",
+     "check": "WEB-OK",
+     "check_fp": "cc4996c2f0"
+    },
+    {
+     "text": "The scoring method is left to the provider.",
+     "type": "fact",
+     "source": "spec",
+     "section": "4.4 agent_trust_score",
+     "quote": "The methodology for computing trust scores is not defined by this specification and is at the discretion of the Agent IdP.",
+     "check": "WEB-OK",
+     "check_fp": "34d00b84fd"
+    }
+   ]
+  },
+  {
+   "id": "revocation",
+   "group": "Response and accountability",
+   "property": "Revocation",
+   "short": "Not defined",
+   "answer": "Not defined. The provider checks that an agent is active only when it issues a token, and changes to trust score or sanctions status reach relying parties only in the next token. A provider could stop issuing tokens for an agent, which takes effect when existing tokens expire (recommended within one hour, or five minutes for payments). Token introspection (RFC 7662) is referenced, but not as a revocation check for ID Tokens.",
+   "rating": "red",
+   "coverage": "none",
+   "requirement": "none",
+   "rating_reason": "Red: the protocol does not define revocation (same as all three calibration examples).",
+   "claims": [
+    {
+     "text": "Searched sections 1 to 10 for revocation, revoke, status lists and suspension. None is defined.",
+     "type": "silent",
+     "source": "spec",
+     "section": "Sections 1 to 10",
+     "quote": ""
+    },
+    {
+     "text": "Active status is checked at issuance.",
+     "type": "fact",
+     "source": "spec",
+     "section": "6.1 Token Issuance via Client Credentials",
+     "quote": "The specified Agent exists and is in an active state.",
+     "check": "WEB-OK",
+     "check_fp": "6d5d876540"
+    },
+    {
+     "text": "Token lifetime bounds how long a stopped agent keeps working.",
+     "type": "fact",
+     "source": "spec",
+     "section": "8.3 Token Replay",
+     "quote": "An expiration time (\"exp\") of no more than 3600 seconds after issuance (\"iat\") is RECOMMENDED for general use.",
+     "check": "WEB-OK",
+     "check_fp": "a57be0b886"
+    }
+   ]
+  },
+  {
+   "id": "contact_escalation",
+   "group": "Response and accountability",
+   "property": "Contact and escalation",
+   "short": "No",
+   "answer": "No. No contact or escalation claim is defined. The relying party learns the owner's identifier (agent_owner), which the provider can map to a person or organisation, but the draft gives the relying party no channel to reach the owner or the provider.",
+   "rating": "red",
+   "coverage": "none",
+   "requirement": "none",
+   "rating_reason": "Red: no contact field is defined (same as all three calibration examples).",
+   "claims": [
+    {
+     "text": "Searched sections 1 to 10 for contact, abuse, support or escalation fields. None is defined.",
+     "type": "silent",
+     "source": "spec",
+     "section": "Sections 1 to 10",
+     "quote": ""
+    },
+    {
+     "text": "The owner identifier is a subject at the provider, not a contact address.",
+     "type": "fact",
+     "source": "spec",
+     "section": "4.3 agent_owner",
+     "quote": "The value MUST be the \"sub\" claim value of the Agent Owner as issued by the same Agent IdP",
+     "check": "WEB-OK",
+     "check_fp": "1027093b5f"
+    }
+   ]
+  },
+  {
+   "id": "cross_party_signalling",
+   "group": "Monitoring and provenance",
+   "property": "Cross-party signalling",
+   "short": "No",
+   "answer": "No. Relying parties SHOULD log their access decisions and may run their own anomaly detection or scoring, but no mechanism lets them report an agent to the provider or warn other relying parties. The provider's trust score may draw on dispute history, but how it learns of disputes is not defined.",
+   "rating": "red",
+   "coverage": "none",
+   "requirement": "none",
+   "rating_reason": "Red: not addressed (same as all three calibration examples).",
+   "claims": [
+    {
+     "text": "Logging is local.",
+     "type": "fact",
+     "source": "spec",
+     "section": "7.2 Trust Score Thresholds",
+     "quote": "Relying Parties SHOULD log all access decisions",
+     "check": "WEB-OK",
+     "check_fp": "287a2ebd47"
+    },
+    {
+     "text": "Searched sections 4.4, 7 and 8 for reporting, shared signals or feedback from relying parties to the provider. None is defined.",
+     "type": "silent",
+     "source": "spec",
+     "section": "4.4 agent_trust_score; 7. Agent Token Validation; 8. Security Considerations",
+     "quote": ""
+    }
+   ]
+  },
+  {
+   "id": "model_identity",
+   "group": "Monitoring and provenance",
+   "property": "Model identity",
+   "short": "No",
+   "answer": "No. No claim names the AI model. The draft says model identifiers must not be put into sub_type; agent_attestation_method describes how the agent authenticated to the provider (e.g. challenge-response, certificate), not which model runs it.",
+   "rating": "red",
+   "coverage": "none",
+   "requirement": "none",
+   "rating_reason": "Red: nothing identifies the model (same as all three calibration examples).",
+   "claims": [
+    {
+     "text": "Model identifiers are excluded from sub_type.",
+     "type": "fact",
+     "source": "spec",
+     "section": "4.11 sub_type",
+     "quote": "Functional roles, agent templates, model identifiers and similar detail MUST NOT be folded into this claim;",
+     "check": "WEB-OK",
+     "check_fp": "8778cdadeb"
+    },
+    {
+     "text": "Searched Section 4 for a model, version or provenance claim. None is defined.",
+     "type": "silent",
+     "source": "spec",
+     "section": "4. Agent Identity Claims",
+     "quote": ""
+    }
+   ]
+  }
+ ],
+ "goals_reading": {
+  "access_control": "When the provider includes them, the relying party gets a per-agent identifier, owner, trust level, capability ceiling, spending limit and sanctions status to enforce; all except identifier, owner and entity type are optional.",
+  "incident_response": "No revocation is defined. A relying party can refuse a specific agent_id or owner locally; the provider can stop issuing tokens, which takes effect at expiry (recommended up to one hour, five minutes for payments).",
+  "accountability": "Actions can be traced to an individual registered agent and its owner, as identified by the provider; the token is a bearer token, so this holds only if it was not stolen."
+ },
+ "notes": [
+  "The specification text is available only from IETF sites, which the quote checker cannot reach from this environment. Every quote was checked against the -02 text on Datatracker with a web tool, phrase by phrase (WEB-OK). The web tool limits quotes to about 125 characters, so some quotes are sentence fragments.",
+  "The draft uses RFC 2119 keywords in capitals, so requirement tags carry no asterisk.",
+  "IPR: the author filed IPR disclosure #7559 covering this draft (UK patent application GB2606543), first with possible royalties, then updated by #7609 (19 September 2026) to a royalty-free licence to all implementers.",
+  "Name collision: 'OpenID Connect for Agents (OIDC-A) 1.0' by S. Nagabhushanaradhya (arXiv 2509.25974) is a different proposal. The author's other drafts (agent-identity-framework, x509-agent-identity-profile, agent-audit-trail) are separate documents and not assessed.",
+  "The draft has internal inconsistencies noted during reading: sub_type is REQUIRED but an administrator may omit it per client; Section 4.7 requires a screening time to be recorded while Section 8.4 makes a screened_at claim only a SHOULD and does not register it; Section 4.3 requires agent_owner to equal the owner's sub while Section 9.1 recommends pairwise identifiers.",
+  "No instructions aimed at AI tools were found in the sources."
+ ],
+ "open_questions": [
+  "How does the agent present the Agent ID Token to a relying party (header, parameter, per request or per session)? The draft does not say, which affects the credential type rating.",
+  "The token's audience must be the relying party's client_id, but the client credentials request in Section 6.1 carries no audience or resource parameter. How does the provider know which relying party the token is for?",
+  "What is an 'agent instance' (Section 4.1)? If it means one running copy, agent_id would be a true instance identifier; if it means one registered agent, it is not.",
+  "How should DPoP (RFC 9449), which binds access tokens, be applied to an ID Token that has no confirmation (cnf) claim? This decides whether the relying party can authenticate the agent itself.",
+  "How does a relying party decide which Agent IdPs to trust, and is there any discovery of providers beyond OpenID Connect Discovery?"
+ ]
+}</script></body></html>

@@ -1,0 +1,899 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Agentic JWT (Goswami): protocol analysis</title><style>
+:root{--bg:#ffffff;--fg:#1d2127;--muted:#5d6470;--line:#d5d9df;--soft:#f5f6f8;--head:#1f3a5f;--headfg:#ffffff;
+--group:#e3eaf4;--green:#cfe8c4;--yellow:#fbecb3;--red:#f6c9c4;--link:#1a5bb8;--accent:#1f3a5f}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#14171b;--fg:#e5e7ea;--muted:#a2a9b3;
+--line:#343a42;--soft:#1c2026;--head:#2a4a75;--group:#212b38;--green:#284a2b;--yellow:#55481a;--red:#5a2a27;
+--link:#8db8f5;--accent:#8db8f5}}
+:root[data-theme="dark"]{--bg:#14171b;--fg:#e5e7ea;--muted:#a2a9b3;--line:#343a42;--soft:#1c2026;--head:#2a4a75;
+--group:#212b38;--green:#284a2b;--yellow:#55481a;--red:#5a2a27;--link:#8db8f5;--accent:#8db8f5}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+main{max-width:1080px;margin:0 auto;padding:32px 16px 64px}
+header{border-bottom:1px solid var(--line);padding-bottom:18px;margin-bottom:8px}
+.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
+h1{font-size:30px;line-height:1.2;margin:0 0 6px}h1 small{display:block;font-size:17px;font-weight:400;color:var(--muted);margin-top:4px}
+h2{font-size:21px;margin:40px 0 12px;padding-top:4px}
+.facts{display:flex;flex-wrap:wrap;gap:8px 18px;margin:14px 0 0;padding:0;list-style:none;font-size:14px;color:var(--muted)}
+.facts b{color:var(--fg);font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0}.chip{font-size:12.5px;padding:2px 9px;border-radius:12px;
+border:1px solid var(--line);background:var(--soft)}.chip b{font-weight:600}
+.review{display:inline-block;font-size:12.5px;font-weight:600;padding:2px 9px;border-radius:12px;margin-top:10px}
+.review.draft{background:var(--yellow)}.review.reviewed{background:var(--green)}
+nav{font-size:14px;margin:14px 0 0;display:flex;flex-wrap:wrap;gap:6px 14px}nav a{color:var(--link);text-decoration:none}
+a{color:var(--link)}p{margin:0 0 12px;max-width:760px}
+ol.steps{padding-left:22px;max-width:780px}ol.steps li{margin:6px 0;padding-left:4px}
+.wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:15px}
+th,td{border:1px solid var(--line);padding:9px 11px;vertical-align:top;text-align:left}
+th{background:var(--head);color:var(--headfg);font-weight:600}
+tr.group td{background:var(--group);font-weight:700;font-size:14px;letter-spacing:.02em}
+td.prop{width:27%;font-weight:600}td.prop .q{display:block;font-weight:400;font-size:13px;color:var(--muted);margin-top:3px}
+td.green{background:var(--green)}td.yellow{background:var(--yellow)}td.red{background:var(--red)}
+.badge{display:inline-block;font-size:12px;font-weight:700;padding:1px 7px;border-radius:10px;margin-bottom:5px;
+border:1px solid currentColor;opacity:.85}
+.meta{font-size:13px;color:var(--fg);opacity:.8;margin-top:7px}
+details{margin-top:8px}summary{cursor:pointer;font-size:13px;color:var(--fg);opacity:.85}
+.claim{font-size:13px;margin:8px 0 0}.claim blockquote{margin:4px 0 0;padding:6px 9px;background:var(--soft);
+border-left:3px solid var(--line);color:var(--fg)}.claim .chk{font-size:11.5px;opacity:.75}.claim .bad{color:#b3261e;opacity:1;font-weight:700}
+.legend{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;margin:6px 0}.legend span{padding:2px 9px;border-radius:3px}
+.goals{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.goal{border:1px solid var(--line);border-radius:6px;padding:12px 14px;background:var(--soft)}
+.goal h3{margin:0 0 4px;font-size:16px}.goal .def{font-size:13px;color:var(--muted);margin-bottom:6px}
+ul.plain{padding-left:20px;max-width:820px}ul.plain li{margin:4px 0}
+.about{font-size:14px;color:var(--muted);border-top:1px solid var(--line);margin-top:44px;padding-top:16px}
+.about p{max-width:none}
+@media (max-width:640px){h1{font-size:25px}td.prop{width:auto}th,td{padding:7px 8px}table{font-size:14px}}
+@media print{nav,details summary{display:none}details{display:block}details>*{display:block}}
+</style></head><body><main><header><p class="kicker">Protocol analysis</p><h1>Agentic JWT (Goswami)<small>Secure Intent Protocol: JWT Compatible Agentic Identity and Workflow Management (Agentic JWT)</small></h1><ul class="facts"><li><b>Specification:</b> draft-goswami-agentic-jwt-01</li><li><b>Date:</b> 2026-06-27</li><li><b>Maintainer:</b> Individual Internet-Draft by Abhishek Goswami (Ed.)</li><li><b>Analysed:</b> 2026-11-28</li><li><b>Version note:</b> -01 is the latest revision (checked 2026-11-28); it expires on 29 December 2026.</li></ul><div class=chips><span class="chip"><b>Category:</b> Agent authorization</span><span class="chip"><b>Also:</b> Attestation provenance</span><span class="chip"><b>Mechanism:</b> Bearer token, Proof-of-possession token</span><span class="chip"><b>Venue:</b> IETF individual draft</span><span class="chip"><b>Maturity:</b> Proposal</span><span class="chip"><b>Openness:</b> Open standard</span></div><span class="review draft">Draft: not yet reviewed by a person</span><nav><a href="#summary">Summary</a><a href="#how">How it works</a><a href="#glance">At a glance</a><a href="#goals">Against the goals</a><a href="#analysis">Full analysis</a><a href="#sources">Sources</a><a href="#about">About this analysis</a></nav></header><h2 id="summary">Summary</h2><p>Agentic JWT (titled Secure Intent Protocol) extends OAuth 2.0 for applications in which several AI agents act inside one program. It addresses what the draft calls the intent-execution separation problem: an agent&#x27;s actions drifting from what the user authorised, or one agent using another agent&#x27;s token. It gives each agent an identity derived from its own configuration and ties tokens to that agent and, optionally, to a step of a pre-approved workflow. It is an individual, Informational Internet-Draft (-01, June 2026) by Abhishek Goswami, based on his research paper, with a royalty-free patent disclosure and no deployments found.</p><p>Each agent is registered with the authorization server under an agent checksum: a SHA-256 hash of its system prompt, tools and, optionally, model settings. At run time a client shim library recomputes the hash and uses a new agent_checksum grant to get a short-lived intent token, which names the agent, carries its checksum, scopes and workflow position, and binds the agent&#x27;s public key (cnf). The resource server verifies the token as an OAuth bearer token and checks scopes and, where used, the workflow step. Proof of possession is only recommended at the resource server and no proof format is defined. The draft identifies no end user in the token, and defines no revocation mechanism, contact channel or cross-party signalling.</p><h2 id="how">How it works</h2><ol class="steps"><li>The application registers each agent with the authorization server (IDP): its agent_id, system prompt, tool list and optional configuration, from which the server computes and stores the agent checksum, optionally with the agent&#x27;s public key.</li><li>The client obtains an authorization grant from the resource owner, as in OAuth, and may register a workflow whose steps can require approval.</li><li>At run time the shim library inside the client recomputes the running agent&#x27;s checksum and sends it with the agent_id, scopes, audience and any workflow step to the token endpoint using the agent_checksum grant.</li><li>The authorization server checks that the agent is registered, that the checksum matches the latest registration and that the workflow step (and any approval gate) is allowed, then issues an intent token valid for about five minutes, bound to the agent&#x27;s key in cnf.</li><li>The shim sends the intent token as a bearer token in the Authorization header. The resource server verifies its signature with the IDP&#x27;s key, checks expiry, issuer, audience, the presence of the agent proof, the scopes and any workflow step, and, if it requires it, a proof of possession of the cnf key.</li></ol><h2 id="glance">At a glance</h2><div class="legend"><span style="background:var(--green)">Addressed</span><span style="background:var(--yellow)">Partly addressed</span><span style="background:var(--red)">Not addressed (may be out of scope by design)</span></div><div class="wrap"><table><thead><tr><th>Property</th><th>Agentic JWT (Goswami)</th></tr></thead><tbody><tr class="group"><td colspan="2">What is it?</td></tr><tr><td class="prop">Summary</td><td class="">OAuth tokens bound to an agent&#x27;s configuration hash</td></tr><tr><td class="prop">Use cases</td><td class="">Multi-agent apps calling APIs; OAuth bearer header</td></tr><tr><td class="prop">Parties involved</td><td class="">Agentic client, shim library, IDP, resource server</td></tr><tr><td class="prop">Status and adoption</td><td class="red">Individual Informational draft, no deployments</td></tr><tr><td class="prop">Building blocks</td><td class="">OAuth 2.0, JWT/JWS, RFC 7800 cnf, SHA-256, JCS</td></tr><tr class="group"><td colspan="2">Who is being identified?</td></tr><tr><td class="prop">Identifier</td><td class="green">agent_id plus configuration checksum</td></tr><tr><td class="prop">Agent instance identifier</td><td class="red">No</td></tr><tr><td class="prop">Acting for (authority)</td><td class="red">No; no user claim in the token</td></tr><tr class="group"><td colspan="2">Credential and validity</td></tr><tr><td class="prop">Credential type</td><td class="green">Bearer intent token with agent key in cnf</td></tr><tr><td class="prop">Credential lifetime</td><td class="yellow">5 to 10 minutes, recommended</td></tr><tr><td class="prop">Validity (credential validation)</td><td class="green">Yes, signature with IDP key, exp, iss, aud</td></tr><tr class="group"><td colspan="2">Authentication and authorization</td></tr><tr><td class="prop">Authentication of the agent or user</td><td class="yellow">Optional proof of agent key; format undefined</td></tr><tr><td class="prop">Scoped authorization</td><td class="green">Yes, scopes plus optional workflow steps</td></tr><tr><td class="prop">Human approval</td><td class="yellow">Optional workflow approval gates</td></tr><tr class="group"><td colspan="2">Trust</td></tr><tr><td class="prop">Trust (who vouches for the agent)</td><td class="green">Authorization server&#x27;s agent registry</td></tr><tr class="group"><td colspan="2">Response and accountability</td></tr><tr><td class="prop">Revocation</td><td class="red">Revoked state named, no mechanism</td></tr><tr><td class="prop">Contact and escalation</td><td class="red">No</td></tr><tr class="group"><td colspan="2">Monitoring and provenance</td></tr><tr><td class="prop">Cross-party signalling</td><td class="red">No</td></tr><tr><td class="prop">Model identity</td><td class="yellow">Optional, hashed into the checksum</td></tr></tbody></table></div><h2 id="goals">Against the three goals</h2><div class="goals"><div class="goal"><h3>Access control</h3><div class="def">Goal: the agent can only reach the resources and perform the actions it is allowed to.</div>The service can enforce OAuth scopes and, where workflows are used, the specific workflow step, and knows which registered agent configuration is calling.</div><div class="goal"><h3>Incident response</h3><div class="def">Goal: if an agent causes harm, its access can be limited or stopped.</div>No revocation reaches the service; a revoked agent cannot obtain new tokens and existing ones expire within about five to ten minutes. A service can refuse a specific agent_id or checksum locally.</div><div class="goal"><h3>Accountability</h3><div class="def">Goal: an action can be traced back to the parties responsible for it.</div>Actions trace to a registered agent configuration (agent_id, checksum, registration) and its authorization server, but not to the user, whom the token does not name.</div></div><h2>Not addressed</h2><ul class="plain"><li><b>Status and adoption:</b> Individual Informational draft, no deployments ()</li><li><b>Agent instance identifier:</b> No (not addressed by the specification)</li><li><b>Acting for (authority):</b> No; no user claim in the token (not addressed by the specification)</li><li><b>Revocation:</b> Revoked state named, no mechanism (not addressed by the specification)</li><li><b>Contact and escalation:</b> No (not addressed by the specification)</li><li><b>Cross-party signalling:</b> No (not addressed by the specification)</li></ul><h2 id="analysis">Full analysis</h2><div class="legend"><span style="background:var(--green)">Addressed</span><span style="background:var(--yellow)">Partly addressed</span><span style="background:var(--red)">Not addressed (may be out of scope by design)</span></div><div class="wrap"><table><thead><tr><th>Property</th><th>Agentic JWT (Goswami)</th></tr></thead><tbody><tr class="group"><td colspan="2">What is it?</td></tr><tr><td class="prop">Summary<span class="q">In one sentence, what does the protocol do, for whom, and what does the receiving service get from it?</span></td><td class="">An OAuth 2.0 extension in which an authorization server issues short-lived intent tokens to an agent whose configuration hash (system prompt, tools, optional model settings) matches its registration, binding each token to that agent&#x27;s key and optionally to a step of a user-approved workflow.<details><summary>Evidence (2)</summary><div class="claim">Agentic JWT is an OAuth 2.0 extension. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-goswami-agentic-jwt-01">Secure Intent Protocol: JWT Compatible Agentic Identity and Workflow Management, draft-goswami-agentic-jwt-01</a>, Abstract. <span class="chk">(quote verified against the source)</span><blockquote>“This document specifies Agentic JSON Web Token (Agentic JWT), as an extension to OAuth 2.0”</blockquote></div><div class="claim">The agent checksum is a hash of the agent&#x27;s configuration. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-goswami-agentic-jwt-01">Secure Intent Protocol: JWT Compatible Agentic Identity and Workflow Management, draft-goswami-agentic-jwt-01</a>, 2. Terminology. <span class="chk">(quote verified against the source)</span><blockquote>“A SHA-256 cryptographic hash computed over the agent&#x27;s configuration, including system prompt, available tools”</blockquote></div></details></td></tr><tr><td class="prop">Use cases<span class="q">Where is it used and between whom? At which layer (HTTP header, token, message body)? Who can verify it (the service itself, a CDN, a gateway)?</span></td><td class="">Applications in which one or more AI agents (including supervisor agents and their sub-agents) call protected APIs, where the API needs to know which agent configuration is acting and that it stays within an approved workflow. The intent token travels as an OAuth bearer token in the Authorization header and is checked by the resource server itself. Support for MCP, gRPC and other protocols is listed as future work.<details><summary>Evidence (3)</summary><div class="claim">Agents act as OAuth clients. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-goswami-agentic-jwt-01">Secure Intent Protocol: JWT Compatible Agentic Identity and Workflow Management, draft-goswami-agentic-jwt-01</a>, 2. Terminology. <span class="chk">(quote verified against the source)</span><blockquote>“An autonomous AI agent that acts as an OAuth 2.0 client.”</blockquote></div><div class="claim">The token is sent in the Authorization header. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-goswami-agentic-jwt-01">Secure Intent Protocol: JWT Compatible Agentic Identity and Workflow Management, draft-goswami-agentic-jwt-01</a>, 6.5.3 Validation Steps. <span class="chk">(quote verified against the source)</span><blockquote>“Extract Token: Resource server extracts Bearer token from Authorization header.”</blockquote></div><div class="claim">MCP is future work. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-goswami-agentic-jwt-01">Secure Intent Protocol: JWT Compatible Agentic Identity and Workflow Management, draft-goswami-agentic-jwt-01</a>, 7. Future Work. <span class="chk">(quote verified against the source)</span><blockquote>“Integration with Model Context Protocol (MCP) standard”</blockquote></div></details></td></tr><tr><td class="prop">Parties involved<span class="q">Which parties does the spec define, and what does each do? Use the spec&#x27;s own names and its &quot;Roles&quot;, &quot;Participants&quot; or &quot;Terminology&quot; section.</span></td><td class="">Agentic Client: an autonomous AI agent acting as an OAuth 2.0 client, possibly a Supervisor Agent coordinating sub-agents. Client Shim Library: code inside the client process that computes checksums, mints and tracks intent tokens and calls APIs. Authorization Server (IDP): registers agents and workflows and issues intent tokens. Resource Server: validates intent tokens and serves requests. Resource Owner: gives the initial authorization grant, as in OAuth.<details><summary>Evidence (4)</summary><div class="claim">Agentic Client definition. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-goswami-agentic-jwt-01">Secure Intent Protocol: JWT Compatible Agentic Identity and Workflow Management, draft-goswami-agentic-jwt-01</a>, 2. Terminology. <span class="chk">(quote verified against the source)</span><blockquote>“An autonomous AI agent that acts as an OAuth 2.0 client.”</blockquote></div><div class="claim">The shim library acts for the client towards resource servers. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-goswami-agentic-jwt-01">Secure Intent Protocol: JWT Compatible Agentic Identity and Workflow Management, draft-goswami-agentic-jwt-01</a>, 3.2 Abstract Protocol Flow. <span class="chk">(quote verified against the source)</span><blockquote>“The shim library, running within the client process, requests the protected resource from the resource server”</blockquote></div><div class="claim">The resource server validates intent tokens. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-goswami-agentic-jwt-01">Secure Intent Protocol: JWT Compatible Agentic Identity and Workflow Management, draft-goswami-agentic-jwt-01</a>, 3.2 Abstract Protocol Flow. <span class="chk">(quote verified against the source)</span><blockquote>“The resource server validates the intent token,and if valid, serves the request.”</blockquote></div><div class="claim">The resource owner gives the authorization grant. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-goswami-agentic-jwt-01">Secure Intent Protocol: JWT Compatible Agentic Identity and Workflow Management, draft-goswami-agentic-jwt-01</a>, 3.2 Abstract Protocol Flow. <span class="chk">(quote verified against the source)</span><blockquote>“The client receives an authorization grant that can be used to request intent tokens from the authorization server.”</blockquote></div></details></td></tr><tr><td class="prop">Status and adoption<span class="q">What is the formal status (RFC, current dated revision, working-group draft, individual draft, vendor specification)? Latest version and date? Who maintains it? Which named products send or verify it?</span></td><td class="red"><span class="badge">Not addressed</span><br>Early proposal. -01 (27 June 2026) is an active individual Internet-Draft with intended status Informational, expiring on 29 December 2026. It builds on the author&#x27;s research paper, whose reference implementation is a prototype. The author disclosed a pending US patent application covering the draft, with a royalty-free licence to all implementers. No named deployments were found.<div class="meta">Why this rating: An individual draft with no named deployments.</div><details><summary>Evidence (4)</summary><div class="claim">Datatracker status. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/draft-goswami-agentic-jwt/">IETF Datatracker, draft-goswami-agentic-jwt document page</a>, Document. <span class="chk">(quote verified against the source)</span><blockquote>“Active Internet-Draft (individual)”</blockquote></div><div class="claim">Details are in the companion research paper. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-goswami-agentic-jwt-01">Secure Intent Protocol: JWT Compatible Agentic Identity and Workflow Management, draft-goswami-agentic-jwt-01</a>, 1.3 Companion Research. <span class="chk">(quote verified against the source)</span><blockquote>“including experimental evaluation, and performance analysis is described in the research paper”</blockquote></div><div class="claim">Royalty-free licensing declaration for the patent application. <i>Source states</i> <a href="https://datatracker.ietf.org/ipr/7253/">IETF Datatracker, IPR disclosure #7253 (Abhishek Goswami, draft-goswami-agentic-jwt)</a>, Licensing Declaration. <span class="chk">(quote verified against the source)</span><blockquote>“Royalty-Free, Reasonable and Non-Discriminatory License to All Implementers”</blockquote></div><div class="claim">Searched the draft, Datatracker and the web for named deployments or implementations beyond the paper&#x27;s prototype. None was found. <i>Not found in</i> <a href="https://datatracker.ietf.org/doc/html/draft-goswami-agentic-jwt-01">Secure Intent Protocol: JWT Compatible Agentic Identity and Workflow Management, draft-goswami-agentic-jwt-01</a>, Whole document.</div></details></td></tr><tr><td class="prop">Building blocks<span class="q">Which standards does it build on (with RFC numbers)? Note non-standard dependencies (vendor programmes) and deprecated parts.</span></td><td class="">OAuth 2.0 (RFC 6749) with a new agent_checksum grant type and Bearer Token Usage (RFC 6750); JWT (RFC 7519) signed with JWS (RFC 7515), optionally encrypted with JWE (RFC 7516); the confirmation claim cnf (RFC 7800) for key binding; SHA-256 (FIPS 180-4) over a canonical JSON form (RFC 8785) for the checksum. DPoP and GNAP are cited only informatively, as earlier drafts.<details><summary>Evidence (3)</summary><div class="claim">New grant type. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-goswami-agentic-jwt-01">Secure Intent Protocol: JWT Compatible Agentic Identity and Workflow Management, draft-goswami-agentic-jwt-01</a>, 4.2.1 Request Format. <span class="chk">(quote verified against the source)</span><blockquote>“Value MUST be &quot;agent_checksum&quot; (or the full URN).”</blockquote></div><div class="claim">cnf from RFC 7800. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-goswami-agentic-jwt-01">Secure Intent Protocol: JWT Compatible Agentic Identity and Workflow Management, draft-goswami-agentic-jwt-01</a>, 4.4.2 Intent Token Structure. <span class="chk">(quote verified against the source)</span><blockquote>“REQUIRED. Proof-of-possession confirmation as defined in RFC 7800”</blockquote></div><div class="claim">DPoP is suggested for proof of possession. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-goswami-agentic-jwt-01">Secure Intent Protocol: JWT Compatible Agentic Identity and Workflow Management, draft-goswami-agentic-jwt-01</a>, 9.2.2 Proof-of-Possession. <span class="chk">(quote verified against the source)</span><blockquote>“for proof-of-possession validation”</blockquote></div></details></td></tr><tr class="group"><td colspan="2">Who is being identified?</td></tr><tr><td class="prop">Identifier<span class="q">What does the agent identifier look like, and what does it actually name (client application, agent provider, the provider&#x27;s key or URL, a domain, the individual agent)?</span></td><td class="green"><span class="badge">Addressed</span><br>Yes. The token&#x27;s sub is the agent&#x27;s agent_id, unique within the application, and the token also carries the agent checksum (the hash of its prompt, tools and optional configuration) and the registration identifier. This names one registered agent configuration within an application, separately from the OAuth client, so a supervisor and each of its sub-agents get different identifiers.<div class="meta">Required by the specification · requirement level: MUST</div><div class="meta">Why this rating: The identifier names the individual agent (one registered agent configuration), not only the client application (the calibration examples are yellow).</div><details><summary>Evidence (3)</summary><div class="claim">sub is the agent identifier. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-goswami-agentic-jwt-01">Secure Intent Protocol: JWT Compatible Agentic Identity and Workflow Management, draft-goswami-agentic-jwt-01</a>, 4.4.2 Intent Token Structure. <span class="chk">(quote verified against the source)</span><blockquote>“REQUIRED. Agent identifier (request.agent_id).”</blockquote></div><div class="claim">agent_id uniqueness. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-goswami-agentic-jwt-01">Secure Intent Protocol: JWT Compatible Agentic Identity and Workflow Management, draft-goswami-agentic-jwt-01</a>, 5.2.1 Agent Specification. <span class="chk">(quote verified against the source)</span><blockquote>“Unique identifier for the agent. MUST be unique within the application scope.”</blockquote></div><div class="claim">The checksum is carried in the token. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-goswami-agentic-jwt-01">Secure Intent Protocol: JWT Compatible Agentic Identity and Workflow Management, draft-goswami-agentic-jwt-01</a>, 4.4.2 Intent Token Structure. <span class="chk">(quote verified against the source)</span><blockquote>“REQUIRED. The verified agent checksum (from request.computed_checksum).”</blockquote></div></details></td></tr><tr><td class="prop">Agent instance identifier<span class="q">Can the service tell which specific agent instance sent the request, not just which application or provider?</span></td><td class="red"><span class="badge">Not addressed</span><br>No. agent_id and the checksum identify an agent configuration, so every running copy of the same configuration shares them; the draft&#x27;s per-agent key separates different agents in one process, not copies of the same agent. Workflow and delegation-chain claims describe the task, not an instance.<div class="meta">Not addressed by the specification</div><div class="meta">Why this rating: No per-instance identifier is defined (same as all three calibration examples).</div><details><summary>Evidence (2)</summary><div class="claim">The checksum is computed over the configuration, so identical configurations give the same value (inference). <i>Inferred from</i> <a href="https://datatracker.ietf.org/doc/html/draft-goswami-agentic-jwt-01">Secure Intent Protocol: JWT Compatible Agentic Identity and Workflow Management, draft-goswami-agentic-jwt-01</a>, 4.2.1 Request Format. <span class="chk">(quote verified against the source)</span><blockquote>“REQUIRED. The SHA-256 checksum computed over the agent&#x27;s current configuration.”</blockquote></div><div class="claim">Searched Terminology, Sections 4.4.2, 5 and 6 for an instance, session or run identifier. None is defined. <i>Not found in</i> <a href="https://datatracker.ietf.org/doc/html/draft-goswami-agentic-jwt-01">Secure Intent Protocol: JWT Compatible Agentic Identity and Workflow Management, draft-goswami-agentic-jwt-01</a>, 2. Terminology; 4.4.2 Intent Token Structure; 5. Agent Identity; 6. Protocol Flows.</div></details></td></tr><tr><td class="prop">Acting for (authority)<span class="q">Does the service learn whom the agent is acting for (user, consumer, organisation)? Is this required, optional, or only possible through another party?</span></td><td class="red"><span class="badge">Not addressed</span><br>No. The flow starts with an authorization grant from the resource owner, but the intent token&#x27;s subject is the agent, and none of its claims identifies the user or resource owner on whose behalf it acts. The terminology mentions user approval status as part of the intent token, but no such claim is defined. A resource server could only learn the user through other means, e.g. the authorization server&#x27;s own records.<div class="meta">Not addressed by the specification</div><div class="meta">Why this rating: The protocol does not define a claim naming the user (same as MCP Authorization).</div><details><summary>Evidence (3)</summary><div class="claim">The resource owner&#x27;s grant starts the flow. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-goswami-agentic-jwt-01">Secure Intent Protocol: JWT Compatible Agentic Identity and Workflow Management, draft-goswami-agentic-jwt-01</a>, 3.2 Abstract Protocol Flow. <span class="chk">(quote verified against the source)</span><blockquote>“The client makes an authorization grant request to the resource owner either directly or preferably”</blockquote></div><div class="claim">sub names the agent. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-goswami-agentic-jwt-01">Secure Intent Protocol: JWT Compatible Agentic Identity and Workflow Management, draft-goswami-agentic-jwt-01</a>, 4.4.2 Intent Token Structure. <span class="chk">(quote verified against the source)</span><blockquote>“REQUIRED. Agent identifier (request.agent_id).”</blockquote></div><div class="claim">Searched the claim list in 4.4.2 and the examples in 4.4.3 for a user identifier, act claim or approval status. None is defined. <i>Not found in</i> <a href="https://datatracker.ietf.org/doc/html/draft-goswami-agentic-jwt-01">Secure Intent Protocol: JWT Compatible Agentic Identity and Workflow Management, draft-goswami-agentic-jwt-01</a>, 4.4.2 Intent Token Structure; 4.4.3 Token Example.</div></details></td></tr><tr class="group"><td colspan="2">Credential and validity</td></tr><tr><td class="prop">Credential type<span class="q">What credential does the service receive on each request (bearer token, HTTP Message Signature, mTLS certificate, verifiable credential)? What exactly is signed or bound (host, path, time, nonce, body)? Is it proof of possession?</span></td><td class="green"><span class="badge">Addressed</span><br>A signed JWT intent token, returned as an OAuth access token of type Bearer and sent in the Authorization header on each request. It covers the issuer, audience, agent identity and checksum, scopes, workflow position and expiry, not the request itself. It must carry cnf with the agent&#x27;s public key, but the resource server verifies proof of possession only if it requires it, and the draft defines no proof format beyond pointing to DPoP, so in practice it works as a bearer token.<div class="meta">Required by the specification · requirement level: MUST</div><div class="meta">Why this rating: A defined credential on every request that the service can verify; the answer notes that proof of possession is optional and undefined (same treatment as MCP Authorization&#x27;s bearer token).</div><details><summary>Evidence (4)</summary><div class="claim">Token type is Bearer. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-goswami-agentic-jwt-01">Secure Intent Protocol: JWT Compatible Agentic Identity and Workflow Management, draft-goswami-agentic-jwt-01</a>, 4.4.1 Response Format. <span class="chk">(quote verified against the source)</span><blockquote>“MUST be &quot;Bearer&quot;.”</blockquote></div><div class="claim">Sent in the Authorization header. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-goswami-agentic-jwt-01">Secure Intent Protocol: JWT Compatible Agentic Identity and Workflow Management, draft-goswami-agentic-jwt-01</a>, 6.5.3 Validation Steps. <span class="chk">(quote verified against the source)</span><blockquote>“Extract Token: Resource server extracts Bearer token from Authorization header.”</blockquote></div><div class="claim">cnf holds the agent&#x27;s public key. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-goswami-agentic-jwt-01">Secure Intent Protocol: JWT Compatible Agentic Identity and Workflow Management, draft-goswami-agentic-jwt-01</a>, 4.4.2 Intent Token Structure. <span class="chk">(quote verified against the source)</span><blockquote>“Contains &quot;jwk&quot; field with the agent&#x27;s public key in JWK format.”</blockquote></div><div class="claim">Proof of possession is conditional at the resource server. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-goswami-agentic-jwt-01">Secure Intent Protocol: JWT Compatible Agentic Identity and Workflow Management, draft-goswami-agentic-jwt-01</a>, 6.5.3 Validation Steps. <span class="chk">(quote verified against the source)</span><blockquote>“If required, verify PoP signature using public key in cnf claim.”</blockquote></div></details></td></tr><tr><td class="prop">Credential lifetime<span class="q">How long is the credential valid? Is the limit a MUST, a SHOULD or unspecified? Is the verifier told to reject longer ones?</span></td><td class="yellow"><span class="badge">Partly addressed</span><br>Short, recommended. The intent token&#x27;s expiry SHOULD be five minutes after issue, and the security considerations say intent tokens SHOULD live 5 to 10 minutes, while the value should be configurable. The resource server checks that the token has not expired, but is given no rule to reject tokens issued with longer lifetimes.<div class="meta">Optional in the specification · requirement level: SHOULD</div><div class="meta">Why this rating: A short limit recommended for the issuer with no verifier rule (same as MCP Authorization and Web Bot Auth; Visa TAP is green because merchants are told to block).</div><details><summary>Evidence (3)</summary><div class="claim">exp recommendation. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-goswami-agentic-jwt-01">Secure Intent Protocol: JWT Compatible Agentic Identity and Workflow Management, draft-goswami-agentic-jwt-01</a>, 4.4.2 Intent Token Structure. <span class="chk">(quote verified against the source)</span><blockquote>“REQUIRED. Token expiration time (Unix timestamp). SHOULD be iat + 300 seconds for intent tokens.”</blockquote></div><div class="claim">5 to 10 minutes recommended. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-goswami-agentic-jwt-01">Secure Intent Protocol: JWT Compatible Agentic Identity and Workflow Management, draft-goswami-agentic-jwt-01</a>, 9.2.1 Token Lifetime. <span class="chk">(quote verified against the source)</span><blockquote>“Intent tokens SHOULD have short lifetimes (5-10 minutes) because:”</blockquote></div><div class="claim">The value is configurable. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-goswami-agentic-jwt-01">Secure Intent Protocol: JWT Compatible Agentic Identity and Workflow Management, draft-goswami-agentic-jwt-01</a>, 9.2.1 Token Lifetime. <span class="chk">(quote verified against the source)</span><blockquote>“The reference implementation uses 5 minutes (300 seconds). But this value should be fully configurable.”</blockquote></div></details></td></tr><tr><td class="prop">Validity (credential validation)<span class="q">Can the service check that the credential is genuine, current and unaltered, without a prior relationship with the agent? What does it check, and against what?</span></td><td class="green"><span class="badge">Addressed</span><br>Yes. The resource server verifies the token&#x27;s signature with the authorization server&#x27;s public key (selected by kid), checks that it has not expired, that issuer and audience match and that it was not issued in the future, and that the agent proof (checksum and registration identifier) is present. It may also check the checksum against known agents. The resource server needs a relationship with the authorization server, not with the agent.<div class="meta">Part of the normal flow · requirement level: MUST*</div><div class="meta">Why this rating: The service validates signature, expiry and audience against its authorization server&#x27;s keys (same as MCP Authorization); the steps are imperative rather than RFC 2119 keywords.</div><details><summary>Evidence (4)</summary><div class="claim">Signature check. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-goswami-agentic-jwt-01">Secure Intent Protocol: JWT Compatible Agentic Identity and Workflow Management, draft-goswami-agentic-jwt-01</a>, 6.5.3 Validation Steps. <span class="chk">(quote verified against the source)</span><blockquote>“Resource server verifies JWT signature using IDP&#x27;s public key identified by &quot;kid&quot; header.”</blockquote></div><div class="claim">Expiry check. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-goswami-agentic-jwt-01">Secure Intent Protocol: JWT Compatible Agentic Identity and Workflow Management, draft-goswami-agentic-jwt-01</a>, 6.5.3 Validation Steps. <span class="chk">(quote verified against the source)</span><blockquote>“Check token not expired (exp &gt; current time)”</blockquote></div><div class="claim">Audience check. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-goswami-agentic-jwt-01">Secure Intent Protocol: JWT Compatible Agentic Identity and Workflow Management, draft-goswami-agentic-jwt-01</a>, 6.5.3 Validation Steps. <span class="chk">(quote verified against the source)</span><blockquote>“Validate audience (aud matches resource server)”</blockquote></div><div class="claim">Optional checksum lookup. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-goswami-agentic-jwt-01">Secure Intent Protocol: JWT Compatible Agentic Identity and Workflow Management, draft-goswami-agentic-jwt-01</a>, 6.5.3 Validation Steps. <span class="chk">(quote verified against the source)</span><blockquote>“Optionally verify checksum against known agents”</blockquote></div></details></td></tr><tr class="group"><td colspan="2">Authentication and authorization</td></tr><tr><td class="prop">Authentication of the agent or user<span class="q">Does the receiving service itself authenticate the party making the request (the individual agent or the user)? Who exactly is authenticated, and by whom?</span></td><td class="yellow"><span class="badge">Partly addressed</span><br>Partly. Every intent token binds the agent&#x27;s own public key (cnf), and resource servers SHOULD require proof of possession of the matching private key and reject tokens without it, which would authenticate the specific agent on each request. But the validation steps make this conditional, the registration flow makes the agent key optional, and the draft defines no proof format, pointing only to mechanisms like DPoP. The checksum itself is computed by the client&#x27;s own shim library and checked by the authorization server, not the resource server.<div class="meta">Optional in the specification · requirement level: SHOULD</div><div class="meta">Why this rating: Per-request proof with a per-agent key is defined as a SHOULD with a required binding claim, but not specified in detail; MCP Authorization is red because it has no such binding.</div><details><summary>Evidence (4)</summary><div class="claim">Resource servers SHOULD verify proof of possession. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-goswami-agentic-jwt-01">Secure Intent Protocol: JWT Compatible Agentic Identity and Workflow Management, draft-goswami-agentic-jwt-01</a>, 9.2.2 Proof-of-Possession. <span class="chk">(quote verified against the source)</span><blockquote>“Verify that API requests include proof of possession of the private key corresponding to the JWK in the cnf claim”</blockquote></div><div class="claim">and reject tokens without it. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-goswami-agentic-jwt-01">Secure Intent Protocol: JWT Compatible Agentic Identity and Workflow Management, draft-goswami-agentic-jwt-01</a>, 9.2.2 Proof-of-Possession. <span class="chk">(quote verified against the source)</span><blockquote>“Reject tokens presented without valid proof-of-possession”</blockquote></div><div class="claim">Only conditional in the validation steps. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-goswami-agentic-jwt-01">Secure Intent Protocol: JWT Compatible Agentic Identity and Workflow Management, draft-goswami-agentic-jwt-01</a>, 6.5.3 Validation Steps. <span class="chk">(quote verified against the source)</span><blockquote>“If required, verify PoP signature using public key in cnf claim.”</blockquote></div><div class="claim">The agent computes its own checksum. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-goswami-agentic-jwt-01">Secure Intent Protocol: JWT Compatible Agentic Identity and Workflow Management, draft-goswami-agentic-jwt-01</a>, 5.5.1 Client-Side Verification. <span class="chk">(quote verified against the source)</span><blockquote>“Before requesting a token, the agent MUST compute its current checksum and include it in the token request.”</blockquote></div></details></td></tr><tr><td class="prop">Scoped authorization<span class="q">Does the protocol tell the service what the agent is allowed to do (scopes, per-action limits)? How fine-grained is it?</span></td><td class="green"><span class="badge">Addressed</span><br>Yes. Intent tokens carry OAuth scopes, and the resource server checks that each requested operation is permitted by them. When workflows are enabled, the token also names the workflow and current step, the authorization server refuses tokens for steps whose prerequisites or approval gates are not complete, and the resource server checks that the step is authorized for the API being called. Delegation chains between agents are hashed into the token.<div class="meta">Required by the specification · requirement level: MUST*</div><div class="meta">Why this rating: Scoped permissions are carried and enforced by the service (same as MCP Authorization), with optional workflow-step binding on top.</div><details><summary>Evidence (3)</summary><div class="claim">Scope check at the resource server. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-goswami-agentic-jwt-01">Secure Intent Protocol: JWT Compatible Agentic Identity and Workflow Management, draft-goswami-agentic-jwt-01</a>, 6.5.3 Validation Steps. <span class="chk">(quote verified against the source)</span><blockquote>“Check that requested operation is permitted by token scopes.”</blockquote></div><div class="claim">Workflow step check at the resource server. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-goswami-agentic-jwt-01">Secure Intent Protocol: JWT Compatible Agentic Identity and Workflow Management, draft-goswami-agentic-jwt-01</a>, 6.5.3 Validation Steps. <span class="chk">(quote verified against the source)</span><blockquote>“Verify intent.workflow_step is authorized for this API”</blockquote></div><div class="claim">Workflow validation at the authorization server. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-goswami-agentic-jwt-01">Secure Intent Protocol: JWT Compatible Agentic Identity and Workflow Management, draft-goswami-agentic-jwt-01</a>, 4.3.3 Workflow Step Validation. <span class="chk">(quote verified against the source)</span><blockquote>“This validation ensures that agents cannot skip required steps or bypass approval gates in multi-step workflows.”</blockquote></div></details></td></tr><tr><td class="prop">Human approval<span class="q">Does the protocol include a step where a person approves the agent&#x27;s access or action? Can the service ask for it?</span></td><td class="yellow"><span class="badge">Partly addressed</span><br>Partly. The flow starts with an OAuth authorization grant from the resource owner, and workflows can mark steps as requiring approval: the authorization server must then refuse a token until the approval gate is complete. Workflows are optional, and the draft does not define how a person gives the approval or who counts as the approver. The resource server does not see whether a person approved.<div class="meta">Optional in the specification · requirement level: MAY</div><div class="meta">Why this rating: Approval gates are defined but only for workflow steps marked as requiring approval, and workflows are optional; MCP Authorization is green because its flow always has the user approve.</div><details><summary>Evidence (4)</summary><div class="claim">Approval gates are enforced for marked steps. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-goswami-agentic-jwt-01">Secure Intent Protocol: JWT Compatible Agentic Identity and Workflow Management, draft-goswami-agentic-jwt-01</a>, 4.3.3 Workflow Step Validation. <span class="chk">(quote verified against the source)</span><blockquote>“If no approval gate found or not completed → reject request”</blockquote></div><div class="claim">Security considerations require approval gates to be verified. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-goswami-agentic-jwt-01">Secure Intent Protocol: JWT Compatible Agentic Identity and Workflow Management, draft-goswami-agentic-jwt-01</a>, 9.3.1 Workflow Validation. <span class="chk">(quote verified against the source)</span><blockquote>“Verify approval gates have been passed for steps requiring approval”</blockquote></div><div class="claim">Human in the loop is a pattern, not a defined step. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-goswami-agentic-jwt-01">Secure Intent Protocol: JWT Compatible Agentic Identity and Workflow Management, draft-goswami-agentic-jwt-01</a>, 2. Terminology. <span class="chk">(quote verified against the source)</span><blockquote>“An agentic AI architectural pattern that involves some steps of an agentic workflow to be done or approved by human.”</blockquote></div><div class="claim">Searched Sections 4.3.3, 6.3 and 6.6 for how approval is captured or who approves. Not specified. <i>Not found in</i> <a href="https://datatracker.ietf.org/doc/html/draft-goswami-agentic-jwt-01">Secure Intent Protocol: JWT Compatible Agentic Identity and Workflow Management, draft-goswami-agentic-jwt-01</a>, 4.3.3 Workflow Step Validation; 6.3 Workflow Registration Flow; 6.6 Multi-Agent Delegation Flow.</div></details></td></tr><tr class="group"><td colspan="2">Trust</td></tr><tr><td class="prop">Trust (who vouches for the agent)<span class="q">Once the credential is valid, why should the service rely on the party behind it? Who vouches for the agent (a central authority, the authorization server and the user&#x27;s consent, a registry, nobody)?</span></td><td class="green"><span class="badge">Addressed</span><br>The authorization server (IDP). Agents must register their checksum with it before requesting tokens, registration endpoints must be authenticated and authorized, and it issues a token only when the submitted checksum matches the latest registration. The resource server relies on that server&#x27;s signature. The checksum at token time is computed by the client&#x27;s own shim, so the server trusts the client to report its current configuration honestly.<div class="meta">Required by the specification · requirement level: MUST</div><div class="meta">Why this rating: The protocol names the party that vouches (the authorization server and its agent registry), like MCP Authorization&#x27;s authorization server.</div><details><summary>Evidence (3)</summary><div class="claim">Registration is required. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-goswami-agentic-jwt-01">Secure Intent Protocol: JWT Compatible Agentic Identity and Workflow Management, draft-goswami-agentic-jwt-01</a>, 5.4.1 Registration Overview. <span class="chk">(quote verified against the source)</span><blockquote>“Before an agent can request tokens, it MUST register its checksum with the authorization server.”</blockquote></div><div class="claim">Registration endpoints are protected. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-goswami-agentic-jwt-01">Secure Intent Protocol: JWT Compatible Agentic Identity and Workflow Management, draft-goswami-agentic-jwt-01</a>, 9.1.3 Registration Security. <span class="chk">(quote verified against the source)</span><blockquote>“Agent registration endpoints MUST be protected with authentication and authorization to prevent:”</blockquote></div><div class="claim">The resource server validates the IDP&#x27;s signature. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-goswami-agentic-jwt-01">Secure Intent Protocol: JWT Compatible Agentic Identity and Workflow Management, draft-goswami-agentic-jwt-01</a>, 6.5.3 Validation Steps. <span class="chk">(quote verified against the source)</span><blockquote>“Resource server verifies JWT signature using IDP&#x27;s public key identified by &quot;kid&quot; header.”</blockquote></div></details></td></tr><tr class="group"><td colspan="2">Response and accountability</td></tr><tr><td class="prop">Revocation<span class="q">Does the protocol define a way to revoke an agent&#x27;s access? Who can revoke what, how fast does it take effect at the service, and at what granularity (one instance, one user, a whole provider)?</span></td><td class="red"><span class="badge">Not addressed</span><br>Not defined. The identity lifecycle includes a REVOKED stage in which an administrator revokes the agent and all tokens are invalidated, and tokens carry a registration identifier meant to enable revocation at registration level, but no endpoint, status check or signal tells the resource server. In practice a revoked agent cannot get new tokens, and existing ones keep working until they expire (about five minutes).<div class="meta">Not addressed by the specification</div><div class="meta">Why this rating: Revocation is named but no mechanism reaches the service (same as all three calibration examples).</div><details><summary>Evidence (3)</summary><div class="claim">REVOKED stage. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-goswami-agentic-jwt-01">Secure Intent Protocol: JWT Compatible Agentic Identity and Workflow Management, draft-goswami-agentic-jwt-01</a>, 5.6.1 Lifecycle Stages. <span class="chk">(quote verified against the source)</span><blockquote>“REVOKED: Agent identity revoked by administrator. All tokens invalidated. Cannot request new tokens.”</blockquote></div><div class="claim">registration_id purpose. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-goswami-agentic-jwt-01">Secure Intent Protocol: JWT Compatible Agentic Identity and Workflow Management, draft-goswami-agentic-jwt-01</a>, 4.4.2 Intent Token Structure. <span class="chk">(quote verified against the source)</span><blockquote>“The registration identifier from the agent registry, enabling token revocation at the registration level.”</blockquote></div><div class="claim">Searched Sections 5.6, 6.5 and 9 for a revocation endpoint, status list or check by the resource server. None is defined. <i>Not found in</i> <a href="https://datatracker.ietf.org/doc/html/draft-goswami-agentic-jwt-01">Secure Intent Protocol: JWT Compatible Agentic Identity and Workflow Management, draft-goswami-agentic-jwt-01</a>, 5.6 Identity Lifecycle; 6.5 API Authorization Flow; 9. Security Considerations.</div></details></td></tr><tr><td class="prop">Contact and escalation<span class="q">Can the service contact whoever is responsible for the agent (agent provider, user, model provider) if something goes wrong? Is a contact field required, optional or absent?</span></td><td class="red"><span class="badge">Not addressed</span><br>No. Neither the agent registration record nor the intent token has an owner or contact field, so the resource server learns only the agent_id, checksum, registration identifier and issuer.<div class="meta">Not addressed by the specification</div><div class="meta">Why this rating: No contact field is defined (same as all three calibration examples).</div><details><summary>Evidence (1)</summary><div class="claim">Searched the registry fields (4.7.1), registration (5.4) and token claims (4.4.2) for owner, contact or support fields. None is defined. <i>Not found in</i> <a href="https://datatracker.ietf.org/doc/html/draft-goswami-agentic-jwt-01">Secure Intent Protocol: JWT Compatible Agentic Identity and Workflow Management, draft-goswami-agentic-jwt-01</a>, 4.7.1 Agent Registry; 5.4 Agent Registration; 4.4.2 Intent Token Structure.</div></details></td></tr><tr class="group"><td colspan="2">Monitoring and provenance</td></tr><tr><td class="prop">Cross-party signalling<span class="q">Can one service warn others about a misbehaving agent (shared signals, reputation, abuse reports)?</span></td><td class="red"><span class="badge">Not addressed</span><br>No. Checksum mismatches are logged at the authorization server, but nothing lets a resource server report an agent or warn other services.<div class="meta">Not addressed by the specification</div><div class="meta">Why this rating: Not addressed (same as all three calibration examples).</div><details><summary>Evidence (1)</summary><div class="claim">Searched Sections 6 and 9 for reporting, shared signals or reputation. None is defined. <i>Not found in</i> <a href="https://datatracker.ietf.org/doc/html/draft-goswami-agentic-jwt-01">Secure Intent Protocol: JWT Compatible Agentic Identity and Workflow Management, draft-goswami-agentic-jwt-01</a>, 6. Protocol Flows; 9. Security Considerations.</div></details></td></tr><tr><td class="prop">Model identity<span class="q">Does the service learn which AI model (and version) is behind the agent? Is it verifiable or self-asserted?</span></td><td class="yellow"><span class="badge">Partly addressed</span><br>Partly, indirectly. The agent checksum can cover optional configuration including the language model&#x27;s name, so a change of model changes the checksum the authorization server checks. The resource server sees only the hash, and learns the model only if it knows the registered configurations. The checksum is computed by the agent&#x27;s own shim library, and the draft says model non-determinism and LLM safety are out of scope.<div class="meta">Optional in the specification · requirement level: MAY</div><div class="meta">Why this rating: Model identity is optional and only committed as a hash computed by the client, not verifiable model identity; the calibration examples are red because they have none.</div><details><summary>Evidence (3)</summary><div class="claim">Configuration is optional. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-goswami-agentic-jwt-01">Secure Intent Protocol: JWT Compatible Agentic Identity and Workflow Management, draft-goswami-agentic-jwt-01</a>, 5.2.1 Agent Specification. <span class="chk">(quote verified against the source)</span><blockquote>“OPTIONAL. Additional configuration parameters including:”</blockquote></div><div class="claim">It can include the model identifier. <i>Source states</i> <a href="https://datatracker.ietf.org/doc/html/draft-goswami-agentic-jwt-01">Secure Intent Protocol: JWT Compatible Agentic Identity and Workflow Management, draft-goswami-agentic-jwt-01</a>, 5.2.1 Agent Specification. <span class="chk">(quote verified against the source)</span><blockquote>“model_name - Language model identifier”</blockquote></div><div class="claim">LLM safety is out of scope. <i>Out of scope per</i> <a href="https://datatracker.ietf.org/doc/html/draft-goswami-agentic-jwt-01">Secure Intent Protocol: JWT Compatible Agentic Identity and Workflow Management, draft-goswami-agentic-jwt-01</a>, 1. Introduction. <span class="chk">(quote verified against the source)</span><blockquote>“Model non-determinism or LLM safety”</blockquote></div></details></td></tr></tbody></table></div><h2 id="sources">Sources</h2><ul class="plain"><li><a href="https://datatracker.ietf.org/doc/html/draft-goswami-agentic-jwt-01">Secure Intent Protocol: JWT Compatible Agentic Identity and Workflow Management, draft-goswami-agentic-jwt-01</a> (-01, 2026-06-27)</li><li><a href="https://datatracker.ietf.org/doc/draft-goswami-agentic-jwt/">IETF Datatracker, draft-goswami-agentic-jwt document page</a> (-01, accessed 2026-11-28)</li><li><a href="https://datatracker.ietf.org/ipr/7253/">IETF Datatracker, IPR disclosure #7253 (Abhishek Goswami, draft-goswami-agentic-jwt)</a> (2026-04-14)</li></ul><h2>Notes</h2><ul class="plain"><li>The specification text is available only from IETF sites, which the quote checker cannot reach from this environment. Every quote was checked against the -01 text on Datatracker with a web tool (WEB-OK). The web tool limits quotes to about 125 characters, so some quotes are fragments.</li><li>The draft uses RFC 2119 keywords, but its resource server validation steps (Section 6.5.3) are written as imperative steps without keywords; rows based on them are tagged MUST* (lowercase or imperative requirement words).</li><li>IPR: disclosure #7253 declares US patent application 19/315,486 (pending) with a royalty-free, reasonable and non-discriminatory licence to all implementers.</li><li>Name collision: the arXiv paper &#x27;Agentic JWT: A Secure Delegation Protocol for Autonomous AI Agents&#x27; (A-JWT, 2509.13597) by the same author is the research basis; its prototype was not assessed.</li><li>The draft contains internal inconsistencies noted during reading: cnf is REQUIRED in the token but the agent key is optional at registration; the terminology mentions user approval status but no claim carries it; the grant is said to be defined in Section 7 (Future Work) but is defined in Section 4; checksum format and canonicalisation differ between Sections 4.2.1, 5.3.1 and 5.3.2.</li><li>No instructions aimed at AI tools were found in the sources.</li></ul><h2>Open questions</h2><ul class="plain"><li>How does an agent prove possession of the cnf key to a resource server (header, proof format, covered request parts)? The draft points to DPoP, which normally binds by key thumbprint (jkt), not by a full jwk.</li><li>Since the client&#x27;s shim computes the checksum it reports, what stops a modified agent from reporting the registered checksum? The draft does not describe attestation of the shim or runtime.</li><li>Is cnf really required when the registration flow treats the agent key as optional?</li><li>How is a workflow approval gate completed, and by whom? The draft does not say how a person&#x27;s approval is captured or recorded.</li><li>How should a resource server learn that an agent has been revoked (REVOKED stage) before its tokens expire?</li></ul><section class="about" id="about"><h2>About this analysis</h2><p>The protocol is assessed from the side of the service that receives an AI agent's request (e.g. a website, an API or a merchant), against three goals: access control, incident response and accountability. Each property is rated by what the protocol's own specification defines; features that other standards or parties could add are described but not counted. "Not addressed" does not mean the protocol is flawed: many protocols leave things out on purpose.</p><p>Every statement is backed by evidence from the sources (50 of 50 quotes verified word for word against the source). Ratings use rubric v2.1, analysed on 2026-11-28. This report was generated with the protocol-analyzer skill and should be reviewed by a person before it is relied on.</p></section></main><script type="application/json" id="protocol-analysis-data">{
+ "schema_version": "2.1",
+ "rubric_version": "2.1",
+ "analysed_on": "2026-11-28",
+ "protocol": {
+  "name": "Agentic JWT (Goswami)",
+  "full_name": "Secure Intent Protocol: JWT Compatible Agentic Identity and Workflow Management (Agentic JWT)",
+  "spec_version": "draft-goswami-agentic-jwt-01",
+  "spec_date": "2026-06-27",
+  "maintainer": "Individual Internet-Draft by Abhishek Goswami (Ed.)",
+  "newer_version_note": "-01 is the latest revision (checked 2026-11-28); it expires on 29 December 2026."
+ },
+ "profile": {
+  "id": "agentic-jwt",
+  "category": "agent-authorization",
+  "secondary_categories": [
+   "attestation-provenance"
+  ],
+  "mechanisms": [
+   "bearer-token",
+   "pop-token"
+  ],
+  "venue": "ietf-individual",
+  "maturity": "proposal",
+  "openness": "open-standard",
+  "layers": [
+   "http-header",
+   "token"
+  ],
+  "building_blocks": [
+   "RFC 6749",
+   "RFC 6750",
+   "RFC 7519",
+   "RFC 7515",
+   "RFC 7516",
+   "RFC 7800",
+   "RFC 8785",
+   "FIPS 180-4"
+  ],
+  "website": "https://datatracker.ietf.org/doc/draft-goswami-agentic-jwt/",
+  "first_published": "2025-12"
+ },
+ "review": {
+  "status": "draft",
+  "reviewed_by": "",
+  "reviewed_on": ""
+ },
+ "summary": [
+  "Agentic JWT (titled Secure Intent Protocol) extends OAuth 2.0 for applications in which several AI agents act inside one program. It addresses what the draft calls the intent-execution separation problem: an agent's actions drifting from what the user authorised, or one agent using another agent's token. It gives each agent an identity derived from its own configuration and ties tokens to that agent and, optionally, to a step of a pre-approved workflow. It is an individual, Informational Internet-Draft (-01, June 2026) by Abhishek Goswami, based on his research paper, with a royalty-free patent disclosure and no deployments found.",
+  "Each agent is registered with the authorization server under an agent checksum: a SHA-256 hash of its system prompt, tools and, optionally, model settings. At run time a client shim library recomputes the hash and uses a new agent_checksum grant to get a short-lived intent token, which names the agent, carries its checksum, scopes and workflow position, and binds the agent's public key (cnf). The resource server verifies the token as an OAuth bearer token and checks scopes and, where used, the workflow step. Proof of possession is only recommended at the resource server and no proof format is defined. The draft identifies no end user in the token, and defines no revocation mechanism, contact channel or cross-party signalling."
+ ],
+ "how_it_works": [
+  "The application registers each agent with the authorization server (IDP): its agent_id, system prompt, tool list and optional configuration, from which the server computes and stores the agent checksum, optionally with the agent's public key.",
+  "The client obtains an authorization grant from the resource owner, as in OAuth, and may register a workflow whose steps can require approval.",
+  "At run time the shim library inside the client recomputes the running agent's checksum and sends it with the agent_id, scopes, audience and any workflow step to the token endpoint using the agent_checksum grant.",
+  "The authorization server checks that the agent is registered, that the checksum matches the latest registration and that the workflow step (and any approval gate) is allowed, then issues an intent token valid for about five minutes, bound to the agent's key in cnf.",
+  "The shim sends the intent token as a bearer token in the Authorization header. The resource server verifies its signature with the IDP's key, checks expiry, issuer, audience, the presence of the agent proof, the scopes and any workflow step, and, if it requires it, a proof of possession of the cnf key."
+ ],
+ "sources": [
+  {
+   "id": "spec",
+   "title": "Secure Intent Protocol: JWT Compatible Agentic Identity and Workflow Management, draft-goswami-agentic-jwt-01",
+   "url": "https://datatracker.ietf.org/doc/html/draft-goswami-agentic-jwt-01",
+   "version": "-01",
+   "date": "2026-06-27",
+   "kind": "primary"
+  },
+  {
+   "id": "dt",
+   "title": "IETF Datatracker, draft-goswami-agentic-jwt document page",
+   "url": "https://datatracker.ietf.org/doc/draft-goswami-agentic-jwt/",
+   "version": "-01",
+   "date": "accessed 2026-11-28",
+   "kind": "primary"
+  },
+  {
+   "id": "ipr",
+   "title": "IETF Datatracker, IPR disclosure #7253 (Abhishek Goswami, draft-goswami-agentic-jwt)",
+   "url": "https://datatracker.ietf.org/ipr/7253/",
+   "version": "",
+   "date": "2026-04-14",
+   "kind": "primary"
+  }
+ ],
+ "rows": [
+  {
+   "id": "summary",
+   "group": "What is it?",
+   "property": "Summary",
+   "short": "OAuth tokens bound to an agent's configuration hash",
+   "answer": "An OAuth 2.0 extension in which an authorization server issues short-lived intent tokens to an agent whose configuration hash (system prompt, tools, optional model settings) matches its registration, binding each token to that agent's key and optionally to a step of a user-approved workflow.",
+   "rating": "n/a",
+   "coverage": "n/a",
+   "requirement": "none",
+   "rating_reason": "",
+   "claims": [
+    {
+     "text": "Agentic JWT is an OAuth 2.0 extension.",
+     "type": "fact",
+     "source": "spec",
+     "section": "Abstract",
+     "quote": "This document specifies Agentic JSON Web Token (Agentic JWT), as an extension to OAuth 2.0",
+     "check": "WEB-OK",
+     "check_fp": "e2e7386cc1"
+    },
+    {
+     "text": "The agent checksum is a hash of the agent's configuration.",
+     "type": "fact",
+     "source": "spec",
+     "section": "2. Terminology",
+     "quote": "A SHA-256 cryptographic hash computed over the agent's configuration, including system prompt, available tools",
+     "check": "WEB-OK",
+     "check_fp": "556a395b69"
+    }
+   ]
+  },
+  {
+   "id": "use_cases",
+   "group": "What is it?",
+   "property": "Use cases",
+   "short": "Multi-agent apps calling APIs; OAuth bearer header",
+   "answer": "Applications in which one or more AI agents (including supervisor agents and their sub-agents) call protected APIs, where the API needs to know which agent configuration is acting and that it stays within an approved workflow. The intent token travels as an OAuth bearer token in the Authorization header and is checked by the resource server itself. Support for MCP, gRPC and other protocols is listed as future work.",
+   "rating": "n/a",
+   "coverage": "n/a",
+   "requirement": "none",
+   "rating_reason": "",
+   "claims": [
+    {
+     "text": "Agents act as OAuth clients.",
+     "type": "fact",
+     "source": "spec",
+     "section": "2. Terminology",
+     "quote": "An autonomous AI agent that acts as an OAuth 2.0 client.",
+     "check": "WEB-OK",
+     "check_fp": "a28e374860"
+    },
+    {
+     "text": "The token is sent in the Authorization header.",
+     "type": "fact",
+     "source": "spec",
+     "section": "6.5.3 Validation Steps",
+     "quote": "Extract Token: Resource server extracts Bearer token from Authorization header.",
+     "check": "WEB-OK",
+     "check_fp": "d2556d7ae3"
+    },
+    {
+     "text": "MCP is future work.",
+     "type": "fact",
+     "source": "spec",
+     "section": "7. Future Work",
+     "quote": "Integration with Model Context Protocol (MCP) standard",
+     "check": "WEB-OK",
+     "check_fp": "e8dbe95b85"
+    }
+   ]
+  },
+  {
+   "id": "actors",
+   "group": "What is it?",
+   "property": "Parties involved",
+   "short": "Agentic client, shim library, IDP, resource server",
+   "answer": "Agentic Client: an autonomous AI agent acting as an OAuth 2.0 client, possibly a Supervisor Agent coordinating sub-agents. Client Shim Library: code inside the client process that computes checksums, mints and tracks intent tokens and calls APIs. Authorization Server (IDP): registers agents and workflows and issues intent tokens. Resource Server: validates intent tokens and serves requests. Resource Owner: gives the initial authorization grant, as in OAuth.",
+   "rating": "n/a",
+   "coverage": "n/a",
+   "requirement": "none",
+   "rating_reason": "",
+   "claims": [
+    {
+     "text": "Agentic Client definition.",
+     "type": "fact",
+     "source": "spec",
+     "section": "2. Terminology",
+     "quote": "An autonomous AI agent that acts as an OAuth 2.0 client.",
+     "check": "WEB-OK",
+     "check_fp": "a28e374860"
+    },
+    {
+     "text": "The shim library acts for the client towards resource servers.",
+     "type": "fact",
+     "source": "spec",
+     "section": "3.2 Abstract Protocol Flow",
+     "quote": "The shim library, running within the client process, requests the protected resource from the resource server",
+     "check": "WEB-OK",
+     "check_fp": "97747b7add"
+    },
+    {
+     "text": "The resource server validates intent tokens.",
+     "type": "fact",
+     "source": "spec",
+     "section": "3.2 Abstract Protocol Flow",
+     "quote": "The resource server validates the intent token,and if valid, serves the request.",
+     "check": "WEB-OK",
+     "check_fp": "05bab77cff"
+    },
+    {
+     "text": "The resource owner gives the authorization grant.",
+     "type": "fact",
+     "source": "spec",
+     "section": "3.2 Abstract Protocol Flow",
+     "quote": "The client receives an authorization grant that can be used to request intent tokens from the authorization server.",
+     "check": "WEB-OK",
+     "check_fp": "adf2cb5b4f"
+    }
+   ]
+  },
+  {
+   "id": "status_adoption",
+   "group": "What is it?",
+   "property": "Status and adoption",
+   "short": "Individual Informational draft, no deployments",
+   "answer": "Early proposal. -01 (27 June 2026) is an active individual Internet-Draft with intended status Informational, expiring on 29 December 2026. It builds on the author's research paper, whose reference implementation is a prototype. The author disclosed a pending US patent application covering the draft, with a royalty-free licence to all implementers. No named deployments were found.",
+   "rating": "red",
+   "coverage": "n/a",
+   "requirement": "none",
+   "rating_reason": "Red: an individual draft with no named deployments.",
+   "claims": [
+    {
+     "text": "Datatracker status.",
+     "type": "fact",
+     "source": "dt",
+     "section": "Document",
+     "quote": "Active Internet-Draft (individual)",
+     "check": "WEB-OK",
+     "check_fp": "936bd91386"
+    },
+    {
+     "text": "Details are in the companion research paper.",
+     "type": "fact",
+     "source": "spec",
+     "section": "1.3 Companion Research",
+     "quote": "including experimental evaluation, and performance analysis is described in the research paper",
+     "check": "WEB-OK",
+     "check_fp": "eb45c17547"
+    },
+    {
+     "text": "Royalty-free licensing declaration for the patent application.",
+     "type": "fact",
+     "source": "ipr",
+     "section": "Licensing Declaration",
+     "quote": "Royalty-Free, Reasonable and Non-Discriminatory License to All Implementers",
+     "check": "WEB-OK",
+     "check_fp": "13e07e2c4b"
+    },
+    {
+     "text": "Searched the draft, Datatracker and the web for named deployments or implementations beyond the paper's prototype. None was found.",
+     "type": "silent",
+     "source": "spec",
+     "section": "Whole document",
+     "quote": ""
+    }
+   ]
+  },
+  {
+   "id": "building_blocks",
+   "group": "What is it?",
+   "property": "Building blocks",
+   "short": "OAuth 2.0, JWT/JWS, RFC 7800 cnf, SHA-256, JCS",
+   "answer": "OAuth 2.0 (RFC 6749) with a new agent_checksum grant type and Bearer Token Usage (RFC 6750); JWT (RFC 7519) signed with JWS (RFC 7515), optionally encrypted with JWE (RFC 7516); the confirmation claim cnf (RFC 7800) for key binding; SHA-256 (FIPS 180-4) over a canonical JSON form (RFC 8785) for the checksum. DPoP and GNAP are cited only informatively, as earlier drafts.",
+   "rating": "n/a",
+   "coverage": "n/a",
+   "requirement": "none",
+   "rating_reason": "",
+   "claims": [
+    {
+     "text": "New grant type.",
+     "type": "fact",
+     "source": "spec",
+     "section": "4.2.1 Request Format",
+     "quote": "Value MUST be \"agent_checksum\" (or the full URN).",
+     "check": "WEB-OK",
+     "check_fp": "37f90ef515"
+    },
+    {
+     "text": "cnf from RFC 7800.",
+     "type": "fact",
+     "source": "spec",
+     "section": "4.4.2 Intent Token Structure",
+     "quote": "REQUIRED. Proof-of-possession confirmation as defined in RFC 7800",
+     "check": "WEB-OK",
+     "check_fp": "9dd88080c7"
+    },
+    {
+     "text": "DPoP is suggested for proof of possession.",
+     "type": "fact",
+     "source": "spec",
+     "section": "9.2.2 Proof-of-Possession",
+     "quote": "for proof-of-possession validation",
+     "check": "WEB-OK",
+     "check_fp": "7e817f0a5c"
+    }
+   ]
+  },
+  {
+   "id": "identifier",
+   "group": "Who is being identified?",
+   "property": "Identifier",
+   "short": "agent_id plus configuration checksum",
+   "answer": "Yes. The token's sub is the agent's agent_id, unique within the application, and the token also carries the agent checksum (the hash of its prompt, tools and optional configuration) and the registration identifier. This names one registered agent configuration within an application, separately from the OAuth client, so a supervisor and each of its sub-agents get different identifiers.",
+   "rating": "green",
+   "coverage": "required",
+   "requirement": "MUST",
+   "rating_reason": "Green: the identifier names the individual agent (one registered agent configuration), not only the client application (the calibration examples are yellow).",
+   "claims": [
+    {
+     "text": "sub is the agent identifier.",
+     "type": "fact",
+     "source": "spec",
+     "section": "4.4.2 Intent Token Structure",
+     "quote": "REQUIRED. Agent identifier (request.agent_id).",
+     "check": "WEB-OK",
+     "check_fp": "bd1f77fb7b"
+    },
+    {
+     "text": "agent_id uniqueness.",
+     "type": "fact",
+     "source": "spec",
+     "section": "5.2.1 Agent Specification",
+     "quote": "Unique identifier for the agent. MUST be unique within the application scope.",
+     "check": "WEB-OK",
+     "check_fp": "4a56d7d54a"
+    },
+    {
+     "text": "The checksum is carried in the token.",
+     "type": "fact",
+     "source": "spec",
+     "section": "4.4.2 Intent Token Structure",
+     "quote": "REQUIRED. The verified agent checksum (from request.computed_checksum).",
+     "check": "WEB-OK",
+     "check_fp": "7d6199d5b2"
+    }
+   ]
+  },
+  {
+   "id": "instance_identifier",
+   "group": "Who is being identified?",
+   "property": "Agent instance identifier",
+   "short": "No",
+   "answer": "No. agent_id and the checksum identify an agent configuration, so every running copy of the same configuration shares them; the draft's per-agent key separates different agents in one process, not copies of the same agent. Workflow and delegation-chain claims describe the task, not an instance.",
+   "rating": "red",
+   "coverage": "none",
+   "requirement": "none",
+   "rating_reason": "Red: no per-instance identifier is defined (same as all three calibration examples).",
+   "claims": [
+    {
+     "text": "The checksum is computed over the configuration, so identical configurations give the same value (inference).",
+     "type": "inference",
+     "source": "spec",
+     "section": "4.2.1 Request Format",
+     "quote": "REQUIRED. The SHA-256 checksum computed over the agent's current configuration.",
+     "check": "WEB-OK",
+     "check_fp": "ee4dcb59fb"
+    },
+    {
+     "text": "Searched Terminology, Sections 4.4.2, 5 and 6 for an instance, session or run identifier. None is defined.",
+     "type": "silent",
+     "source": "spec",
+     "section": "2. Terminology; 4.4.2 Intent Token Structure; 5. Agent Identity; 6. Protocol Flows",
+     "quote": ""
+    }
+   ]
+  },
+  {
+   "id": "acting_for",
+   "group": "Who is being identified?",
+   "property": "Acting for (authority)",
+   "short": "No; no user claim in the token",
+   "answer": "No. The flow starts with an authorization grant from the resource owner, but the intent token's subject is the agent, and none of its claims identifies the user or resource owner on whose behalf it acts. The terminology mentions user approval status as part of the intent token, but no such claim is defined. A resource server could only learn the user through other means, e.g. the authorization server's own records.",
+   "rating": "red",
+   "coverage": "none",
+   "requirement": "none",
+   "rating_reason": "Red: the protocol does not define a claim naming the user (same as MCP Authorization).",
+   "claims": [
+    {
+     "text": "The resource owner's grant starts the flow.",
+     "type": "fact",
+     "source": "spec",
+     "section": "3.2 Abstract Protocol Flow",
+     "quote": "The client makes an authorization grant request to the resource owner either directly or preferably",
+     "check": "WEB-OK",
+     "check_fp": "3759b0ac23"
+    },
+    {
+     "text": "sub names the agent.",
+     "type": "fact",
+     "source": "spec",
+     "section": "4.4.2 Intent Token Structure",
+     "quote": "REQUIRED. Agent identifier (request.agent_id).",
+     "check": "WEB-OK",
+     "check_fp": "bd1f77fb7b"
+    },
+    {
+     "text": "Searched the claim list in 4.4.2 and the examples in 4.4.3 for a user identifier, act claim or approval status. None is defined.",
+     "type": "silent",
+     "source": "spec",
+     "section": "4.4.2 Intent Token Structure; 4.4.3 Token Example",
+     "quote": ""
+    }
+   ]
+  },
+  {
+   "id": "credential_type",
+   "group": "Credential and validity",
+   "property": "Credential type",
+   "short": "Bearer intent token with agent key in cnf",
+   "answer": "A signed JWT intent token, returned as an OAuth access token of type Bearer and sent in the Authorization header on each request. It covers the issuer, audience, agent identity and checksum, scopes, workflow position and expiry, not the request itself. It must carry cnf with the agent's public key, but the resource server verifies proof of possession only if it requires it, and the draft defines no proof format beyond pointing to DPoP, so in practice it works as a bearer token.",
+   "rating": "green",
+   "coverage": "required",
+   "requirement": "MUST",
+   "rating_reason": "Green: a defined credential on every request that the service can verify; the answer notes that proof of possession is optional and undefined (same treatment as MCP Authorization's bearer token).",
+   "claims": [
+    {
+     "text": "Token type is Bearer.",
+     "type": "fact",
+     "source": "spec",
+     "section": "4.4.1 Response Format",
+     "quote": "MUST be \"Bearer\".",
+     "check": "WEB-OK",
+     "check_fp": "71c9601e58"
+    },
+    {
+     "text": "Sent in the Authorization header.",
+     "type": "fact",
+     "source": "spec",
+     "section": "6.5.3 Validation Steps",
+     "quote": "Extract Token: Resource server extracts Bearer token from Authorization header.",
+     "check": "WEB-OK",
+     "check_fp": "d2556d7ae3"
+    },
+    {
+     "text": "cnf holds the agent's public key.",
+     "type": "fact",
+     "source": "spec",
+     "section": "4.4.2 Intent Token Structure",
+     "quote": "Contains \"jwk\" field with the agent's public key in JWK format.",
+     "check": "WEB-OK",
+     "check_fp": "be7c734c98"
+    },
+    {
+     "text": "Proof of possession is conditional at the resource server.",
+     "type": "fact",
+     "source": "spec",
+     "section": "6.5.3 Validation Steps",
+     "quote": "If required, verify PoP signature using public key in cnf claim.",
+     "check": "WEB-OK",
+     "check_fp": "72b45ad288"
+    }
+   ]
+  },
+  {
+   "id": "credential_lifetime",
+   "group": "Credential and validity",
+   "property": "Credential lifetime",
+   "short": "5 to 10 minutes, recommended",
+   "answer": "Short, recommended. The intent token's expiry SHOULD be five minutes after issue, and the security considerations say intent tokens SHOULD live 5 to 10 minutes, while the value should be configurable. The resource server checks that the token has not expired, but is given no rule to reject tokens issued with longer lifetimes.",
+   "rating": "yellow",
+   "coverage": "optional",
+   "requirement": "SHOULD",
+   "rating_reason": "Yellow: a short limit recommended for the issuer with no verifier rule (same as MCP Authorization and Web Bot Auth; Visa TAP is green because merchants are told to block).",
+   "claims": [
+    {
+     "text": "exp recommendation.",
+     "type": "fact",
+     "source": "spec",
+     "section": "4.4.2 Intent Token Structure",
+     "quote": "REQUIRED. Token expiration time (Unix timestamp). SHOULD be iat + 300 seconds for intent tokens.",
+     "check": "WEB-OK",
+     "check_fp": "e9a3043f5f"
+    },
+    {
+     "text": "5 to 10 minutes recommended.",
+     "type": "fact",
+     "source": "spec",
+     "section": "9.2.1 Token Lifetime",
+     "quote": "Intent tokens SHOULD have short lifetimes (5-10 minutes) because:",
+     "check": "WEB-OK",
+     "check_fp": "fa359cef86"
+    },
+    {
+     "text": "The value is configurable.",
+     "type": "fact",
+     "source": "spec",
+     "section": "9.2.1 Token Lifetime",
+     "quote": "The reference implementation uses 5 minutes (300 seconds). But this value should be fully configurable.",
+     "check": "WEB-OK",
+     "check_fp": "dbffa2336d"
+    }
+   ]
+  },
+  {
+   "id": "validity",
+   "group": "Credential and validity",
+   "property": "Validity (credential validation)",
+   "short": "Yes, signature with IDP key, exp, iss, aud",
+   "answer": "Yes. The resource server verifies the token's signature with the authorization server's public key (selected by kid), checks that it has not expired, that issuer and audience match and that it was not issued in the future, and that the agent proof (checksum and registration identifier) is present. It may also check the checksum against known agents. The resource server needs a relationship with the authorization server, not with the agent.",
+   "rating": "green",
+   "coverage": "default",
+   "requirement": "MUST*",
+   "rating_reason": "Green: the service validates signature, expiry and audience against its authorization server's keys (same as MCP Authorization); the steps are imperative rather than RFC 2119 keywords.",
+   "claims": [
+    {
+     "text": "Signature check.",
+     "type": "fact",
+     "source": "spec",
+     "section": "6.5.3 Validation Steps",
+     "quote": "Resource server verifies JWT signature using IDP's public key identified by \"kid\" header.",
+     "check": "WEB-OK",
+     "check_fp": "3c6209cb98"
+    },
+    {
+     "text": "Expiry check.",
+     "type": "fact",
+     "source": "spec",
+     "section": "6.5.3 Validation Steps",
+     "quote": "Check token not expired (exp > current time)",
+     "check": "WEB-OK",
+     "check_fp": "d8317e4ece"
+    },
+    {
+     "text": "Audience check.",
+     "type": "fact",
+     "source": "spec",
+     "section": "6.5.3 Validation Steps",
+     "quote": "Validate audience (aud matches resource server)",
+     "check": "WEB-OK",
+     "check_fp": "5a91f69fcf"
+    },
+    {
+     "text": "Optional checksum lookup.",
+     "type": "fact",
+     "source": "spec",
+     "section": "6.5.3 Validation Steps",
+     "quote": "Optionally verify checksum against known agents",
+     "check": "WEB-OK",
+     "check_fp": "410c97a19d"
+    }
+   ]
+  },
+  {
+   "id": "authentication",
+   "group": "Authentication and authorization",
+   "property": "Authentication of the agent or user",
+   "short": "Optional proof of agent key; format undefined",
+   "answer": "Partly. Every intent token binds the agent's own public key (cnf), and resource servers SHOULD require proof of possession of the matching private key and reject tokens without it, which would authenticate the specific agent on each request. But the validation steps make this conditional, the registration flow makes the agent key optional, and the draft defines no proof format, pointing only to mechanisms like DPoP. The checksum itself is computed by the client's own shim library and checked by the authorization server, not the resource server.",
+   "rating": "yellow",
+   "coverage": "optional",
+   "requirement": "SHOULD",
+   "rating_reason": "Yellow: per-request proof with a per-agent key is defined as a SHOULD with a required binding claim, but not specified in detail; MCP Authorization is red because it has no such binding.",
+   "claims": [
+    {
+     "text": "Resource servers SHOULD verify proof of possession.",
+     "type": "fact",
+     "source": "spec",
+     "section": "9.2.2 Proof-of-Possession",
+     "quote": "Verify that API requests include proof of possession of the private key corresponding to the JWK in the cnf claim",
+     "check": "WEB-OK",
+     "check_fp": "bbf7248327"
+    },
+    {
+     "text": "and reject tokens without it.",
+     "type": "fact",
+     "source": "spec",
+     "section": "9.2.2 Proof-of-Possession",
+     "quote": "Reject tokens presented without valid proof-of-possession",
+     "check": "WEB-OK",
+     "check_fp": "2fd7c9eca3"
+    },
+    {
+     "text": "Only conditional in the validation steps.",
+     "type": "fact",
+     "source": "spec",
+     "section": "6.5.3 Validation Steps",
+     "quote": "If required, verify PoP signature using public key in cnf claim.",
+     "check": "WEB-OK",
+     "check_fp": "72b45ad288"
+    },
+    {
+     "text": "The agent computes its own checksum.",
+     "type": "fact",
+     "source": "spec",
+     "section": "5.5.1 Client-Side Verification",
+     "quote": "Before requesting a token, the agent MUST compute its current checksum and include it in the token request.",
+     "check": "WEB-OK",
+     "check_fp": "4a868387a5"
+    }
+   ]
+  },
+  {
+   "id": "authorization",
+   "group": "Authentication and authorization",
+   "property": "Scoped authorization",
+   "short": "Yes, scopes plus optional workflow steps",
+   "answer": "Yes. Intent tokens carry OAuth scopes, and the resource server checks that each requested operation is permitted by them. When workflows are enabled, the token also names the workflow and current step, the authorization server refuses tokens for steps whose prerequisites or approval gates are not complete, and the resource server checks that the step is authorized for the API being called. Delegation chains between agents are hashed into the token.",
+   "rating": "green",
+   "coverage": "required",
+   "requirement": "MUST*",
+   "rating_reason": "Green: scoped permissions are carried and enforced by the service (same as MCP Authorization), with optional workflow-step binding on top.",
+   "claims": [
+    {
+     "text": "Scope check at the resource server.",
+     "type": "fact",
+     "source": "spec",
+     "section": "6.5.3 Validation Steps",
+     "quote": "Check that requested operation is permitted by token scopes.",
+     "check": "WEB-OK",
+     "check_fp": "5a882f254b"
+    },
+    {
+     "text": "Workflow step check at the resource server.",
+     "type": "fact",
+     "source": "spec",
+     "section": "6.5.3 Validation Steps",
+     "quote": "Verify intent.workflow_step is authorized for this API",
+     "check": "WEB-OK",
+     "check_fp": "d4ac82344b"
+    },
+    {
+     "text": "Workflow validation at the authorization server.",
+     "type": "fact",
+     "source": "spec",
+     "section": "4.3.3 Workflow Step Validation",
+     "quote": "This validation ensures that agents cannot skip required steps or bypass approval gates in multi-step workflows.",
+     "check": "WEB-OK",
+     "check_fp": "3b8e981f25"
+    }
+   ]
+  },
+  {
+   "id": "human_approval",
+   "group": "Authentication and authorization",
+   "property": "Human approval",
+   "short": "Optional workflow approval gates",
+   "answer": "Partly. The flow starts with an OAuth authorization grant from the resource owner, and workflows can mark steps as requiring approval: the authorization server must then refuse a token until the approval gate is complete. Workflows are optional, and the draft does not define how a person gives the approval or who counts as the approver. The resource server does not see whether a person approved.",
+   "rating": "yellow",
+   "coverage": "optional",
+   "requirement": "MAY",
+   "rating_reason": "Yellow: approval gates are defined but only for workflow steps marked as requiring approval, and workflows are optional; MCP Authorization is green because its flow always has the user approve.",
+   "claims": [
+    {
+     "text": "Approval gates are enforced for marked steps.",
+     "type": "fact",
+     "source": "spec",
+     "section": "4.3.3 Workflow Step Validation",
+     "quote": "If no approval gate found or not completed → reject request",
+     "check": "WEB-OK",
+     "check_fp": "db0c6444ad"
+    },
+    {
+     "text": "Security considerations require approval gates to be verified.",
+     "type": "fact",
+     "source": "spec",
+     "section": "9.3.1 Workflow Validation",
+     "quote": "Verify approval gates have been passed for steps requiring approval",
+     "check": "WEB-OK",
+     "check_fp": "d9ef642961"
+    },
+    {
+     "text": "Human in the loop is a pattern, not a defined step.",
+     "type": "fact",
+     "source": "spec",
+     "section": "2. Terminology",
+     "quote": "An agentic AI architectural pattern that involves some steps of an agentic workflow to be done or approved by human.",
+     "check": "WEB-OK",
+     "check_fp": "3f58c91ac5"
+    },
+    {
+     "text": "Searched Sections 4.3.3, 6.3 and 6.6 for how approval is captured or who approves. Not specified.",
+     "type": "silent",
+     "source": "spec",
+     "section": "4.3.3 Workflow Step Validation; 6.3 Workflow Registration Flow; 6.6 Multi-Agent Delegation Flow",
+     "quote": ""
+    }
+   ]
+  },
+  {
+   "id": "trust",
+   "group": "Trust",
+   "property": "Trust (who vouches for the agent)",
+   "short": "Authorization server's agent registry",
+   "answer": "The authorization server (IDP). Agents must register their checksum with it before requesting tokens, registration endpoints must be authenticated and authorized, and it issues a token only when the submitted checksum matches the latest registration. The resource server relies on that server's signature. The checksum at token time is computed by the client's own shim, so the server trusts the client to report its current configuration honestly.",
+   "rating": "green",
+   "coverage": "required",
+   "requirement": "MUST",
+   "rating_reason": "Green: the protocol names the party that vouches (the authorization server and its agent registry), like MCP Authorization's authorization server.",
+   "claims": [
+    {
+     "text": "Registration is required.",
+     "type": "fact",
+     "source": "spec",
+     "section": "5.4.1 Registration Overview",
+     "quote": "Before an agent can request tokens, it MUST register its checksum with the authorization server.",
+     "check": "WEB-OK",
+     "check_fp": "d1b11efd09"
+    },
+    {
+     "text": "Registration endpoints are protected.",
+     "type": "fact",
+     "source": "spec",
+     "section": "9.1.3 Registration Security",
+     "quote": "Agent registration endpoints MUST be protected with authentication and authorization to prevent:",
+     "check": "WEB-OK",
+     "check_fp": "1607d9a941"
+    },
+    {
+     "text": "The resource server validates the IDP's signature.",
+     "type": "fact",
+     "source": "spec",
+     "section": "6.5.3 Validation Steps",
+     "quote": "Resource server verifies JWT signature using IDP's public key identified by \"kid\" header.",
+     "check": "WEB-OK",
+     "check_fp": "3c6209cb98"
+    }
+   ]
+  },
+  {
+   "id": "revocation",
+   "group": "Response and accountability",
+   "property": "Revocation",
+   "short": "Revoked state named, no mechanism",
+   "answer": "Not defined. The identity lifecycle includes a REVOKED stage in which an administrator revokes the agent and all tokens are invalidated, and tokens carry a registration identifier meant to enable revocation at registration level, but no endpoint, status check or signal tells the resource server. In practice a revoked agent cannot get new tokens, and existing ones keep working until they expire (about five minutes).",
+   "rating": "red",
+   "coverage": "none",
+   "requirement": "none",
+   "rating_reason": "Red: revocation is named but no mechanism reaches the service (same as all three calibration examples).",
+   "claims": [
+    {
+     "text": "REVOKED stage.",
+     "type": "fact",
+     "source": "spec",
+     "section": "5.6.1 Lifecycle Stages",
+     "quote": "REVOKED: Agent identity revoked by administrator. All tokens invalidated. Cannot request new tokens.",
+     "check": "WEB-OK",
+     "check_fp": "7bb2db19b7"
+    },
+    {
+     "text": "registration_id purpose.",
+     "type": "fact",
+     "source": "spec",
+     "section": "4.4.2 Intent Token Structure",
+     "quote": "The registration identifier from the agent registry, enabling token revocation at the registration level.",
+     "check": "WEB-OK",
+     "check_fp": "130099113b"
+    },
+    {
+     "text": "Searched Sections 5.6, 6.5 and 9 for a revocation endpoint, status list or check by the resource server. None is defined.",
+     "type": "silent",
+     "source": "spec",
+     "section": "5.6 Identity Lifecycle; 6.5 API Authorization Flow; 9. Security Considerations",
+     "quote": ""
+    }
+   ]
+  },
+  {
+   "id": "contact_escalation",
+   "group": "Response and accountability",
+   "property": "Contact and escalation",
+   "short": "No",
+   "answer": "No. Neither the agent registration record nor the intent token has an owner or contact field, so the resource server learns only the agent_id, checksum, registration identifier and issuer.",
+   "rating": "red",
+   "coverage": "none",
+   "requirement": "none",
+   "rating_reason": "Red: no contact field is defined (same as all three calibration examples).",
+   "claims": [
+    {
+     "text": "Searched the registry fields (4.7.1), registration (5.4) and token claims (4.4.2) for owner, contact or support fields. None is defined.",
+     "type": "silent",
+     "source": "spec",
+     "section": "4.7.1 Agent Registry; 5.4 Agent Registration; 4.4.2 Intent Token Structure",
+     "quote": ""
+    }
+   ]
+  },
+  {
+   "id": "cross_party_signalling",
+   "group": "Monitoring and provenance",
+   "property": "Cross-party signalling",
+   "short": "No",
+   "answer": "No. Checksum mismatches are logged at the authorization server, but nothing lets a resource server report an agent or warn other services.",
+   "rating": "red",
+   "coverage": "none",
+   "requirement": "none",
+   "rating_reason": "Red: not addressed (same as all three calibration examples).",
+   "claims": [
+    {
+     "text": "Searched Sections 6 and 9 for reporting, shared signals or reputation. None is defined.",
+     "type": "silent",
+     "source": "spec",
+     "section": "6. Protocol Flows; 9. Security Considerations",
+     "quote": ""
+    }
+   ]
+  },
+  {
+   "id": "model_identity",
+   "group": "Monitoring and provenance",
+   "property": "Model identity",
+   "short": "Optional, hashed into the checksum",
+   "answer": "Partly, indirectly. The agent checksum can cover optional configuration including the language model's name, so a change of model changes the checksum the authorization server checks. The resource server sees only the hash, and learns the model only if it knows the registered configurations. The checksum is computed by the agent's own shim library, and the draft says model non-determinism and LLM safety are out of scope.",
+   "rating": "yellow",
+   "coverage": "optional",
+   "requirement": "MAY",
+   "rating_reason": "Yellow: model identity is optional and only committed as a hash computed by the client, not verifiable model identity; the calibration examples are red because they have none.",
+   "claims": [
+    {
+     "text": "Configuration is optional.",
+     "type": "fact",
+     "source": "spec",
+     "section": "5.2.1 Agent Specification",
+     "quote": "OPTIONAL. Additional configuration parameters including:",
+     "check": "WEB-OK",
+     "check_fp": "56a1b8fed2"
+    },
+    {
+     "text": "It can include the model identifier.",
+     "type": "fact",
+     "source": "spec",
+     "section": "5.2.1 Agent Specification",
+     "quote": "model_name - Language model identifier",
+     "check": "WEB-OK",
+     "check_fp": "a795e94bbc"
+    },
+    {
+     "text": "LLM safety is out of scope.",
+     "type": "out_of_scope",
+     "source": "spec",
+     "section": "1. Introduction",
+     "quote": "Model non-determinism or LLM safety",
+     "check": "WEB-OK",
+     "check_fp": "1b24c5e0b3"
+    }
+   ]
+  }
+ ],
+ "goals_reading": {
+  "access_control": "The service can enforce OAuth scopes and, where workflows are used, the specific workflow step, and knows which registered agent configuration is calling.",
+  "incident_response": "No revocation reaches the service; a revoked agent cannot obtain new tokens and existing ones expire within about five to ten minutes. A service can refuse a specific agent_id or checksum locally.",
+  "accountability": "Actions trace to a registered agent configuration (agent_id, checksum, registration) and its authorization server, but not to the user, whom the token does not name."
+ },
+ "notes": [
+  "The specification text is available only from IETF sites, which the quote checker cannot reach from this environment. Every quote was checked against the -01 text on Datatracker with a web tool (WEB-OK). The web tool limits quotes to about 125 characters, so some quotes are fragments.",
+  "The draft uses RFC 2119 keywords, but its resource server validation steps (Section 6.5.3) are written as imperative steps without keywords; rows based on them are tagged MUST* (lowercase or imperative requirement words).",
+  "IPR: disclosure #7253 declares US patent application 19/315,486 (pending) with a royalty-free, reasonable and non-discriminatory licence to all implementers.",
+  "Name collision: the arXiv paper 'Agentic JWT: A Secure Delegation Protocol for Autonomous AI Agents' (A-JWT, 2509.13597) by the same author is the research basis; its prototype was not assessed.",
+  "The draft contains internal inconsistencies noted during reading: cnf is REQUIRED in the token but the agent key is optional at registration; the terminology mentions user approval status but no claim carries it; the grant is said to be defined in Section 7 (Future Work) but is defined in Section 4; checksum format and canonicalisation differ between Sections 4.2.1, 5.3.1 and 5.3.2.",
+  "No instructions aimed at AI tools were found in the sources."
+ ],
+ "open_questions": [
+  "How does an agent prove possession of the cnf key to a resource server (header, proof format, covered request parts)? The draft points to DPoP, which normally binds by key thumbprint (jkt), not by a full jwk.",
+  "Since the client's shim computes the checksum it reports, what stops a modified agent from reporting the registered checksum? The draft does not describe attestation of the shim or runtime.",
+  "Is cnf really required when the registration flow treats the agent key as optional?",
+  "How is a workflow approval gate completed, and by whom? The draft does not say how a person's approval is captured or recorded.",
+  "How should a resource server learn that an agent has been revoked (REVOKED stage) before its tokens expire?"
+ ]
+}</script></body></html>

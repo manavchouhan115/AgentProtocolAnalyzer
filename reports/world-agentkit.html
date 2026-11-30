@@ -1,0 +1,883 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>World AgentKit: protocol analysis</title><style>
+:root{--bg:#ffffff;--fg:#1d2127;--muted:#5d6470;--line:#d5d9df;--soft:#f5f6f8;--head:#1f3a5f;--headfg:#ffffff;
+--group:#e3eaf4;--green:#cfe8c4;--yellow:#fbecb3;--red:#f6c9c4;--link:#1a5bb8;--accent:#1f3a5f}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#14171b;--fg:#e5e7ea;--muted:#a2a9b3;
+--line:#343a42;--soft:#1c2026;--head:#2a4a75;--group:#212b38;--green:#284a2b;--yellow:#55481a;--red:#5a2a27;
+--link:#8db8f5;--accent:#8db8f5}}
+:root[data-theme="dark"]{--bg:#14171b;--fg:#e5e7ea;--muted:#a2a9b3;--line:#343a42;--soft:#1c2026;--head:#2a4a75;
+--group:#212b38;--green:#284a2b;--yellow:#55481a;--red:#5a2a27;--link:#8db8f5;--accent:#8db8f5}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+main{max-width:1080px;margin:0 auto;padding:32px 16px 64px}
+header{border-bottom:1px solid var(--line);padding-bottom:18px;margin-bottom:8px}
+.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
+h1{font-size:30px;line-height:1.2;margin:0 0 6px}h1 small{display:block;font-size:17px;font-weight:400;color:var(--muted);margin-top:4px}
+h2{font-size:21px;margin:40px 0 12px;padding-top:4px}
+.facts{display:flex;flex-wrap:wrap;gap:8px 18px;margin:14px 0 0;padding:0;list-style:none;font-size:14px;color:var(--muted)}
+.facts b{color:var(--fg);font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0}.chip{font-size:12.5px;padding:2px 9px;border-radius:12px;
+border:1px solid var(--line);background:var(--soft)}.chip b{font-weight:600}
+.review{display:inline-block;font-size:12.5px;font-weight:600;padding:2px 9px;border-radius:12px;margin-top:10px}
+.review.draft{background:var(--yellow)}.review.reviewed{background:var(--green)}
+nav{font-size:14px;margin:14px 0 0;display:flex;flex-wrap:wrap;gap:6px 14px}nav a{color:var(--link);text-decoration:none}
+a{color:var(--link)}p{margin:0 0 12px;max-width:760px}
+ol.steps{padding-left:22px;max-width:780px}ol.steps li{margin:6px 0;padding-left:4px}
+.wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:15px}
+th,td{border:1px solid var(--line);padding:9px 11px;vertical-align:top;text-align:left}
+th{background:var(--head);color:var(--headfg);font-weight:600}
+tr.group td{background:var(--group);font-weight:700;font-size:14px;letter-spacing:.02em}
+td.prop{width:27%;font-weight:600}td.prop .q{display:block;font-weight:400;font-size:13px;color:var(--muted);margin-top:3px}
+td.green{background:var(--green)}td.yellow{background:var(--yellow)}td.red{background:var(--red)}
+.badge{display:inline-block;font-size:12px;font-weight:700;padding:1px 7px;border-radius:10px;margin-bottom:5px;
+border:1px solid currentColor;opacity:.85}
+.meta{font-size:13px;color:var(--fg);opacity:.8;margin-top:7px}
+details{margin-top:8px}summary{cursor:pointer;font-size:13px;color:var(--fg);opacity:.85}
+.claim{font-size:13px;margin:8px 0 0}.claim blockquote{margin:4px 0 0;padding:6px 9px;background:var(--soft);
+border-left:3px solid var(--line);color:var(--fg)}.claim .chk{font-size:11.5px;opacity:.75}.claim .bad{color:#b3261e;opacity:1;font-weight:700}
+.legend{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;margin:6px 0}.legend span{padding:2px 9px;border-radius:3px}
+.goals{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.goal{border:1px solid var(--line);border-radius:6px;padding:12px 14px;background:var(--soft)}
+.goal h3{margin:0 0 4px;font-size:16px}.goal .def{font-size:13px;color:var(--muted);margin-bottom:6px}
+ul.plain{padding-left:20px;max-width:820px}ul.plain li{margin:4px 0}
+.about{font-size:14px;color:var(--muted);border-top:1px solid var(--line);margin-top:44px;padding-top:16px}
+.about p{max-width:none}
+@media (max-width:640px){h1{font-size:25px}td.prop{width:auto}th,td{padding:7px 8px}table{font-size:14px}}
+@media print{nav,details summary{display:none}details{display:block}details>*{display:block}}
+</style></head><body><main><header><p class="kicker">Protocol analysis</p><h1>World AgentKit<small>AgentKit (World / Tools for Humanity): proof-of-human extension for x402</small></h1><ul class="facts"><li><b>Specification:</b> worldcoin/agentkit at commit cd85b5e (packages @worldcoin/agentkit 0.2.1, AgentBook contract), plus the last AgentKit docs page at worldcoin/developer-docs commit 551cffc</li><li><b>Date:</b> launched in beta 2026-03; repository archived 2026-10-20; docs removed 2026-11-12</li><li><b>Maintainer:</b> Tools for Humanity / World (repository now archived)</li><li><b>Analysed:</b> 2026-11-28</li><li><b>Version note:</b> Deprecated. The repository is archived and World&#x27;s developer docs now redirect the AgentKit pages to &#x27;Agent Pass&#x27;, a separate, identity-provider-based product that was not analysed.</li></ul><div class=chips><span class="chip"><b>Category:</b> Agentic commerce</span><span class="chip"><b>Also:</b> Web bot identity</span><span class="chip"><b>Also:</b> Credentials trust</span><span class="chip"><b>Mechanism:</b> Other</span><span class="chip"><b>Venue:</b> Vendor</span><span class="chip"><b>Maturity:</b> Deprecated</span><span class="chip"><b>Openness:</b> Open specification</span></div><span class="review draft">Draft: not yet reviewed by a person</span><nav><a href="#summary">Summary</a><a href="#how">How it works</a><a href="#glance">At a glance</a><a href="#goals">Against the goals</a><a href="#analysis">Full analysis</a><a href="#sources">Sources</a><a href="#about">About this analysis</a></nav></header><h2 id="summary">Summary</h2><p>AgentKit was World&#x27;s toolkit for letting a website or API tell an agent acting for a real, unique person apart from other automated traffic, without learning who the person is. It was built for paid APIs that use x402 (the HTTP 402 payment protocol started by Coinbase and Cloudflare), so that such services could give human-backed agents free access, free trials or discounts. Tools for Humanity released it as a beta in March 2026 with open-source code; World archived the repository in October 2026 and its docs now point to a successor product, Agent Pass.</p><p>A person who has verified with World ID registers an agent&#x27;s wallet address in AgentBook, a smart contract that maps the address to an anonymous human identifier. When the agent hits a protected resource, the server&#x27;s 402 response carries a sign-in challenge (CAIP-122, i.e. Sign-In with Ethereum or Solana); the agent signs it with its wallet and returns it in an agentkit header. The server checks the signature, the domain, the URI and a 5-minute freshness window, looks the wallet up in AgentBook and applies its access mode, counting usage per human. AgentKit carries no scopes, no real-world identity of the person, no model identity, no contact details, and its contract has no revocation function.</p><h2 id="how">How it works</h2><ol class="steps"><li>A person verified with World ID (e.g. at an Orb) registers the agent&#x27;s wallet address in the AgentBook contract with the AgentKit CLI, approving a World ID proof in World App; AgentBook stores the address against an anonymous human identifier (a nullifier hash).</li><li>The agent requests a protected x402 resource. The server answers 402 Payment Required with an agentkit extension containing a CAIP-122 challenge (domain, URI, nonce, supported chains) and its access mode.</li><li>The agent signs the challenge with its wallet (EIP-191, ERC-1271 or EIP-6492 on EVM chains, ed25519 on Solana) and repeats the request with the signed message in the base64 agentkit header.</li><li>The server checks the domain, URI, issuedAt (default at most 5 minutes old) and expiry, verifies the signature to recover the wallet address, and looks the address up in AgentBook on World Chain.</li><li>If the address maps to a human identifier, the server applies its mode (free, free trial or discount), counting uses per human per endpoint; otherwise the normal x402 payment flow continues.</li></ol><h2 id="glance">At a glance</h2><div class="legend"><span style="background:var(--green)">Addressed</span><span style="background:var(--yellow)">Partly addressed</span><span style="background:var(--red)">Not addressed (may be out of scope by design)</span></div><div class="wrap"><table><thead><tr><th>Property</th><th>World AgentKit</th></tr></thead><tbody><tr class="group"><td colspan="2">What is it?</td></tr><tr><td class="prop">Summary</td><td class="">x402 extension proving an agent wallet is human-backed</td></tr><tr><td class="prop">Use cases</td><td class="">Paid x402 APIs and gated web resources</td></tr><tr><td class="prop">Parties involved</td><td class="">Human, agent, server, AgentBook, facilitator</td></tr><tr><td class="prop">Status and adoption</td><td class="red">Deprecated beta, repository archived</td></tr><tr><td class="prop">Building blocks</td><td class="">x402, CAIP-122/SIWE, EIP-191/1271, World ID</td></tr><tr class="group"><td colspan="2">Who is being identified?</td></tr><tr><td class="prop">Identifier</td><td class="green">The agent&#x27;s wallet address</td></tr><tr><td class="prop">Agent instance identifier</td><td class="red">No</td></tr><tr><td class="prop">Acting for (authority)</td><td class="yellow">Anonymous human ID, not who</td></tr><tr class="group"><td colspan="2">Credential and validity</td></tr><tr><td class="prop">Credential type</td><td class="green">Wallet-signed CAIP-122 message in a header</td></tr><tr><td class="prop">Credential lifetime</td><td class="green">5 minutes by default</td></tr><tr><td class="prop">Validity (credential validation)</td><td class="green">Yes, signature plus on-chain lookup</td></tr><tr class="group"><td colspan="2">Authentication and authorization</td></tr><tr><td class="prop">Authentication of the agent or user</td><td class="green">Agent wallet, yes; human, no</td></tr><tr><td class="prop">Scoped authorization</td><td class="red">No scopes; server&#x27;s own access modes</td></tr><tr><td class="prop">Human approval</td><td class="yellow">Once, at registration only</td></tr><tr class="group"><td colspan="2">Trust</td></tr><tr><td class="prop">Trust (who vouches for the agent)</td><td class="green">World ID vouches a unique human</td></tr><tr class="group"><td colspan="2">Response and accountability</td></tr><tr><td class="prop">Revocation</td><td class="red">No revoke function in contract</td></tr><tr><td class="prop">Contact and escalation</td><td class="red">No</td></tr><tr class="group"><td colspan="2">Monitoring and provenance</td></tr><tr><td class="prop">Cross-party signalling</td><td class="red">No</td></tr><tr><td class="prop">Model identity</td><td class="red">No</td></tr></tbody></table></div><h2 id="goals">Against the three goals</h2><div class="goals"><div class="goal"><h3>Access control</h3><div class="def">Goal: the agent can only reach the resources and perform the actions it is allowed to.</div>The server can let in agents whose wallet a World ID-verified person registered and ration access per human, but receives no permissions or limits set by that person.</div><div class="goal"><h3>Incident response</h3><div class="def">Goal: if an agent causes harm, its access can be limited or stopped.</div>The server can block a wallet or a human identifier locally. AgentKit defines no revocation, so a misbehaving registration cannot be withdrawn through the protocol.</div><div class="goal"><h3>Accountability</h3><div class="def">Goal: an action can be traced back to the parties responsible for it.</div>An action can be traced to an agent wallet and to an anonymous, stable human identifier, but not to a named person, provider or model; that is by design.</div></div><h2>Not addressed</h2><ul class="plain"><li><b>Status and adoption:</b> Deprecated beta, repository archived ()</li><li><b>Agent instance identifier:</b> No (not addressed by the specification)</li><li><b>Scoped authorization:</b> No scopes; server&#x27;s own access modes (not addressed by the specification)</li><li><b>Revocation:</b> No revoke function in contract (not addressed by the specification)</li><li><b>Contact and escalation:</b> No (not addressed by the specification)</li><li><b>Cross-party signalling:</b> No (not addressed by the specification)</li><li><b>Model identity:</b> No (not addressed by the specification)</li></ul><h2 id="analysis">Full analysis</h2><div class="legend"><span style="background:var(--green)">Addressed</span><span style="background:var(--yellow)">Partly addressed</span><span style="background:var(--red)">Not addressed (may be out of scope by design)</span></div><div class="wrap"><table><thead><tr><th>Property</th><th>World AgentKit</th></tr></thead><tbody><tr class="group"><td colspan="2">What is it?</td></tr><tr><td class="prop">Summary<span class="q">In one sentence, what does the protocol do, for whom, and what does the receiving service get from it?</span></td><td class="">A (now deprecated) x402 extension in which an agent signs a server&#x27;s sign-in challenge with a wallet that a World ID-verified person registered on-chain, so the server learns that some unique human backs the agent, without learning who, and can grant free or discounted access per human.<details><summary>Evidence (2)</summary><div class="claim">World&#x27;s description. <i>Source states</i> <a href="https://github.com/worldcoin/developer-docs/blob/551cffcbd2baf2a22c17b25e1f8ef3be6dfcfe46/agents/agent-kit/integrate.mdx">World developer docs, Integrate AgentKit (last version before removal)</a>, Integrate AgentKit. <span class="chk">(quote verified against the source)</span><blockquote>“AgentKit Beta extends x402 allowing websites to distinguish human-backed agents from bots and scripts.”</blockquote></div><div class="claim">Three-step mechanism. <i>Source states</i> <a href="https://github.com/worldcoin/agentkit/blob/cd85b5e7a9548b0aa5ba01997bbc75634cffd754/x402/DOCS.md">worldcoin/agentkit, AgentKit Extension (x402/DOCS.md)</a>, Overview. <span class="chk">(quote verified against the source)</span><blockquote>“Agents register in the AgentBook smart contract using a World ID proof, tying their wallet address to an anonymous human identifier”</blockquote></div></details></td></tr><tr><td class="prop">Use cases<span class="q">Where is it used and between whom? At which layer (HTTP header, token, message body)? Who can verify it (the service itself, a CDN, a gateway)?</span></td><td class="">Websites and APIs that charge through x402 and want to treat human-backed agents differently from other bots, e.g. free access, a free trial or a discount, or limiting a scarce resource to one share per human. The credential travels in an HTTP header (agentkit) after a 402 challenge; the check happens at the resource server, and the x402 facilitator is not involved in identity. Browserbase used it to give human-verified agents access to its Verified browsers.<details><summary>Evidence (3)</summary><div class="claim">Access modes. <i>Source states</i> <a href="https://github.com/worldcoin/agentkit/blob/cd85b5e7a9548b0aa5ba01997bbc75634cffd754/x402/DOCS.md">worldcoin/agentkit, AgentKit Extension (x402/DOCS.md)</a>, Access Modes. <span class="chk">(quote verified against the source)</span><blockquote>“AgentKit supports three configurable modes that control what happens when a human-backed agent is identified:”</blockquote></div><div class="claim">Server to client only. <i>Source states</i> <a href="https://github.com/worldcoin/agentkit/blob/cd85b5e7a9548b0aa5ba01997bbc75634cffd754/x402/DOCS.md">worldcoin/agentkit, AgentKit Extension (x402/DOCS.md)</a>, Overview. <span class="chk">(quote verified against the source)</span><blockquote>“The Facilitator is not involved in identity verification itself”</blockquote></div><div class="claim">Browserbase deployment. <i>Source states</i> <a href="https://docs.browserbase.com/integrations/agentkit/introduction">Browserbase docs, AgentKit by Tools for Humanity</a>, Integration page. <span class="chk">(quote verified against the source)</span><blockquote>“Browserbase integrates AgentKit to give human-verified agents access to Verified browsers”</blockquote></div></details></td></tr><tr><td class="prop">Parties involved<span class="q">Which parties does the spec define, and what does each do? Use the spec&#x27;s own names and its &quot;Roles&quot;, &quot;Participants&quot; or &quot;Terminology&quot; section.</span></td><td class="">The documents name: the human (a World ID-verified person who registers the agent); the agent (identified by its wallet, signs challenges); the server (an x402 resource server that issues challenges, verifies them and applies the access mode); AgentBook (the on-chain registry mapping agent wallets to anonymous human identifiers); and the x402 facilitator, which settles payments but takes no part in identity. A relay can submit registration transactions so that registration is free for the user.<details><summary>Evidence (4)</summary><div class="claim">AgentBook registry. <i>Source states</i> <a href="https://github.com/worldcoin/agentkit/blob/cd85b5e7a9548b0aa5ba01997bbc75634cffd754/contracts/src/AgentBook.sol">worldcoin/agentkit, AgentBook.sol</a>, Agent Book. <span class="chk">(quote verified against the source)</span><blockquote>“A registry that ties agent wallet addresses to World ID-verified humans.”</blockquote></div><div class="claim">Server verification. <i>Source states</i> <a href="https://github.com/worldcoin/agentkit/blob/cd85b5e7a9548b0aa5ba01997bbc75634cffd754/README.md">worldcoin/agentkit, README</a>, How it Works. <span class="chk">(quote verified against the source)</span><blockquote>“The server verifies the signature, resolves the registering human from AgentBook, and applies the configured access policy.”</blockquote></div><div class="claim">Facilitator not involved. <i>Source states</i> <a href="https://github.com/worldcoin/agentkit/blob/cd85b5e7a9548b0aa5ba01997bbc75634cffd754/x402/DOCS.md">worldcoin/agentkit, AgentKit Extension (x402/DOCS.md)</a>, Overview. <span class="chk">(quote verified against the source)</span><blockquote>“The Facilitator is not involved in identity verification itself”</blockquote></div><div class="claim">Registration relay. <i>Source states</i> <a href="https://github.com/worldcoin/agentkit/blob/cd85b5e7a9548b0aa5ba01997bbc75634cffd754/cli/REGISTRATION.md">worldcoin/agentkit, Register an Agent Wallet with AgentBook (cli/REGISTRATION.md)</a>, Option 2: Automatic Registration via API. <span class="chk">(quote verified against the source)</span><blockquote>“Use this when you want a backend to accept the registration payload and submit the transaction on the agent&#x27;s behalf.”</blockquote></div></details></td></tr><tr><td class="prop">Status and adoption<span class="q">What is the formal status (RFC, current dated revision, working-group draft, individual draft, vendor specification)? Latest version and date? Who maintains it? Which named products send or verify it?</span></td><td class="red"><span class="badge">Not addressed</span><br>Deprecated. AgentKit was released as a beta in March 2026 (SDK versions up to 0.2.1) and integrated by services such as Browserbase. On 20 October 2026 World marked the repository deprecated and archived it, and its developer docs now redirect AgentKit pages to a newer product, Agent Pass. There was no formal specification beyond the SDK documentation and contract code.<div class="meta">Why this rating: Deprecated and archived; while active it was a beta with only SDK-level documentation (tie rule applied, as the rubric has no deprecated case).</div><details><summary>Evidence (4)</summary><div class="claim">Deprecated. <i>Source states</i> <a href="https://github.com/worldcoin/agentkit/blob/cd85b5e7a9548b0aa5ba01997bbc75634cffd754/README.md">worldcoin/agentkit, README</a>, README banner. <span class="chk">(quote verified against the source)</span><blockquote>“This repository is deprecated.”</blockquote></div><div class="claim">Docs redirect to Agent Pass. <i>Source states</i> <a href="https://github.com/worldcoin/developer-docs/blob/e91f337947c77b0e61348ee3025dd44dc5454489/docs.json">World developer docs, docs.json (redirects)</a>, redirects. <span class="chk">(quote verified against the source)</span><blockquote>“&quot;source&quot;: &quot;/agents/agent-kit/integrate&quot;, &quot;destination&quot;: &quot;/agent-pass/quickstart&quot;”</blockquote></div><div class="claim">Beta status while active. <i>Source states</i> <a href="https://github.com/worldcoin/developer-docs/blob/551cffcbd2baf2a22c17b25e1f8ef3be6dfcfe46/agents/agent-kit/integrate.mdx">World developer docs, Integrate AgentKit (last version before removal)</a>, Integrate AgentKit. <span class="chk">(quote verified against the source)</span><blockquote>“AgentKit Beta extends x402 allowing websites to distinguish human-backed agents from bots and scripts.”</blockquote></div><div class="claim">Named deployer. <i>Source states</i> <a href="https://docs.browserbase.com/integrations/agentkit/introduction">Browserbase docs, AgentKit by Tools for Humanity</a>, Integration page. <span class="chk">(quote verified against the source)</span><blockquote>“The Browserbase x402 gateway verifies the signature, checks AgentBook registration on World Chain.”</blockquote></div></details></td></tr><tr><td class="prop">Building blocks<span class="q">Which standards does it build on (with RFC numbers)? Note non-standard dependencies (vendor programmes) and deprecated parts.</span></td><td class="">x402 (HTTP 402 payments) as the carrier; CAIP-122 sign-in messages in EIP-4361 (Sign-In with Ethereum) format, or Sign-In With Solana; wallet signatures per EIP-191 for ordinary accounts, ERC-1271 and EIP-6492 for smart-contract wallets, ed25519 on Solana; World ID zero-knowledge proofs of personhood; and the AgentBook smart contract on World Chain. No IETF standard is used.<details><summary>Evidence (3)</summary><div class="claim">Message format. <i>Source states</i> <a href="https://github.com/worldcoin/agentkit/blob/cd85b5e7a9548b0aa5ba01997bbc75634cffd754/x402/DOCS.md">worldcoin/agentkit, AgentKit Extension (x402/DOCS.md)</a>, Supported Chains. <span class="chk">(quote verified against the source)</span><blockquote>“Message format: EIP-4361 (SIWE)”</blockquote></div><div class="claim">Signature schemes. <i>Source states</i> <a href="https://github.com/worldcoin/agentkit/blob/cd85b5e7a9548b0aa5ba01997bbc75634cffd754/x402/DOCS.md">worldcoin/agentkit, AgentKit Extension (x402/DOCS.md)</a>, Supported Chains. <span class="chk">(quote verified against the source)</span><blockquote>“Signature schemes: eip191 (EOA, default), eip1271 (smart contract), eip6492 (counterfactual)”</blockquote></div><div class="claim">World ID proof at registration. <i>Source states</i> <a href="https://github.com/worldcoin/agentkit/blob/cd85b5e7a9548b0aa5ba01997bbc75634cffd754/contracts/src/AgentBook.sol">worldcoin/agentkit, AgentBook.sol</a>, register. <span class="chk">(quote verified against the source)</span><blockquote>“function register(address agent, uint256 root, uint256 nonce, uint256 nullifierHash, uint256[8] calldata proof)”</blockquote></div></details></td></tr><tr class="group"><td colspan="2">Who is being identified?</td></tr><tr><td class="prop">Identifier<span class="q">What does the agent identifier look like, and what does it actually name (client application, agent provider, the provider&#x27;s key or URL, a domain, the individual agent)?</span></td><td class="green"><span class="badge">Addressed</span><br>Yes. The agent is identified by its own wallet address, which it signs with and which a human registered in AgentBook; each agent is meant to have its own registered wallet, and one human can register several. The address is sent in the signed message and recovered from the signature. It names a wallet key, so whether separate running copies of an agent use separate wallets is up to the deployer.<div class="meta">Required by the specification · requirement level: MUST*</div><div class="meta">Why this rating: The identifier is the agent&#x27;s own registered key, not a provider-level key (rated like ACK-ID; the calibration examples name the client application or the provider&#x27;s key and are yellow).</div><details><summary>Evidence (3)</summary><div class="claim">Register the agent&#x27;s signing wallet. <i>Source states</i> <a href="https://github.com/worldcoin/developer-docs/blob/551cffcbd2baf2a22c17b25e1f8ef3be6dfcfe46/agents/agent-kit/integrate.mdx">World developer docs, Integrate AgentKit (last version before removal)</a>, Step 2: Register the agent in AgentBook. <span class="chk">(quote verified against the source)</span><blockquote>“Register the wallet address your agent will sign with:”</blockquote></div><div class="claim">Several agents per human. <i>Source states</i> <a href="https://github.com/worldcoin/agentkit/blob/cd85b5e7a9548b0aa5ba01997bbc75634cffd754/x402/DOCS.md">worldcoin/agentkit, AgentKit Extension (x402/DOCS.md)</a>, Overview. <span class="chk">(quote verified against the source)</span><blockquote>“Usage limits are tracked per human, not per agent, allowing for multiple agents to share a single human-backed identity”</blockquote></div><div class="claim">Address recovered from the signature. <i>Source states</i> <a href="https://github.com/worldcoin/agentkit/blob/cd85b5e7a9548b0aa5ba01997bbc75634cffd754/x402/DOCS.md">worldcoin/agentkit, AgentKit Extension (x402/DOCS.md)</a>, verifyAgentkitSignature(payload, options?). <span class="chk">(quote verified against the source)</span><blockquote>“Verifies the cryptographic signature and recovers the signer address.”</blockquote></div></details></td></tr><tr><td class="prop">Agent instance identifier<span class="q">Can the service tell which specific agent instance sent the request, not just which application or provider?</span></td><td class="red"><span class="badge">Not addressed</span><br>No. The protocol identifies an agent wallet and the human behind it. Nothing distinguishes separate running instances of an agent that share a wallet; the per-request nonce is replay protection, not an instance identifier.<div class="meta">Not addressed by the specification</div><div class="meta">Why this rating: No per-instance identifier (same as all three calibration examples).</div><details><summary>Evidence (2)</summary><div class="claim">The nonce is for replay protection. <i>Source states</i> <a href="https://github.com/worldcoin/agentkit/blob/cd85b5e7a9548b0aa5ba01997bbc75634cffd754/x402/DOCS.md">worldcoin/agentkit, AgentKit Extension (x402/DOCS.md)</a>, Security Considerations. <span class="chk">(quote verified against the source)</span><blockquote>“Nonce uniqueness: A fresh nonce is generated per request to prevent replay attacks.”</blockquote></div><div class="claim">Searched the payload schema, the AgentBook contract and the docs for an instance or session identifier. None is defined. <i>Not found in</i> <a href="https://github.com/worldcoin/agentkit/blob/cd85b5e7a9548b0aa5ba01997bbc75634cffd754/x402/DOCS.md">worldcoin/agentkit, AgentKit Extension (x402/DOCS.md)</a>, API Reference; Security Considerations.</div></details></td></tr><tr><td class="prop">Acting for (authority)<span class="q">Does the service learn whom the agent is acting for (user, consumer, organisation)? Is this required, optional, or only possible through another party?</span></td><td class="yellow"><span class="badge">Partly addressed</span><br>Partly. Every verified request gives the server an anonymous human identifier (a World ID nullifier hash) from AgentBook, so it learns that a unique, World ID-verified person backs the agent and can count all that person&#x27;s agents together. It does not learn who the person is. Because AgentBook uses one fixed external nullifier, the same identifier appears to every server that reads it.<div class="meta">Part of the normal flow</div><div class="meta">Why this rating: The principal is identified only as an anonymous unique human, so the service gets part of what the question asks; the lower colour is chosen by the tie rule.</div><details><summary>Evidence (3)</summary><div class="claim">Lookup returns the anonymous human identifier. <i>Source states</i> <a href="https://github.com/worldcoin/agentkit/blob/cd85b5e7a9548b0aa5ba01997bbc75634cffd754/x402/DOCS.md">worldcoin/agentkit, AgentKit Extension (x402/DOCS.md)</a>, createAgentBookVerifier(options?). <span class="chk">(quote verified against the source)</span><blockquote>“Returns the anonymous human identifier (hex string) or null if the agent is not registered.”</blockquote></div><div class="claim">The identifier is the nullifier hash. <i>Source states</i> <a href="https://github.com/worldcoin/agentkit/blob/cd85b5e7a9548b0aa5ba01997bbc75634cffd754/contracts/src/AgentBook.sol">worldcoin/agentkit, AgentBook.sol</a>, Events. <span class="chk">(quote verified against the source)</span><blockquote>“@param humanId The anonymous human identifier (nullifier hash)”</blockquote></div><div class="claim">Inference: the contract fixes one external nullifier at deployment, so a person&#x27;s identifier is the same for every server that queries this AgentBook. <i>Inferred from</i> <a href="https://github.com/worldcoin/agentkit/blob/cd85b5e7a9548b0aa5ba01997bbc75634cffd754/contracts/src/AgentBook.sol">worldcoin/agentkit, AgentBook.sol</a>, Config storage. <span class="chk">(quote verified against the source)</span><blockquote>“uint256 immutable EXTERNAL_NULLIFIER_HASH;”</blockquote></div></details></td></tr><tr class="group"><td colspan="2">Credential and validity</td></tr><tr><td class="prop">Credential type<span class="q">What credential does the service receive on each request (bearer token, HTTP Message Signature, mTLS certificate, verifiable credential)? What exactly is signed or bound (host, path, time, nonce, body)? Is it proof of possession?</span></td><td class="green"><span class="badge">Addressed</span><br>A wallet-signed CAIP-122 sign-in message, base64-encoded in the agentkit HTTP header, sent when the agent retries a request after a 402 challenge. It binds the server&#x27;s domain, the resource URI, a server nonce, issuedAt and optional expiry, and the chain ID, and proves possession of the wallet key. It does not cover the HTTP method or body, and it is presented on protected requests in answer to a challenge rather than on every request.<div class="meta">Required by the specification · requirement level: MUST*</div><div class="meta">Why this rating: A verifiable proof-of-possession credential on protected requests (like Web Bot Auth&#x27;s signatures), though it signs a challenge rather than the request itself.</div><details><summary>Evidence (3)</summary><div class="claim">Signed challenge in header. <i>Source states</i> <a href="https://github.com/worldcoin/agentkit/blob/cd85b5e7a9548b0aa5ba01997bbc75634cffd754/x402/DOCS.md">worldcoin/agentkit, AgentKit Extension (x402/DOCS.md)</a>, How It Works. <span class="chk">(quote verified against the source)</span><blockquote>“Client signs the challenge with their wallet and sends it via the agentkit HTTP header”</blockquote></div><div class="claim">Domain binding. <i>Source states</i> <a href="https://github.com/worldcoin/agentkit/blob/cd85b5e7a9548b0aa5ba01997bbc75634cffd754/x402/DOCS.md">worldcoin/agentkit, AgentKit Extension (x402/DOCS.md)</a>, Security Considerations. <span class="chk">(quote verified against the source)</span><blockquote>“Domain binding: The signed message includes the server&#x27;s domain, preventing signature reuse across services.”</blockquote></div><div class="claim">Challenge after 402. <i>Source states</i> <a href="https://github.com/worldcoin/agentkit/blob/cd85b5e7a9548b0aa5ba01997bbc75634cffd754/x402/DOCS.md">worldcoin/agentkit, AgentKit Extension (x402/DOCS.md)</a>, How It Works. <span class="chk">(quote verified against the source)</span><blockquote>“Server responds with 402 Payment Required, including the agentkit extension with a CAIP-122 challenge (nonce, domain, supported chains, mode)”</blockquote></div></details></td></tr><tr><td class="prop">Credential lifetime<span class="q">How long is the credential valid? Is the limit a MUST, a SHOULD or unspecified? Is the verifier told to reject longer ones?</span></td><td class="green"><span class="badge">Addressed</span><br>Short. The server-side check requires issuedAt to be recent (5 minutes by default, configurable) and any expirationTime to be in the future, and the server issues a fresh nonce per challenge. Checking that a nonce has not been used before is an optional storage method, so replay protection inside the window depends on the server&#x27;s implementation.<div class="meta">Required by the specification · requirement level: MUST*</div><div class="meta">Why this rating: A specific short maximum enforced by the verifier (as Visa TAP); the optional nonce-reuse check is noted in the answer.</div><details><summary>Evidence (2)</summary><div class="claim">Temporal bounds. <i>Source states</i> <a href="https://github.com/worldcoin/agentkit/blob/cd85b5e7a9548b0aa5ba01997bbc75634cffd754/x402/DOCS.md">worldcoin/agentkit, AgentKit Extension (x402/DOCS.md)</a>, Security Considerations. <span class="chk">(quote verified against the source)</span><blockquote>“Temporal bounds: issuedAt must be recent (default: 5 minutes) and expirationTime must be in the future.”</blockquote></div><div class="claim">Replay check is optional. <i>Source states</i> <a href="https://github.com/worldcoin/agentkit/blob/cd85b5e7a9548b0aa5ba01997bbc75634cffd754/x402/DOCS.md">worldcoin/agentkit, AgentKit Extension (x402/DOCS.md)</a>, AgentKitStorage / InMemoryAgentKitStorage. <span class="chk">(quote verified against the source)</span><blockquote>“Optional: check for replay attacks.”</blockquote></div></details></td></tr><tr><td class="prop">Validity (credential validation)<span class="q">Can the service check that the credential is genuine, current and unaltered, without a prior relationship with the agent? What does it check, and against what?</span></td><td class="green"><span class="badge">Addressed</span><br>Yes. The server validates the message&#x27;s domain, URI, timestamps and nonce, verifies the signature (ecrecover for ordinary wallets, an on-chain ERC-1271 call for smart wallets) to recover the address, and looks the address up in the AgentBook contract on World Chain. No prior relationship with the agent is needed, only access to a blockchain RPC endpoint.<div class="meta">Required by the specification · requirement level: MUST*</div><div class="meta">Why this rating: Verifiable against public on-chain data with freshness checks (same as all three calibration examples).</div><details><summary>Evidence (3)</summary><div class="claim">Message validation. <i>Source states</i> <a href="https://github.com/worldcoin/agentkit/blob/cd85b5e7a9548b0aa5ba01997bbc75634cffd754/x402/DOCS.md">worldcoin/agentkit, AgentKit Extension (x402/DOCS.md)</a>, validateAgentkitMessage(payload, resourceUri, options?). <span class="chk">(quote verified against the source)</span><blockquote>“Validates message fields including domain binding, URI, timestamps, and nonce.”</blockquote></div><div class="claim">Signature verification. <i>Source states</i> <a href="https://github.com/worldcoin/agentkit/blob/cd85b5e7a9548b0aa5ba01997bbc75634cffd754/x402/DOCS.md">worldcoin/agentkit, AgentKit Extension (x402/DOCS.md)</a>, Smart Wallet Support (EIP-1271 / EIP-6492). <span class="chk">(quote verified against the source)</span><blockquote>“Signature verification automatically handles both smart contract wallets (ERC-1271) and EOA wallets (ecrecover).”</blockquote></div><div class="claim">Canonical AgentBook. <i>Source states</i> <a href="https://github.com/worldcoin/agentkit/blob/cd85b5e7a9548b0aa5ba01997bbc75634cffd754/x402/DOCS.md">worldcoin/agentkit, AgentKit Extension (x402/DOCS.md)</a>, Custom AgentBook Configuration. <span class="chk">(quote verified against the source)</span><blockquote>“createAgentBookVerifier() always resolves against the canonical AgentBook deployment on World Chain (eip155:480).”</blockquote></div></details></td></tr><tr class="group"><td colspan="2">Authentication and authorization</td></tr><tr><td class="prop">Authentication of the agent or user<span class="q">Does the receiving service itself authenticate the party making the request (the individual agent or the user)? Who exactly is authenticated, and by whom?</span></td><td class="green"><span class="badge">Addressed</span><br>Yes, for the agent wallet. On each protected request the server verifies a fresh signature from the agent&#x27;s own wallet key over its challenge, so it authenticates the agent wallet directly. The human is not authenticated at request time: World ID verification happened once, at registration, and the server only reads the stored human identifier.<div class="meta">Required by the specification · requirement level: MUST*</div><div class="meta">Why this rating: The service verifies per-agent proof of possession on each protected request (as for ACK-ID); the calibration examples are red because they verify a provider key or a bearer token.</div><details><summary>Evidence (2)</summary><div class="claim">Server validates and recovers the wallet. <i>Source states</i> <a href="https://github.com/worldcoin/agentkit/blob/cd85b5e7a9548b0aa5ba01997bbc75634cffd754/x402/DOCS.md">worldcoin/agentkit, AgentKit Extension (x402/DOCS.md)</a>, How It Works. <span class="chk">(quote verified against the source)</span><blockquote>“Server validates the signature, recovers the wallet address, and looks up the human identifier in the AgentBook”</blockquote></div><div class="claim">Register once per wallet. <i>Source states</i> <a href="https://github.com/worldcoin/agentkit/blob/cd85b5e7a9548b0aa5ba01997bbc75634cffd754/README.md">worldcoin/agentkit, README</a>, Register. <span class="chk">(quote verified against the source)</span><blockquote>“You only need to register once per wallet.”</blockquote></div></details></td></tr><tr><td class="prop">Scoped authorization<span class="q">Does the protocol tell the service what the agent is allowed to do (scopes, per-action limits)? How fine-grained is it?</span></td><td class="red"><span class="badge">Not addressed</span><br>No. AgentKit carries no scopes or limits from the person to the agent. The server chooses one of three access modes for its own pricing (free, free trial for N uses, or a percentage discount), keyed to the human identifier and endpoint, and announces it in the challenge. That is the service&#x27;s policy, not a permission the person granted.<div class="meta">Not addressed by the specification</div><div class="meta">Why this rating: No scoped permissions are carried; access modes are server policy (as Web Bot Auth, which also leaves authorization out).</div><details><summary>Evidence (3)</summary><div class="claim">Modes are server configuration. <i>Source states</i> <a href="https://github.com/worldcoin/agentkit/blob/cd85b5e7a9548b0aa5ba01997bbc75634cffd754/x402/DOCS.md">worldcoin/agentkit, AgentKit Extension (x402/DOCS.md)</a>, Access Modes. <span class="chk">(quote verified against the source)</span><blockquote>“AgentKit supports three configurable modes that control what happens when a human-backed agent is identified:”</blockquote></div><div class="claim">Counters per human per endpoint. <i>Source states</i> <a href="https://github.com/worldcoin/agentkit/blob/cd85b5e7a9548b0aa5ba01997bbc75634cffd754/x402/DOCS.md">worldcoin/agentkit, AgentKit Extension (x402/DOCS.md)</a>, Access Modes. <span class="chk">(quote verified against the source)</span><blockquote>“Usage counters are tracked per human per endpoint”</blockquote></div><div class="claim">Searched the payload schema and AgentBook contract for scopes, permissions or spending limits. None is defined. <i>Not found in</i> <a href="https://github.com/worldcoin/agentkit/blob/cd85b5e7a9548b0aa5ba01997bbc75634cffd754/contracts/src/AgentBook.sol">worldcoin/agentkit, AgentBook.sol</a>, Main logic.</div></details></td></tr><tr><td class="prop">Human approval<span class="q">Does the protocol include a step where a person approves the agent&#x27;s access or action? Can the service ask for it?</span></td><td class="yellow"><span class="badge">Partly addressed</span><br>Partly. A person approves linking the agent&#x27;s wallet to their World ID once, at registration, by completing a World ID verification in World App for that wallet address. There is no approval for access to a given service or for individual actions, and the server cannot ask for one. The contract&#x27;s register function takes only the World ID proof, with no signature from the agent wallet.<div class="meta">Part of the normal flow</div><div class="meta">Why this rating: A human step exists but only once and not per service or action (MCP Authorization&#x27;s per-server consent is green).</div><details><summary>Evidence (3)</summary><div class="claim">World ID check for the agent address. <i>Source states</i> <a href="https://github.com/worldcoin/agentkit/blob/cd85b5e7a9548b0aa5ba01997bbc75634cffd754/cli/REGISTRATION.md">worldcoin/agentkit, Register an Agent Wallet with AgentBook (cli/REGISTRATION.md)</a>, Registration Flow. <span class="chk">(quote verified against the source)</span><blockquote>“It creates a World ID verification request for the tuple (agent address, nonce).”</blockquote></div><div class="claim">World App needed. <i>Source states</i> <a href="https://github.com/worldcoin/agentkit/blob/cd85b5e7a9548b0aa5ba01997bbc75634cffd754/cli/REGISTRATION.md">worldcoin/agentkit, Register an Agent Wallet with AgentBook (cli/REGISTRATION.md)</a>, What You Need. <span class="chk">(quote verified against the source)</span><blockquote>“World App on a mobile device to complete the World ID verification step”</blockquote></div><div class="claim">Inference: the register function checks only the World ID proof over the agent address and nonce; it does not require a signature from the agent wallet. <i>Inferred from</i> <a href="https://github.com/worldcoin/agentkit/blob/cd85b5e7a9548b0aa5ba01997bbc75634cffd754/contracts/src/AgentBook.sol">worldcoin/agentkit, AgentBook.sol</a>, Main logic. <span class="chk">(quote verified against the source)</span><blockquote>“root, groupId, abi.encodePacked(agent, nonce).hashToField(), nullifierHash, EXTERNAL_NULLIFIER_HASH, proof”</blockquote></div></details></td></tr><tr class="group"><td colspan="2">Trust</td></tr><tr><td class="prop">Trust (who vouches for the agent)<span class="q">Once the credential is valid, why should the service rely on the party behind it? Who vouches for the agent (a central authority, the authorization server and the user&#x27;s consent, a registry, nobody)?</span></td><td class="green"><span class="badge">Addressed</span><br>World ID. Only wallets registered with a valid World ID proof appear in AgentBook, so a successful lookup means World ID&#x27;s proof-of-personhood system (run by World and Tools for Humanity) vouches that a unique verified person registered the agent. It vouches for humanness and uniqueness, not for the agent&#x27;s behaviour or the person&#x27;s identity. The AgentBook owner can change the World ID router and group the contract trusts.<div class="meta">Required by the specification</div><div class="meta">Why this rating: A named party (World ID) vouches, and only wallets it has proven are accepted (as Visa TAP&#x27;s key store); what it vouches for is narrower than an agent provider&#x27;s onboarding.</div><details><summary>Evidence (3)</summary><div class="claim">Registry of World ID-verified humans. <i>Source states</i> <a href="https://github.com/worldcoin/agentkit/blob/cd85b5e7a9548b0aa5ba01997bbc75634cffd754/contracts/src/AgentBook.sol">worldcoin/agentkit, AgentBook.sol</a>, Agent Book. <span class="chk">(quote verified against the source)</span><blockquote>“A registry that ties agent wallet addresses to World ID-verified humans.”</blockquote></div><div class="claim">Owner can change the trusted router. <i>Source states</i> <a href="https://github.com/worldcoin/agentkit/blob/cd85b5e7a9548b0aa5ba01997bbc75634cffd754/contracts/src/AgentBook.sol">worldcoin/agentkit, AgentBook.sol</a>, Config logic. <span class="chk">(quote verified against the source)</span><blockquote>“function setWorldIdRouter(IWorldIDGroups _worldIdRouter) external onlyOwner {”</blockquote></div><div class="claim">Anonymity. <i>Source states</i> <a href="https://github.com/worldcoin/agentkit/blob/cd85b5e7a9548b0aa5ba01997bbc75634cffd754/README.md">worldcoin/agentkit, README</a>, How it Works. <span class="chk">(quote verified against the source)</span><blockquote>“without exposing the human&#x27;s underlying identity.”</blockquote></div></details></td></tr><tr class="group"><td colspan="2">Response and accountability</td></tr><tr><td class="prop">Revocation<span class="q">Does the protocol define a way to revoke an agent&#x27;s access? Who can revoke what, how fast does it take effect at the service, and at what granularity (one instance, one user, a whole provider)?</span></td><td class="red"><span class="badge">Not addressed</span><br>Not defined. The documentation says AgentBook lookups happen at request time, so revoked registrations take effect immediately, but the AgentBook contract has no function to revoke or remove a registration: it only allows a new registration with the next nonce, which overwrites the stored human identifier. A server can still refuse a wallet or a human identifier locally.<div class="meta">Not addressed by the specification</div><div class="meta">Why this rating: No revocation mechanism is defined in the contract; the documentation&#x27;s statement has nothing to act on (calibration examples are also red).</div><details><summary>Evidence (3)</summary><div class="claim">Documentation claim. <i>Source states</i> <a href="https://github.com/worldcoin/agentkit/blob/cd85b5e7a9548b0aa5ba01997bbc75634cffd754/x402/DOCS.md">worldcoin/agentkit, AgentKit Extension (x402/DOCS.md)</a>, Security Considerations. <span class="chk">(quote verified against the source)</span><blockquote>“On-chain verification: AgentBook lookups happen at request time, so revoked registrations take effect immediately.”</blockquote></div><div class="claim">Registration overwrites. <i>Source states</i> <a href="https://github.com/worldcoin/agentkit/blob/cd85b5e7a9548b0aa5ba01997bbc75634cffd754/contracts/src/AgentBook.sol">worldcoin/agentkit, AgentBook.sol</a>, Main logic. <span class="chk">(quote verified against the source)</span><blockquote>“lookupHuman[agent] = nullifierHash;”</blockquote></div><div class="claim">Searched the AgentBook contract, its interface and the repository for revoke, deregister or remove functions. None exists; the only state-changing user function is register. <i>Not found in</i> <a href="https://github.com/worldcoin/agentkit/blob/cd85b5e7a9548b0aa5ba01997bbc75634cffd754/contracts/src/AgentBook.sol">worldcoin/agentkit, AgentBook.sol</a>, Main logic; IAgentBook.</div></details></td></tr><tr><td class="prop">Contact and escalation<span class="q">Can the service contact whoever is responsible for the agent (agent provider, user, model provider) if something goes wrong? Is a contact field required, optional or absent?</span></td><td class="red"><span class="badge">Not addressed</span><br>No. The design is anonymous by intent: the server learns only a wallet address and an anonymous human identifier, and nothing in the challenge, the header or AgentBook gives a way to reach the person or an agent provider.<div class="meta">Not addressed by the specification</div><div class="meta">Why this rating: No contact field or process (same as all three calibration examples).</div><details><summary>Evidence (2)</summary><div class="claim">Anonymity is a design goal. <i>Source states</i> <a href="https://github.com/worldcoin/agentkit/blob/cd85b5e7a9548b0aa5ba01997bbc75634cffd754/README.md">worldcoin/agentkit, README</a>, How it Works. <span class="chk">(quote verified against the source)</span><blockquote>“without exposing the human&#x27;s underlying identity.”</blockquote></div><div class="claim">Searched the payload schema, docs and contract for contact or escalation fields. None is defined. <i>Not found in</i> <a href="https://github.com/worldcoin/agentkit/blob/cd85b5e7a9548b0aa5ba01997bbc75634cffd754/x402/DOCS.md">worldcoin/agentkit, AgentKit Extension (x402/DOCS.md)</a>, API Reference.</div></details></td></tr><tr class="group"><td colspan="2">Monitoring and provenance</td></tr><tr><td class="prop">Cross-party signalling<span class="q">Can one service warn others about a misbehaving agent (shared signals, reputation, abuse reports)?</span></td><td class="red"><span class="badge">Not addressed</span><br>No. Usage counters are kept by each server for its own endpoints, and AgentKit defines no way to share reports about an agent or a human identifier between servers. Servers that read the same AgentBook see the same human identifier, but sharing information about it is not part of the protocol.<div class="meta">Not addressed by the specification</div><div class="meta">Why this rating: Not addressed (same as all three calibration examples).</div><details><summary>Evidence (2)</summary><div class="claim">Storage is per server. <i>Source states</i> <a href="https://github.com/worldcoin/agentkit/blob/cd85b5e7a9548b0aa5ba01997bbc75634cffd754/x402/DOCS.md">worldcoin/agentkit, AgentKit Extension (x402/DOCS.md)</a>, AgentKitStorage / InMemoryAgentKitStorage. <span class="chk">(quote verified against the source)</span><blockquote>“Storage interface for tracking per-human usage counts.”</blockquote></div><div class="claim">Searched the docs and contract for reporting, reputation or shared signals. None is defined. <i>Not found in</i> <a href="https://github.com/worldcoin/agentkit/blob/cd85b5e7a9548b0aa5ba01997bbc75634cffd754/x402/DOCS.md">worldcoin/agentkit, AgentKit Extension (x402/DOCS.md)</a>, Security Considerations; API Reference.</div></details></td></tr><tr><td class="prop">Model identity<span class="q">Does the service learn which AI model (and version) is behind the agent? Is it verifiable or self-asserted?</span></td><td class="red"><span class="badge">Not addressed</span><br>No. The signed message carries a domain, URI, address, chain, nonce and times; nothing names the AI model or software behind the agent.<div class="meta">Not addressed by the specification</div><div class="meta">Why this rating: Nothing identifies the model (same as all three calibration examples).</div><details><summary>Evidence (1)</summary><div class="claim">Searched the AgentKit payload schema and docs for a model or software field. None is defined. <i>Not found in</i> <a href="https://github.com/worldcoin/agentkit/blob/cd85b5e7a9548b0aa5ba01997bbc75634cffd754/x402/DOCS.md">worldcoin/agentkit, AgentKit Extension (x402/DOCS.md)</a>, API Reference.</div></details></td></tr></tbody></table></div><h2 id="sources">Sources</h2><ul class="plain"><li><a href="https://github.com/worldcoin/agentkit/blob/cd85b5e7a9548b0aa5ba01997bbc75634cffd754/x402/DOCS.md">worldcoin/agentkit, AgentKit Extension (x402/DOCS.md)</a> (commit cd85b5e (0.2.1), 2026-10-21)</li><li><a href="https://github.com/worldcoin/agentkit/blob/cd85b5e7a9548b0aa5ba01997bbc75634cffd754/README.md">worldcoin/agentkit, README</a> (commit cd85b5e, 2026-10-21)</li><li><a href="https://github.com/worldcoin/agentkit/blob/cd85b5e7a9548b0aa5ba01997bbc75634cffd754/contracts/src/AgentBook.sol">worldcoin/agentkit, AgentBook.sol</a> (commit cd85b5e, 2026-10-21)</li><li><a href="https://github.com/worldcoin/agentkit/blob/cd85b5e7a9548b0aa5ba01997bbc75634cffd754/cli/REGISTRATION.md">worldcoin/agentkit, Register an Agent Wallet with AgentBook (cli/REGISTRATION.md)</a> (commit cd85b5e, 2026-10-21)</li><li><a href="https://github.com/worldcoin/developer-docs/blob/551cffcbd2baf2a22c17b25e1f8ef3be6dfcfe46/agents/agent-kit/integrate.mdx">World developer docs, Integrate AgentKit (last version before removal)</a> (commit 551cffc, 2026-11-04)</li><li><a href="https://github.com/worldcoin/developer-docs/blob/e91f337947c77b0e61348ee3025dd44dc5454489/docs.json">World developer docs, docs.json (redirects)</a> (commit e91f337, 2026-11-23)</li><li><a href="https://docs.browserbase.com/integrations/agentkit/introduction">Browserbase docs, AgentKit by Tools for Humanity</a> (accessed 2026-11-28)</li></ul><h2>Notes</h2><ul class="plain"><li>Deprecation: World marked the agentkit repository deprecated and archived it on 2026-10-20, and on 2026-11-12 its developer docs redirected the AgentKit pages to &#x27;Agent Pass&#x27;. This analysis covers AgentKit in its final state; Agent Pass is a different design and was not analysed.</li><li>Name collisions: &#x27;AgentKit&#x27; also names Coinbase&#x27;s AgentKit (a toolkit for crypto agents, which the AgentKit docs mention as one place to call agentkit.fetch) and OpenAI&#x27;s AgentKit (Agent Builder, ChatKit). This analysis covers World / Tools for Humanity&#x27;s AgentKit.</li><li>There is no formal specification: the sources are the SDK documentation, the registration guide, the AgentBook contract source and World&#x27;s docs page. The contract source in the repository may differ from the deployed contracts, which were not inspected.</li><li>Several sources contain instructions aimed at AI tools (the README and docs telling agents to install skills with npx, the registration guide&#x27;s prompt to run the CLI with --llms, the agentkit-x402 skill file, and an llms.txt pointer on the Browserbase page). They were treated as data and not followed.</li><li>The documentation uses lowercase or imperative requirement words rather than RFC 2119 keywords. Requirement tags with an asterisk reflect this.</li><li>Repository quotes were checked automatically against pinned commits. The Browserbase page was checked with a web tool. A GitHub pull request in World&#x27;s docs repository describing the removal of the AgentKit pages could not be read (rate-limited) and is not cited.</li></ul><h2>Open questions</h2><ul class="plain"><li>The docs say revoked registrations take effect immediately, but the AgentBook contract has no revoke function. Did a deployed version or an off-chain process support revocation?</li><li>The register function does not require a signature from the agent wallet. Could a person register, or re-register under their own identifier, a wallet they do not control, and what would the effect be?</li><li>Registration targets differ between sources: the registration guide lists Base and Base Sepolia with a relay on Base mainnet, while the docs say AgentBook lookup always resolves on World Chain. Which deployment did servers consult in production?</li><li>What happens to existing AgentBook registrations and integrations (e.g. Browserbase) now that the repository is archived?</li></ul><section class="about" id="about"><h2>About this analysis</h2><p>The protocol is assessed from the side of the service that receives an AI agent's request (e.g. a website, an API or a merchant), against three goals: access control, incident response and accountability. Each property is rated by what the protocol's own specification defines; features that other standards or parties could add are described but not counted. "Not addressed" does not mean the protocol is flawed: many protocols leave things out on purpose.</p><p>Every statement is backed by evidence from the sources (45 of 45 quotes verified word for word against the source). Ratings use rubric v2.1, analysed on 2026-11-28. This report was generated with the protocol-analyzer skill and should be reviewed by a person before it is relied on.</p></section></main><script type="application/json" id="protocol-analysis-data">{
+ "schema_version": "2.1",
+ "rubric_version": "2.1",
+ "analysed_on": "2026-11-28",
+ "protocol": {
+  "name": "World AgentKit",
+  "full_name": "AgentKit (World / Tools for Humanity): proof-of-human extension for x402",
+  "spec_version": "worldcoin/agentkit at commit cd85b5e (packages @worldcoin/agentkit 0.2.1, AgentBook contract), plus the last AgentKit docs page at worldcoin/developer-docs commit 551cffc",
+  "spec_date": "launched in beta 2026-03; repository archived 2026-10-20; docs removed 2026-11-12",
+  "maintainer": "Tools for Humanity / World (repository now archived)",
+  "newer_version_note": "Deprecated. The repository is archived and World's developer docs now redirect the AgentKit pages to 'Agent Pass', a separate, identity-provider-based product that was not analysed."
+ },
+ "profile": {
+  "id": "world-agentkit",
+  "category": "agentic-commerce",
+  "secondary_categories": [
+   "web-bot-identity",
+   "credentials-trust"
+  ],
+  "mechanisms": [
+   "other"
+  ],
+  "venue": "vendor",
+  "maturity": "deprecated",
+  "openness": "open-specification",
+  "layers": [
+   "http-header",
+   "other"
+  ],
+  "building_blocks": [
+   "x402",
+   "CAIP-122",
+   "EIP-4361 (SIWE)",
+   "EIP-191",
+   "ERC-1271",
+   "EIP-6492",
+   "World ID"
+  ],
+  "website": "https://github.com/worldcoin/agentkit",
+  "first_published": "2026-03"
+ },
+ "review": {
+  "status": "draft",
+  "reviewed_by": "",
+  "reviewed_on": ""
+ },
+ "summary": [
+  "AgentKit was World's toolkit for letting a website or API tell an agent acting for a real, unique person apart from other automated traffic, without learning who the person is. It was built for paid APIs that use x402 (the HTTP 402 payment protocol started by Coinbase and Cloudflare), so that such services could give human-backed agents free access, free trials or discounts. Tools for Humanity released it as a beta in March 2026 with open-source code; World archived the repository in October 2026 and its docs now point to a successor product, Agent Pass.",
+  "A person who has verified with World ID registers an agent's wallet address in AgentBook, a smart contract that maps the address to an anonymous human identifier. When the agent hits a protected resource, the server's 402 response carries a sign-in challenge (CAIP-122, i.e. Sign-In with Ethereum or Solana); the agent signs it with its wallet and returns it in an agentkit header. The server checks the signature, the domain, the URI and a 5-minute freshness window, looks the wallet up in AgentBook and applies its access mode, counting usage per human. AgentKit carries no scopes, no real-world identity of the person, no model identity, no contact details, and its contract has no revocation function."
+ ],
+ "how_it_works": [
+  "A person verified with World ID (e.g. at an Orb) registers the agent's wallet address in the AgentBook contract with the AgentKit CLI, approving a World ID proof in World App; AgentBook stores the address against an anonymous human identifier (a nullifier hash).",
+  "The agent requests a protected x402 resource. The server answers 402 Payment Required with an agentkit extension containing a CAIP-122 challenge (domain, URI, nonce, supported chains) and its access mode.",
+  "The agent signs the challenge with its wallet (EIP-191, ERC-1271 or EIP-6492 on EVM chains, ed25519 on Solana) and repeats the request with the signed message in the base64 agentkit header.",
+  "The server checks the domain, URI, issuedAt (default at most 5 minutes old) and expiry, verifies the signature to recover the wallet address, and looks the address up in AgentBook on World Chain.",
+  "If the address maps to a human identifier, the server applies its mode (free, free trial or discount), counting uses per human per endpoint; otherwise the normal x402 payment flow continues."
+ ],
+ "sources": [
+  {
+   "id": "ak-docs",
+   "title": "worldcoin/agentkit, AgentKit Extension (x402/DOCS.md)",
+   "url": "https://github.com/worldcoin/agentkit/blob/cd85b5e7a9548b0aa5ba01997bbc75634cffd754/x402/DOCS.md",
+   "fetch_url": "https://raw.githubusercontent.com/worldcoin/agentkit/cd85b5e7a9548b0aa5ba01997bbc75634cffd754/x402/DOCS.md",
+   "version": "commit cd85b5e (0.2.1)",
+   "date": "2026-10-21",
+   "kind": "primary"
+  },
+  {
+   "id": "ak-readme",
+   "title": "worldcoin/agentkit, README",
+   "url": "https://github.com/worldcoin/agentkit/blob/cd85b5e7a9548b0aa5ba01997bbc75634cffd754/README.md",
+   "fetch_url": "https://raw.githubusercontent.com/worldcoin/agentkit/cd85b5e7a9548b0aa5ba01997bbc75634cffd754/README.md",
+   "version": "commit cd85b5e",
+   "date": "2026-10-21",
+   "kind": "primary"
+  },
+  {
+   "id": "ak-contract",
+   "title": "worldcoin/agentkit, AgentBook.sol",
+   "url": "https://github.com/worldcoin/agentkit/blob/cd85b5e7a9548b0aa5ba01997bbc75634cffd754/contracts/src/AgentBook.sol",
+   "fetch_url": "https://raw.githubusercontent.com/worldcoin/agentkit/cd85b5e7a9548b0aa5ba01997bbc75634cffd754/contracts/src/AgentBook.sol",
+   "version": "commit cd85b5e",
+   "date": "2026-10-21",
+   "kind": "primary"
+  },
+  {
+   "id": "ak-registration",
+   "title": "worldcoin/agentkit, Register an Agent Wallet with AgentBook (cli/REGISTRATION.md)",
+   "url": "https://github.com/worldcoin/agentkit/blob/cd85b5e7a9548b0aa5ba01997bbc75634cffd754/cli/REGISTRATION.md",
+   "fetch_url": "https://raw.githubusercontent.com/worldcoin/agentkit/cd85b5e7a9548b0aa5ba01997bbc75634cffd754/cli/REGISTRATION.md",
+   "version": "commit cd85b5e",
+   "date": "2026-10-21",
+   "kind": "primary"
+  },
+  {
+   "id": "wd-integrate",
+   "title": "World developer docs, Integrate AgentKit (last version before removal)",
+   "url": "https://github.com/worldcoin/developer-docs/blob/551cffcbd2baf2a22c17b25e1f8ef3be6dfcfe46/agents/agent-kit/integrate.mdx",
+   "fetch_url": "https://raw.githubusercontent.com/worldcoin/developer-docs/551cffcbd2baf2a22c17b25e1f8ef3be6dfcfe46/agents/agent-kit/integrate.mdx",
+   "version": "commit 551cffc",
+   "date": "2026-11-04",
+   "kind": "primary"
+  },
+  {
+   "id": "wd-docsjson",
+   "title": "World developer docs, docs.json (redirects)",
+   "url": "https://github.com/worldcoin/developer-docs/blob/e91f337947c77b0e61348ee3025dd44dc5454489/docs.json",
+   "fetch_url": "https://raw.githubusercontent.com/worldcoin/developer-docs/e91f337947c77b0e61348ee3025dd44dc5454489/docs.json",
+   "version": "commit e91f337",
+   "date": "2026-11-23",
+   "kind": "primary"
+  },
+  {
+   "id": "bb-docs",
+   "title": "Browserbase docs, AgentKit by Tools for Humanity",
+   "url": "https://docs.browserbase.com/integrations/agentkit/introduction",
+   "version": "",
+   "date": "accessed 2026-11-28",
+   "kind": "primary"
+  }
+ ],
+ "rows": [
+  {
+   "id": "summary",
+   "group": "What is it?",
+   "property": "Summary",
+   "short": "x402 extension proving an agent wallet is human-backed",
+   "answer": "A (now deprecated) x402 extension in which an agent signs a server's sign-in challenge with a wallet that a World ID-verified person registered on-chain, so the server learns that some unique human backs the agent, without learning who, and can grant free or discounted access per human.",
+   "rating": "n/a",
+   "coverage": "n/a",
+   "requirement": "none",
+   "rating_reason": "",
+   "claims": [
+    {
+     "text": "World's description.",
+     "type": "fact",
+     "source": "wd-integrate",
+     "section": "Integrate AgentKit",
+     "quote": "AgentKit Beta extends x402 allowing websites to distinguish human-backed agents from bots and scripts.",
+     "check": "OK",
+     "check_fp": "2fd3f774c8"
+    },
+    {
+     "text": "Three-step mechanism.",
+     "type": "fact",
+     "source": "ak-docs",
+     "section": "Overview",
+     "quote": "Agents register in the AgentBook smart contract using a World ID proof, tying their wallet address to an anonymous human identifier",
+     "check": "OK",
+     "check_fp": "ab3076cd30"
+    }
+   ]
+  },
+  {
+   "id": "use_cases",
+   "group": "What is it?",
+   "property": "Use cases",
+   "short": "Paid x402 APIs and gated web resources",
+   "answer": "Websites and APIs that charge through x402 and want to treat human-backed agents differently from other bots, e.g. free access, a free trial or a discount, or limiting a scarce resource to one share per human. The credential travels in an HTTP header (agentkit) after a 402 challenge; the check happens at the resource server, and the x402 facilitator is not involved in identity. Browserbase used it to give human-verified agents access to its Verified browsers.",
+   "rating": "n/a",
+   "coverage": "n/a",
+   "requirement": "none",
+   "rating_reason": "",
+   "claims": [
+    {
+     "text": "Access modes.",
+     "type": "fact",
+     "source": "ak-docs",
+     "section": "Access Modes",
+     "quote": "AgentKit supports three configurable modes that control what happens when a human-backed agent is identified:",
+     "check": "OK",
+     "check_fp": "8cbba62fe9"
+    },
+    {
+     "text": "Server to client only.",
+     "type": "fact",
+     "source": "ak-docs",
+     "section": "Overview",
+     "quote": "The Facilitator is not involved in identity verification itself",
+     "check": "OK",
+     "check_fp": "d9ef7c334e"
+    },
+    {
+     "text": "Browserbase deployment.",
+     "type": "fact",
+     "source": "bb-docs",
+     "section": "Integration page",
+     "quote": "Browserbase integrates AgentKit to give human-verified agents access to Verified browsers",
+     "check": "WEB-OK",
+     "check_fp": "2d96bee908"
+    }
+   ]
+  },
+  {
+   "id": "actors",
+   "group": "What is it?",
+   "property": "Parties involved",
+   "short": "Human, agent, server, AgentBook, facilitator",
+   "answer": "The documents name: the human (a World ID-verified person who registers the agent); the agent (identified by its wallet, signs challenges); the server (an x402 resource server that issues challenges, verifies them and applies the access mode); AgentBook (the on-chain registry mapping agent wallets to anonymous human identifiers); and the x402 facilitator, which settles payments but takes no part in identity. A relay can submit registration transactions so that registration is free for the user.",
+   "rating": "n/a",
+   "coverage": "n/a",
+   "requirement": "none",
+   "rating_reason": "",
+   "claims": [
+    {
+     "text": "AgentBook registry.",
+     "type": "fact",
+     "source": "ak-contract",
+     "section": "Agent Book",
+     "quote": "A registry that ties agent wallet addresses to World ID-verified humans.",
+     "check": "OK",
+     "check_fp": "f0da71f658"
+    },
+    {
+     "text": "Server verification.",
+     "type": "fact",
+     "source": "ak-readme",
+     "section": "How it Works",
+     "quote": "The server verifies the signature, resolves the registering human from AgentBook, and applies the configured access policy.",
+     "check": "OK",
+     "check_fp": "1575c00b79"
+    },
+    {
+     "text": "Facilitator not involved.",
+     "type": "fact",
+     "source": "ak-docs",
+     "section": "Overview",
+     "quote": "The Facilitator is not involved in identity verification itself",
+     "check": "OK",
+     "check_fp": "d9ef7c334e"
+    },
+    {
+     "text": "Registration relay.",
+     "type": "fact",
+     "source": "ak-registration",
+     "section": "Option 2: Automatic Registration via API",
+     "quote": "Use this when you want a backend to accept the registration payload and submit the transaction on the agent's behalf.",
+     "check": "OK",
+     "check_fp": "9a138711b9"
+    }
+   ]
+  },
+  {
+   "id": "status_adoption",
+   "group": "What is it?",
+   "property": "Status and adoption",
+   "short": "Deprecated beta, repository archived",
+   "answer": "Deprecated. AgentKit was released as a beta in March 2026 (SDK versions up to 0.2.1) and integrated by services such as Browserbase. On 20 October 2026 World marked the repository deprecated and archived it, and its developer docs now redirect AgentKit pages to a newer product, Agent Pass. There was no formal specification beyond the SDK documentation and contract code.",
+   "rating": "red",
+   "coverage": "n/a",
+   "requirement": "none",
+   "rating_reason": "Red: deprecated and archived; while active it was a beta with only SDK-level documentation (tie rule applied, as the rubric has no deprecated case).",
+   "claims": [
+    {
+     "text": "Deprecated.",
+     "type": "fact",
+     "source": "ak-readme",
+     "section": "README banner",
+     "quote": "This repository is deprecated.",
+     "check": "OK",
+     "check_fp": "4dcb7ac6d0"
+    },
+    {
+     "text": "Docs redirect to Agent Pass.",
+     "type": "fact",
+     "source": "wd-docsjson",
+     "section": "redirects",
+     "quote": "\"source\": \"/agents/agent-kit/integrate\", \"destination\": \"/agent-pass/quickstart\"",
+     "check": "OK",
+     "check_fp": "dd56a9954c"
+    },
+    {
+     "text": "Beta status while active.",
+     "type": "fact",
+     "source": "wd-integrate",
+     "section": "Integrate AgentKit",
+     "quote": "AgentKit Beta extends x402 allowing websites to distinguish human-backed agents from bots and scripts.",
+     "check": "OK",
+     "check_fp": "2fd3f774c8"
+    },
+    {
+     "text": "Named deployer.",
+     "type": "fact",
+     "source": "bb-docs",
+     "section": "Integration page",
+     "quote": "The Browserbase x402 gateway verifies the signature, checks AgentBook registration on World Chain.",
+     "check": "WEB-OK",
+     "check_fp": "a4dbc0788a"
+    }
+   ]
+  },
+  {
+   "id": "building_blocks",
+   "group": "What is it?",
+   "property": "Building blocks",
+   "short": "x402, CAIP-122/SIWE, EIP-191/1271, World ID",
+   "answer": "x402 (HTTP 402 payments) as the carrier; CAIP-122 sign-in messages in EIP-4361 (Sign-In with Ethereum) format, or Sign-In With Solana; wallet signatures per EIP-191 for ordinary accounts, ERC-1271 and EIP-6492 for smart-contract wallets, ed25519 on Solana; World ID zero-knowledge proofs of personhood; and the AgentBook smart contract on World Chain. No IETF standard is used.",
+   "rating": "n/a",
+   "coverage": "n/a",
+   "requirement": "none",
+   "rating_reason": "",
+   "claims": [
+    {
+     "text": "Message format.",
+     "type": "fact",
+     "source": "ak-docs",
+     "section": "Supported Chains",
+     "quote": "Message format: EIP-4361 (SIWE)",
+     "check": "OK",
+     "check_fp": "770b1777ac"
+    },
+    {
+     "text": "Signature schemes.",
+     "type": "fact",
+     "source": "ak-docs",
+     "section": "Supported Chains",
+     "quote": "Signature schemes: eip191 (EOA, default), eip1271 (smart contract), eip6492 (counterfactual)",
+     "check": "OK",
+     "check_fp": "ca8f43aa1a"
+    },
+    {
+     "text": "World ID proof at registration.",
+     "type": "fact",
+     "source": "ak-contract",
+     "section": "register",
+     "quote": "function register(address agent, uint256 root, uint256 nonce, uint256 nullifierHash, uint256[8] calldata proof)",
+     "check": "OK",
+     "check_fp": "720d8be706"
+    }
+   ]
+  },
+  {
+   "id": "identifier",
+   "group": "Who is being identified?",
+   "property": "Identifier",
+   "short": "The agent's wallet address",
+   "answer": "Yes. The agent is identified by its own wallet address, which it signs with and which a human registered in AgentBook; each agent is meant to have its own registered wallet, and one human can register several. The address is sent in the signed message and recovered from the signature. It names a wallet key, so whether separate running copies of an agent use separate wallets is up to the deployer.",
+   "rating": "green",
+   "coverage": "required",
+   "requirement": "MUST*",
+   "rating_reason": "Green: the identifier is the agent's own registered key, not a provider-level key (rated like ACK-ID; the calibration examples name the client application or the provider's key and are yellow).",
+   "claims": [
+    {
+     "text": "Register the agent's signing wallet.",
+     "type": "fact",
+     "source": "wd-integrate",
+     "section": "Step 2: Register the agent in AgentBook",
+     "quote": "Register the wallet address your agent will sign with:",
+     "check": "OK",
+     "check_fp": "ae005a5678"
+    },
+    {
+     "text": "Several agents per human.",
+     "type": "fact",
+     "source": "ak-docs",
+     "section": "Overview",
+     "quote": "Usage limits are tracked per human, not per agent, allowing for multiple agents to share a single human-backed identity",
+     "check": "OK",
+     "check_fp": "7a344d18e6"
+    },
+    {
+     "text": "Address recovered from the signature.",
+     "type": "fact",
+     "source": "ak-docs",
+     "section": "verifyAgentkitSignature(payload, options?)",
+     "quote": "Verifies the cryptographic signature and recovers the signer address.",
+     "check": "OK",
+     "check_fp": "1204d31ec8"
+    }
+   ]
+  },
+  {
+   "id": "instance_identifier",
+   "group": "Who is being identified?",
+   "property": "Agent instance identifier",
+   "short": "No",
+   "answer": "No. The protocol identifies an agent wallet and the human behind it. Nothing distinguishes separate running instances of an agent that share a wallet; the per-request nonce is replay protection, not an instance identifier.",
+   "rating": "red",
+   "coverage": "none",
+   "requirement": "none",
+   "rating_reason": "Red: no per-instance identifier (same as all three calibration examples).",
+   "claims": [
+    {
+     "text": "The nonce is for replay protection.",
+     "type": "fact",
+     "source": "ak-docs",
+     "section": "Security Considerations",
+     "quote": "Nonce uniqueness: A fresh nonce is generated per request to prevent replay attacks.",
+     "check": "OK",
+     "check_fp": "43a18111ad"
+    },
+    {
+     "text": "Searched the payload schema, the AgentBook contract and the docs for an instance or session identifier. None is defined.",
+     "type": "silent",
+     "source": "ak-docs",
+     "section": "API Reference; Security Considerations",
+     "quote": ""
+    }
+   ]
+  },
+  {
+   "id": "acting_for",
+   "group": "Who is being identified?",
+   "property": "Acting for (authority)",
+   "short": "Anonymous human ID, not who",
+   "answer": "Partly. Every verified request gives the server an anonymous human identifier (a World ID nullifier hash) from AgentBook, so it learns that a unique, World ID-verified person backs the agent and can count all that person's agents together. It does not learn who the person is. Because AgentBook uses one fixed external nullifier, the same identifier appears to every server that reads it.",
+   "rating": "yellow",
+   "coverage": "default",
+   "requirement": "none",
+   "rating_reason": "Yellow: the principal is identified only as an anonymous unique human, so the service gets part of what the question asks; the lower colour is chosen by the tie rule.",
+   "claims": [
+    {
+     "text": "Lookup returns the anonymous human identifier.",
+     "type": "fact",
+     "source": "ak-docs",
+     "section": "createAgentBookVerifier(options?)",
+     "quote": "Returns the anonymous human identifier (hex string) or null if the agent is not registered.",
+     "check": "OK",
+     "check_fp": "3414467ae4"
+    },
+    {
+     "text": "The identifier is the nullifier hash.",
+     "type": "fact",
+     "source": "ak-contract",
+     "section": "Events",
+     "quote": "@param humanId The anonymous human identifier (nullifier hash)",
+     "check": "OK",
+     "check_fp": "fab510e605"
+    },
+    {
+     "text": "Inference: the contract fixes one external nullifier at deployment, so a person's identifier is the same for every server that queries this AgentBook.",
+     "type": "inference",
+     "source": "ak-contract",
+     "section": "Config storage",
+     "quote": "uint256 immutable EXTERNAL_NULLIFIER_HASH;",
+     "check": "OK",
+     "check_fp": "77f2a59b1c"
+    }
+   ]
+  },
+  {
+   "id": "credential_type",
+   "group": "Credential and validity",
+   "property": "Credential type",
+   "short": "Wallet-signed CAIP-122 message in a header",
+   "answer": "A wallet-signed CAIP-122 sign-in message, base64-encoded in the agentkit HTTP header, sent when the agent retries a request after a 402 challenge. It binds the server's domain, the resource URI, a server nonce, issuedAt and optional expiry, and the chain ID, and proves possession of the wallet key. It does not cover the HTTP method or body, and it is presented on protected requests in answer to a challenge rather than on every request.",
+   "rating": "green",
+   "coverage": "required",
+   "requirement": "MUST*",
+   "rating_reason": "Green: a verifiable proof-of-possession credential on protected requests (like Web Bot Auth's signatures), though it signs a challenge rather than the request itself.",
+   "claims": [
+    {
+     "text": "Signed challenge in header.",
+     "type": "fact",
+     "source": "ak-docs",
+     "section": "How It Works",
+     "quote": "Client signs the challenge with their wallet and sends it via the agentkit HTTP header",
+     "check": "OK",
+     "check_fp": "994ff60670"
+    },
+    {
+     "text": "Domain binding.",
+     "type": "fact",
+     "source": "ak-docs",
+     "section": "Security Considerations",
+     "quote": "Domain binding: The signed message includes the server's domain, preventing signature reuse across services.",
+     "check": "OK",
+     "check_fp": "f2248b35eb"
+    },
+    {
+     "text": "Challenge after 402.",
+     "type": "fact",
+     "source": "ak-docs",
+     "section": "How It Works",
+     "quote": "Server responds with 402 Payment Required, including the agentkit extension with a CAIP-122 challenge (nonce, domain, supported chains, mode)",
+     "check": "OK",
+     "check_fp": "23fea98096"
+    }
+   ]
+  },
+  {
+   "id": "credential_lifetime",
+   "group": "Credential and validity",
+   "property": "Credential lifetime",
+   "short": "5 minutes by default",
+   "answer": "Short. The server-side check requires issuedAt to be recent (5 minutes by default, configurable) and any expirationTime to be in the future, and the server issues a fresh nonce per challenge. Checking that a nonce has not been used before is an optional storage method, so replay protection inside the window depends on the server's implementation.",
+   "rating": "green",
+   "coverage": "required",
+   "requirement": "MUST*",
+   "rating_reason": "Green: a specific short maximum enforced by the verifier (as Visa TAP); the optional nonce-reuse check is noted in the answer.",
+   "claims": [
+    {
+     "text": "Temporal bounds.",
+     "type": "fact",
+     "source": "ak-docs",
+     "section": "Security Considerations",
+     "quote": "Temporal bounds: issuedAt must be recent (default: 5 minutes) and expirationTime must be in the future.",
+     "check": "OK",
+     "check_fp": "2c3165474d"
+    },
+    {
+     "text": "Replay check is optional.",
+     "type": "fact",
+     "source": "ak-docs",
+     "section": "AgentKitStorage / InMemoryAgentKitStorage",
+     "quote": "Optional: check for replay attacks.",
+     "check": "OK",
+     "check_fp": "131064f420"
+    }
+   ]
+  },
+  {
+   "id": "validity",
+   "group": "Credential and validity",
+   "property": "Validity (credential validation)",
+   "short": "Yes, signature plus on-chain lookup",
+   "answer": "Yes. The server validates the message's domain, URI, timestamps and nonce, verifies the signature (ecrecover for ordinary wallets, an on-chain ERC-1271 call for smart wallets) to recover the address, and looks the address up in the AgentBook contract on World Chain. No prior relationship with the agent is needed, only access to a blockchain RPC endpoint.",
+   "rating": "green",
+   "coverage": "required",
+   "requirement": "MUST*",
+   "rating_reason": "Green: verifiable against public on-chain data with freshness checks (same as all three calibration examples).",
+   "claims": [
+    {
+     "text": "Message validation.",
+     "type": "fact",
+     "source": "ak-docs",
+     "section": "validateAgentkitMessage(payload, resourceUri, options?)",
+     "quote": "Validates message fields including domain binding, URI, timestamps, and nonce.",
+     "check": "OK",
+     "check_fp": "91165e7e4a"
+    },
+    {
+     "text": "Signature verification.",
+     "type": "fact",
+     "source": "ak-docs",
+     "section": "Smart Wallet Support (EIP-1271 / EIP-6492)",
+     "quote": "Signature verification automatically handles both smart contract wallets (ERC-1271) and EOA wallets (ecrecover).",
+     "check": "OK",
+     "check_fp": "901296d288"
+    },
+    {
+     "text": "Canonical AgentBook.",
+     "type": "fact",
+     "source": "ak-docs",
+     "section": "Custom AgentBook Configuration",
+     "quote": "createAgentBookVerifier() always resolves against the canonical AgentBook deployment on World Chain (eip155:480).",
+     "check": "OK",
+     "check_fp": "457004ba69"
+    }
+   ]
+  },
+  {
+   "id": "authentication",
+   "group": "Authentication and authorization",
+   "property": "Authentication of the agent or user",
+   "short": "Agent wallet, yes; human, no",
+   "answer": "Yes, for the agent wallet. On each protected request the server verifies a fresh signature from the agent's own wallet key over its challenge, so it authenticates the agent wallet directly. The human is not authenticated at request time: World ID verification happened once, at registration, and the server only reads the stored human identifier.",
+   "rating": "green",
+   "coverage": "required",
+   "requirement": "MUST*",
+   "rating_reason": "Green: the service verifies per-agent proof of possession on each protected request (as for ACK-ID); the calibration examples are red because they verify a provider key or a bearer token.",
+   "claims": [
+    {
+     "text": "Server validates and recovers the wallet.",
+     "type": "fact",
+     "source": "ak-docs",
+     "section": "How It Works",
+     "quote": "Server validates the signature, recovers the wallet address, and looks up the human identifier in the AgentBook",
+     "check": "OK",
+     "check_fp": "0b1119b19c"
+    },
+    {
+     "text": "Register once per wallet.",
+     "type": "fact",
+     "source": "ak-readme",
+     "section": "Register",
+     "quote": "You only need to register once per wallet.",
+     "check": "OK",
+     "check_fp": "d2ba9c1330"
+    }
+   ]
+  },
+  {
+   "id": "authorization",
+   "group": "Authentication and authorization",
+   "property": "Scoped authorization",
+   "short": "No scopes; server's own access modes",
+   "answer": "No. AgentKit carries no scopes or limits from the person to the agent. The server chooses one of three access modes for its own pricing (free, free trial for N uses, or a percentage discount), keyed to the human identifier and endpoint, and announces it in the challenge. That is the service's policy, not a permission the person granted.",
+   "rating": "red",
+   "coverage": "none",
+   "requirement": "none",
+   "rating_reason": "Red: no scoped permissions are carried; access modes are server policy (as Web Bot Auth, which also leaves authorization out).",
+   "claims": [
+    {
+     "text": "Modes are server configuration.",
+     "type": "fact",
+     "source": "ak-docs",
+     "section": "Access Modes",
+     "quote": "AgentKit supports three configurable modes that control what happens when a human-backed agent is identified:",
+     "check": "OK",
+     "check_fp": "8cbba62fe9"
+    },
+    {
+     "text": "Counters per human per endpoint.",
+     "type": "fact",
+     "source": "ak-docs",
+     "section": "Access Modes",
+     "quote": "Usage counters are tracked per human per endpoint",
+     "check": "OK",
+     "check_fp": "be5a6aa390"
+    },
+    {
+     "text": "Searched the payload schema and AgentBook contract for scopes, permissions or spending limits. None is defined.",
+     "type": "silent",
+     "source": "ak-contract",
+     "section": "Main logic",
+     "quote": ""
+    }
+   ]
+  },
+  {
+   "id": "human_approval",
+   "group": "Authentication and authorization",
+   "property": "Human approval",
+   "short": "Once, at registration only",
+   "answer": "Partly. A person approves linking the agent's wallet to their World ID once, at registration, by completing a World ID verification in World App for that wallet address. There is no approval for access to a given service or for individual actions, and the server cannot ask for one. The contract's register function takes only the World ID proof, with no signature from the agent wallet.",
+   "rating": "yellow",
+   "coverage": "default",
+   "requirement": "none",
+   "rating_reason": "Yellow: a human step exists but only once and not per service or action (MCP Authorization's per-server consent is green).",
+   "claims": [
+    {
+     "text": "World ID check for the agent address.",
+     "type": "fact",
+     "source": "ak-registration",
+     "section": "Registration Flow",
+     "quote": "It creates a World ID verification request for the tuple (agent address, nonce).",
+     "check": "OK",
+     "check_fp": "381367144a"
+    },
+    {
+     "text": "World App needed.",
+     "type": "fact",
+     "source": "ak-registration",
+     "section": "What You Need",
+     "quote": "World App on a mobile device to complete the World ID verification step",
+     "check": "OK",
+     "check_fp": "a4e83651b3"
+    },
+    {
+     "text": "Inference: the register function checks only the World ID proof over the agent address and nonce; it does not require a signature from the agent wallet.",
+     "type": "inference",
+     "source": "ak-contract",
+     "section": "Main logic",
+     "quote": "root, groupId, abi.encodePacked(agent, nonce).hashToField(), nullifierHash, EXTERNAL_NULLIFIER_HASH, proof",
+     "check": "OK",
+     "check_fp": "0ce776b2a8"
+    }
+   ]
+  },
+  {
+   "id": "trust",
+   "group": "Trust",
+   "property": "Trust (who vouches for the agent)",
+   "short": "World ID vouches a unique human",
+   "answer": "World ID. Only wallets registered with a valid World ID proof appear in AgentBook, so a successful lookup means World ID's proof-of-personhood system (run by World and Tools for Humanity) vouches that a unique verified person registered the agent. It vouches for humanness and uniqueness, not for the agent's behaviour or the person's identity. The AgentBook owner can change the World ID router and group the contract trusts.",
+   "rating": "green",
+   "coverage": "required",
+   "requirement": "none",
+   "rating_reason": "Green: a named party (World ID) vouches, and only wallets it has proven are accepted (as Visa TAP's key store); what it vouches for is narrower than an agent provider's onboarding.",
+   "claims": [
+    {
+     "text": "Registry of World ID-verified humans.",
+     "type": "fact",
+     "source": "ak-contract",
+     "section": "Agent Book",
+     "quote": "A registry that ties agent wallet addresses to World ID-verified humans.",
+     "check": "OK",
+     "check_fp": "f0da71f658"
+    },
+    {
+     "text": "Owner can change the trusted router.",
+     "type": "fact",
+     "source": "ak-contract",
+     "section": "Config logic",
+     "quote": "function setWorldIdRouter(IWorldIDGroups _worldIdRouter) external onlyOwner {",
+     "check": "OK",
+     "check_fp": "cf85c7e7b4"
+    },
+    {
+     "text": "Anonymity.",
+     "type": "fact",
+     "source": "ak-readme",
+     "section": "How it Works",
+     "quote": "without exposing the human's underlying identity.",
+     "check": "OK",
+     "check_fp": "70cb136785"
+    }
+   ]
+  },
+  {
+   "id": "revocation",
+   "group": "Response and accountability",
+   "property": "Revocation",
+   "short": "No revoke function in contract",
+   "answer": "Not defined. The documentation says AgentBook lookups happen at request time, so revoked registrations take effect immediately, but the AgentBook contract has no function to revoke or remove a registration: it only allows a new registration with the next nonce, which overwrites the stored human identifier. A server can still refuse a wallet or a human identifier locally.",
+   "rating": "red",
+   "coverage": "none",
+   "requirement": "none",
+   "rating_reason": "Red: no revocation mechanism is defined in the contract; the documentation's statement has nothing to act on (calibration examples are also red).",
+   "claims": [
+    {
+     "text": "Documentation claim.",
+     "type": "fact",
+     "source": "ak-docs",
+     "section": "Security Considerations",
+     "quote": "On-chain verification: AgentBook lookups happen at request time, so revoked registrations take effect immediately.",
+     "check": "OK",
+     "check_fp": "39f8fe1959"
+    },
+    {
+     "text": "Registration overwrites.",
+     "type": "fact",
+     "source": "ak-contract",
+     "section": "Main logic",
+     "quote": "lookupHuman[agent] = nullifierHash;",
+     "check": "OK",
+     "check_fp": "0f3eb501fd"
+    },
+    {
+     "text": "Searched the AgentBook contract, its interface and the repository for revoke, deregister or remove functions. None exists; the only state-changing user function is register.",
+     "type": "silent",
+     "source": "ak-contract",
+     "section": "Main logic; IAgentBook",
+     "quote": ""
+    }
+   ]
+  },
+  {
+   "id": "contact_escalation",
+   "group": "Response and accountability",
+   "property": "Contact and escalation",
+   "short": "No",
+   "answer": "No. The design is anonymous by intent: the server learns only a wallet address and an anonymous human identifier, and nothing in the challenge, the header or AgentBook gives a way to reach the person or an agent provider.",
+   "rating": "red",
+   "coverage": "none",
+   "requirement": "none",
+   "rating_reason": "Red: no contact field or process (same as all three calibration examples).",
+   "claims": [
+    {
+     "text": "Anonymity is a design goal.",
+     "type": "fact",
+     "source": "ak-readme",
+     "section": "How it Works",
+     "quote": "without exposing the human's underlying identity.",
+     "check": "OK",
+     "check_fp": "70cb136785"
+    },
+    {
+     "text": "Searched the payload schema, docs and contract for contact or escalation fields. None is defined.",
+     "type": "silent",
+     "source": "ak-docs",
+     "section": "API Reference",
+     "quote": ""
+    }
+   ]
+  },
+  {
+   "id": "cross_party_signalling",
+   "group": "Monitoring and provenance",
+   "property": "Cross-party signalling",
+   "short": "No",
+   "answer": "No. Usage counters are kept by each server for its own endpoints, and AgentKit defines no way to share reports about an agent or a human identifier between servers. Servers that read the same AgentBook see the same human identifier, but sharing information about it is not part of the protocol.",
+   "rating": "red",
+   "coverage": "none",
+   "requirement": "none",
+   "rating_reason": "Red: not addressed (same as all three calibration examples).",
+   "claims": [
+    {
+     "text": "Storage is per server.",
+     "type": "fact",
+     "source": "ak-docs",
+     "section": "AgentKitStorage / InMemoryAgentKitStorage",
+     "quote": "Storage interface for tracking per-human usage counts.",
+     "check": "OK",
+     "check_fp": "7b75831bd5"
+    },
+    {
+     "text": "Searched the docs and contract for reporting, reputation or shared signals. None is defined.",
+     "type": "silent",
+     "source": "ak-docs",
+     "section": "Security Considerations; API Reference",
+     "quote": ""
+    }
+   ]
+  },
+  {
+   "id": "model_identity",
+   "group": "Monitoring and provenance",
+   "property": "Model identity",
+   "short": "No",
+   "answer": "No. The signed message carries a domain, URI, address, chain, nonce and times; nothing names the AI model or software behind the agent.",
+   "rating": "red",
+   "coverage": "none",
+   "requirement": "none",
+   "rating_reason": "Red: nothing identifies the model (same as all three calibration examples).",
+   "claims": [
+    {
+     "text": "Searched the AgentKit payload schema and docs for a model or software field. None is defined.",
+     "type": "silent",
+     "source": "ak-docs",
+     "section": "API Reference",
+     "quote": ""
+    }
+   ]
+  }
+ ],
+ "goals_reading": {
+  "access_control": "The server can let in agents whose wallet a World ID-verified person registered and ration access per human, but receives no permissions or limits set by that person.",
+  "incident_response": "The server can block a wallet or a human identifier locally. AgentKit defines no revocation, so a misbehaving registration cannot be withdrawn through the protocol.",
+  "accountability": "An action can be traced to an agent wallet and to an anonymous, stable human identifier, but not to a named person, provider or model; that is by design."
+ },
+ "notes": [
+  "Deprecation: World marked the agentkit repository deprecated and archived it on 2026-10-20, and on 2026-11-12 its developer docs redirected the AgentKit pages to 'Agent Pass'. This analysis covers AgentKit in its final state; Agent Pass is a different design and was not analysed.",
+  "Name collisions: 'AgentKit' also names Coinbase's AgentKit (a toolkit for crypto agents, which the AgentKit docs mention as one place to call agentkit.fetch) and OpenAI's AgentKit (Agent Builder, ChatKit). This analysis covers World / Tools for Humanity's AgentKit.",
+  "There is no formal specification: the sources are the SDK documentation, the registration guide, the AgentBook contract source and World's docs page. The contract source in the repository may differ from the deployed contracts, which were not inspected.",
+  "Several sources contain instructions aimed at AI tools (the README and docs telling agents to install skills with npx, the registration guide's prompt to run the CLI with --llms, the agentkit-x402 skill file, and an llms.txt pointer on the Browserbase page). They were treated as data and not followed.",
+  "The documentation uses lowercase or imperative requirement words rather than RFC 2119 keywords. Requirement tags with an asterisk reflect this.",
+  "Repository quotes were checked automatically against pinned commits. The Browserbase page was checked with a web tool. A GitHub pull request in World's docs repository describing the removal of the AgentKit pages could not be read (rate-limited) and is not cited."
+ ],
+ "open_questions": [
+  "The docs say revoked registrations take effect immediately, but the AgentBook contract has no revoke function. Did a deployed version or an off-chain process support revocation?",
+  "The register function does not require a signature from the agent wallet. Could a person register, or re-register under their own identifier, a wallet they do not control, and what would the effect be?",
+  "Registration targets differ between sources: the registration guide lists Base and Base Sepolia with a relay on Base mainnet, while the docs say AgentBook lookup always resolves on World Chain. Which deployment did servers consult in production?",
+  "What happens to existing AgentBook registrations and integrations (e.g. Browserbase) now that the repository is archived?"
+ ]
+}</script></body></html>

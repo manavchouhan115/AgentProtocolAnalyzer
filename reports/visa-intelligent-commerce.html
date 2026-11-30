@@ -1,0 +1,974 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Visa Intelligent Commerce: protocol analysis</title><style>
+:root{--bg:#ffffff;--fg:#1d2127;--muted:#5d6470;--line:#d5d9df;--soft:#f5f6f8;--head:#1f3a5f;--headfg:#ffffff;
+--group:#e3eaf4;--green:#cfe8c4;--yellow:#fbecb3;--red:#f6c9c4;--link:#1a5bb8;--accent:#1f3a5f}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#14171b;--fg:#e5e7ea;--muted:#a2a9b3;
+--line:#343a42;--soft:#1c2026;--head:#2a4a75;--group:#212b38;--green:#284a2b;--yellow:#55481a;--red:#5a2a27;
+--link:#8db8f5;--accent:#8db8f5}}
+:root[data-theme="dark"]{--bg:#14171b;--fg:#e5e7ea;--muted:#a2a9b3;--line:#343a42;--soft:#1c2026;--head:#2a4a75;
+--group:#212b38;--green:#284a2b;--yellow:#55481a;--red:#5a2a27;--link:#8db8f5;--accent:#8db8f5}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+main{max-width:1080px;margin:0 auto;padding:32px 16px 64px}
+header{border-bottom:1px solid var(--line);padding-bottom:18px;margin-bottom:8px}
+.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
+h1{font-size:30px;line-height:1.2;margin:0 0 6px}h1 small{display:block;font-size:17px;font-weight:400;color:var(--muted);margin-top:4px}
+h2{font-size:21px;margin:40px 0 12px;padding-top:4px}
+.facts{display:flex;flex-wrap:wrap;gap:8px 18px;margin:14px 0 0;padding:0;list-style:none;font-size:14px;color:var(--muted)}
+.facts b{color:var(--fg);font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0}.chip{font-size:12.5px;padding:2px 9px;border-radius:12px;
+border:1px solid var(--line);background:var(--soft)}.chip b{font-weight:600}
+.review{display:inline-block;font-size:12.5px;font-weight:600;padding:2px 9px;border-radius:12px;margin-top:10px}
+.review.draft{background:var(--yellow)}.review.reviewed{background:var(--green)}
+nav{font-size:14px;margin:14px 0 0;display:flex;flex-wrap:wrap;gap:6px 14px}nav a{color:var(--link);text-decoration:none}
+a{color:var(--link)}p{margin:0 0 12px;max-width:760px}
+ol.steps{padding-left:22px;max-width:780px}ol.steps li{margin:6px 0;padding-left:4px}
+.wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:15px}
+th,td{border:1px solid var(--line);padding:9px 11px;vertical-align:top;text-align:left}
+th{background:var(--head);color:var(--headfg);font-weight:600}
+tr.group td{background:var(--group);font-weight:700;font-size:14px;letter-spacing:.02em}
+td.prop{width:27%;font-weight:600}td.prop .q{display:block;font-weight:400;font-size:13px;color:var(--muted);margin-top:3px}
+td.green{background:var(--green)}td.yellow{background:var(--yellow)}td.red{background:var(--red)}
+.badge{display:inline-block;font-size:12px;font-weight:700;padding:1px 7px;border-radius:10px;margin-bottom:5px;
+border:1px solid currentColor;opacity:.85}
+.meta{font-size:13px;color:var(--fg);opacity:.8;margin-top:7px}
+details{margin-top:8px}summary{cursor:pointer;font-size:13px;color:var(--fg);opacity:.85}
+.claim{font-size:13px;margin:8px 0 0}.claim blockquote{margin:4px 0 0;padding:6px 9px;background:var(--soft);
+border-left:3px solid var(--line);color:var(--fg)}.claim .chk{font-size:11.5px;opacity:.75}.claim .bad{color:#b3261e;opacity:1;font-weight:700}
+.legend{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;margin:6px 0}.legend span{padding:2px 9px;border-radius:3px}
+.goals{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.goal{border:1px solid var(--line);border-radius:6px;padding:12px 14px;background:var(--soft)}
+.goal h3{margin:0 0 4px;font-size:16px}.goal .def{font-size:13px;color:var(--muted);margin-bottom:6px}
+ul.plain{padding-left:20px;max-width:820px}ul.plain li{margin:4px 0}
+.about{font-size:14px;color:var(--muted);border-top:1px solid var(--line);margin-top:44px;padding-top:16px}
+.about p{max-width:none}
+@media (max-width:640px){h1{font-size:25px}td.prop{width:auto}th,td{padding:7px 8px}table{font-size:14px}}
+@media print{nav,details summary{display:none}details{display:block}details>*{display:block}}
+</style></head><body><main><header><p class="kicker">Protocol analysis</p><h1>Visa Intelligent Commerce<small>Visa Intelligent Commerce (VIC)</small></h1><ul class="facts"><li><b>Specification:</b> Visa Developer VIC documentation (Getting Started, Concepts, Workflows, Production readiness), v2 instruction APIs; no document version shown</li><li><b>Date:</b> launched 2025-04-30; pages accessed 2026-11-28</li><li><b>Maintainer:</b> Visa (vendor programme)</li><li><b>Analysed:</b> 2026-11-28</li><li><b>Version note:</b> The documentation pages show no version number or date and have changed since earlier access (e.g. the former overview page now shows the Getting Started content), so they may change without notice. The VIC and TAP Client Implementation Guide referred to by the Concepts page was not found in public form.</li></ul><div class=chips><span class="chip"><b>Category:</b> Agentic commerce</span><span class="chip"><b>Mechanism:</b> HTTP Message Signatures, mTLS, Other</span><span class="chip"><b>Venue:</b> Vendor</span><span class="chip"><b>Maturity:</b> Stable</span><span class="chip"><b>Openness:</b> Vendor terms</span></div><span class="review draft">Draft: not yet reviewed by a person</span><nav><a href="#summary">Summary</a><a href="#how">How it works</a><a href="#glance">At a glance</a><a href="#goals">Against the goals</a><a href="#analysis">Full analysis</a><a href="#sources">Sources</a><a href="#about">About this analysis</a></nav></header><h2 id="summary">Summary</h2><p>Visa Intelligent Commerce (VIC) is Visa&#x27;s programme for letting AI agents pay with a consumer&#x27;s Visa card. It gives agent providers, wallet providers and agent enablers a set of Visa APIs to tokenise the card for a specific agent, record the consumer&#x27;s purchase instruction, authenticate the consumer and fetch a payment credential for each purchase. It is a proprietary Visa programme, launched in April 2025, with hundreds of pilot transactions reported by December 2025 and live transactions in Europe in 2026. Production access requires onboarding and certification with Visa.</p><p>The agent calls Visa over mutual TLS and signs credential requests with a key Visa checks through its Visa Agent Registry Service. Visa checks each request against the consumer&#x27;s authenticated instruction (spend threshold, preferred merchant, validity) and returns a network token with a one-time cryptogram, which the agent enters at the merchant&#x27;s checkout like a card. The merchant&#x27;s own view of the agent comes from the companion Trusted Agent Protocol (TAP), which agents must also onboard to. VIC itself gives the merchant no agent identifier, scopes, contact channel, model identity or revocation signal: those checks happen at Visa and the issuer.</p><h2 id="how">How it works</h2><ol class="steps"><li>An agent provider (or agent enabler) onboards to VIC and the related Visa programmes (TAP, Visa Token Service, Visa Payment Passkeys), registers its agent signing key with the Visa Agent Registry Service (VARS) and passes certification.</li><li>The consumer adds a Visa card in the agent&#x27;s app; it is tokenised into an agent-specific token after identity checks, and a Visa Payment Passkey is set up on the consumer&#x27;s device.</li><li>The consumer gives the agent a purchase instruction (e.g. product, merchant, price ceiling, validity window) and authenticates it, e.g. with the passkey. The agent turns it into one or more mandates.</li><li>For each purchase, the agent asks Visa for a credential, signing the request with its registered key. Visa checks the request against the mandate and returns a network token and a one-time cryptogram.</li><li>The agent enters the credential at the merchant&#x27;s checkout (or a payment provider&#x27;s flow). If the agent also uses TAP, its requests to the merchant carry a signature the merchant can check against Visa&#x27;s published keys.</li><li>The merchant sends a normal authorisation. Visa checks the token against the agent&#x27;s transaction data and forwards it to the issuer, which approves or declines. The agent reports the outcome to Visa as a signal for disputes.</li></ol><h2 id="glance">At a glance</h2><div class="legend"><span style="background:var(--green)">Addressed</span><span style="background:var(--yellow)">Partly addressed</span><span style="background:var(--red)">Not addressed (may be out of scope by design)</span></div><div class="wrap"><table><thead><tr><th>Property</th><th>Visa Intelligent Commerce</th></tr></thead><tbody><tr class="group"><td colspan="2">What is it?</td></tr><tr><td class="prop">Summary</td><td class="">Visa APIs that give agents card tokens per authenticated instruction</td></tr><tr><td class="prop">Use cases</td><td class="">Agent payments on Visa rails</td></tr><tr><td class="prop">Parties involved</td><td class="">Agent providers, enablers, consumer, Visa, merchant, issuer</td></tr><tr><td class="prop">Status and adoption</td><td class="green">Launched vendor programme, pilots and live use</td></tr><tr><td class="prop">Building blocks</td><td class="">Visa tokens, passkeys, mTLS, TAP signatures</td></tr><tr class="group"><td colspan="2">Who is being identified?</td></tr><tr><td class="prop">Identifier</td><td class="yellow">agentId to Visa; TAP keyid to merchant</td></tr><tr><td class="prop">Agent instance identifier</td><td class="red">No</td></tr><tr><td class="prop">Acting for (authority)</td><td class="yellow">Card token only; consumer object via TAP</td></tr><tr class="group"><td colspan="2">Credential and validity</td></tr><tr><td class="prop">Credential type</td><td class="yellow">Card token plus cryptogram; TAP signature</td></tr><tr><td class="prop">Credential lifetime</td><td class="yellow">One-time cryptogram, 72 hours</td></tr><tr><td class="prop">Validity (credential validation)</td><td class="yellow">Visa validates; merchant only via TAP</td></tr><tr class="group"><td colspan="2">Authentication and authorization</td></tr><tr><td class="prop">Authentication of the agent or user</td><td class="red">No, Visa authenticates; merchant does not</td></tr><tr><td class="prop">Scoped authorization</td><td class="yellow">Instruction limits enforced by Visa</td></tr><tr><td class="prop">Human approval</td><td class="green">Yes, passkey-authenticated instruction</td></tr><tr class="group"><td colspan="2">Trust</td></tr><tr><td class="prop">Trust (who vouches for the agent)</td><td class="green">Visa onboards and certifies agents</td></tr><tr class="group"><td colspan="2">Response and accountability</td></tr><tr><td class="prop">Revocation</td><td class="yellow">Token revocation and instruction cancel, at Visa</td></tr><tr><td class="prop">Contact and escalation</td><td class="red">No contact field; oversight duty only</td></tr><tr class="group"><td colspan="2">Monitoring and provenance</td></tr><tr><td class="prop">Cross-party signalling</td><td class="red">No; signals go to Visa</td></tr><tr><td class="prop">Model identity</td><td class="red">No</td></tr></tbody></table></div><h2 id="goals">Against the three goals</h2><div class="goals"><div class="goal"><h3>Access control</h3><div class="def">Goal: the agent can only reach the resources and perform the actions it is allowed to.</div>The merchant learns, through TAP, that a request comes from a provider Visa has onboarded. Spending, merchant and validity limits from the consumer&#x27;s instruction are enforced by Visa before a credential is issued, not by the merchant.</div><div class="goal"><h3>Incident response</h3><div class="def">Goal: if an agent causes harm, its access can be limited or stopped.</div>Issuers and Visa can revoke a consumer&#x27;s agent token and agents can cancel instructions, which stops later payments in the network; already-issued credentials stay valid, and nothing lets a merchant cut off a specific agent.</div><div class="goal"><h3>Accountability</h3><div class="def">Goal: an action can be traced back to the parties responsible for it.</div>Visa can trace each payment to the agent (agentId), the consumer, the authenticated instruction and the agent&#x27;s outcome signals. The merchant sees a card token and, with TAP, the provider&#x27;s key and optionally the consumer.</div></div><h2>Not addressed</h2><ul class="plain"><li><b>Agent instance identifier:</b> No (not addressed by the specification)</li><li><b>Authentication of the agent or user:</b> No, Visa authenticates; merchant does not (handled outside the protocol)</li><li><b>Contact and escalation:</b> No contact field; oversight duty only (not addressed by the specification)</li><li><b>Cross-party signalling:</b> No; signals go to Visa (not addressed by the specification)</li><li><b>Model identity:</b> No (not addressed by the specification)</li></ul><h2 id="analysis">Full analysis</h2><div class="legend"><span style="background:var(--green)">Addressed</span><span style="background:var(--yellow)">Partly addressed</span><span style="background:var(--red)">Not addressed (may be out of scope by design)</span></div><div class="wrap"><table><thead><tr><th>Property</th><th>Visa Intelligent Commerce</th></tr></thead><tbody><tr class="group"><td colspan="2">What is it?</td></tr><tr><td class="prop">Summary<span class="q">In one sentence, what does the protocol do, for whom, and what does the receiving service get from it?</span></td><td class="">Visa&#x27;s agentic commerce programme: onboarded agents get agent-specific card tokens, record a consumer instruction authenticated with a passkey, and fetch a one-time payment credential from Visa for each purchase, which the merchant processes like a normal card payment.<details><summary>Evidence (2)</summary><div class="claim">Visa&#x27;s definition. <i>Source states</i> <a href="https://developer.visa.com/docs/visa-intelligent-commerce/docs-getting-started">Visa Developer, Visa Intelligent Commerce, Getting Started</a>, Getting Started. <span class="chk">(quote verified against the source)</span><blockquote>“Visa Intelligent Commerce (VIC) enables Agent Providers, Wallet Providers, and Agent Enablers”</blockquote></div><div class="claim">VIC returns a token and cryptogram per validated request. <i>Source states</i> <a href="https://developer.visa.com/docs/visa-intelligent-commerce/workflows">Visa Developer, Visa Intelligent Commerce, Workflows</a>, Customer journey: agent-initiated transaction. <span class="chk">(quote verified against the source)</span><blockquote>“If validation passes, VIC returns the tokenized payment credential and one-time cryptogram to the agent.”</blockquote></div></details></td></tr><tr><td class="prop">Use cases<span class="q">Where is it used and between whom? At which layer (HTTP header, token, message body)? Who can verify it (the service itself, a CDN, a gateway)?</span></td><td class="">Consumer and business purchases made by AI agents with Visa cards, in three modes: human-in-the-loop, autonomous and autonomous recurring. Most of the protocol runs between the agent and Visa&#x27;s APIs (over mutual TLS, with signed and encrypted request bodies). The merchant receives a card credential through its normal checkout or a payment provider&#x27;s flow, and checks agent signatures only through the companion Trusted Agent Protocol.<details><summary>Evidence (4)</summary><div class="claim">The agent&#x27;s signature to Visa travels in the JSON request body. <i>Source states</i> <a href="https://developer.visa.com/docs/visa-intelligent-commerce/concepts">Visa Developer, Visa Intelligent Commerce, Concepts</a>, Authentication and encryption methods. <span class="chk">(quote verified against the source)</span><blockquote>“agentSignature is a required field within the JSON request body (client.agent.agentSignature), not an HTTP header.”</blockquote></div><div class="claim">VIC calls use mutual TLS. <i>Source states</i> <a href="https://developer.visa.com/docs/visa-intelligent-commerce/concepts">Visa Developer, Visa Intelligent Commerce, Concepts</a>, Authentication and encryption methods. <span class="chk">(quote verified against the source)</span><blockquote>“do not treat them as one scheme: VIC calls use mutual TLS.”</blockquote></div><div class="claim">Checkout through the merchant or a PSP. <i>Source states</i> <a href="https://developer.visa.com/docs/visa-intelligent-commerce/workflows">Visa Developer, Visa Intelligent Commerce, Workflows</a>, Customer journey: agent-initiated transaction. <span class="chk">(quote verified against the source)</span><blockquote>“The agent submits the credential to the merchant checkout flow or a Payment Service Provider (PSP)-enabled flow.”</blockquote></div><div class="claim">Five integrated services. <i>Source states</i> <a href="https://github.com/visa/ai/blob/1c544e5c1ed45c8c075ca57e9e76e7876e34fd42/skills/visa-best-practices/references/visa-intelligent-commerce.md">visa/ai, Visa Intelligent Commerce (VIC) Integration Guide (skill reference file)</a>, Overview. <span class="chk">(quote verified against the source)</span><blockquote>“VIC enables AI agents to facilitate secure commerce on behalf of consumers. It combines five integrated services:”</blockquote></div></details></td></tr><tr><td class="prop">Parties involved<span class="q">Which parties does the spec define, and what does each do? Use the spec&#x27;s own names and its &quot;Roles&quot;, &quot;Participants&quot; or &quot;Terminology&quot; section.</span></td><td class="">Agent Providers, Wallet Providers and Agent Enablers: the parties that integrate with VIC (an agent acts as Token Requestor, an enabler as Token Requestor-TSP). Consumer: authorises the agent and its purchase instructions. Visa: runs VIC, the Visa Token Service, Visa Payment Passkeys and the Visa Agent Registry Service. Merchant (or its payment provider and acquirer): accepts the credential and submits authorisation. Issuer: processes the authorisation and can revoke tokens.<details><summary>Evidence (4)</summary><div class="claim">Integrating parties. <i>Source states</i> <a href="https://developer.visa.com/docs/visa-intelligent-commerce/docs-getting-started">Visa Developer, Visa Intelligent Commerce, Getting Started</a>, Getting Started. <span class="chk">(quote verified against the source)</span><blockquote>“Visa Intelligent Commerce (VIC) enables Agent Providers, Wallet Providers, and Agent Enablers”</blockquote></div><div class="claim">The agent is identified in the client object. <i>Source states</i> <a href="https://developer.visa.com/docs/visa-intelligent-commerce/concepts">Visa Developer, Visa Intelligent Commerce, Concepts</a>, Foundations. <span class="chk">(quote verified against the source)</span><blockquote>“The calling entity identified via the client object&#x27;s agent object”</blockquote></div><div class="claim">Visa services involved. <i>Source states</i> <a href="https://developer.visa.com/docs/visa-intelligent-commerce/docs-getting-started">Visa Developer, Visa Intelligent Commerce, Getting Started</a>, Prerequisites. <span class="chk">(quote verified against the source)</span><blockquote>“need to onboard to the Trusted Agent Protocol (TAP), Visa Token Service (VTS), Visa Payment Passkeys (VPP)”</blockquote></div><div class="claim">Issuer role. <i>Source states</i> <a href="https://developer.visa.com/docs/visa-intelligent-commerce/workflows">Visa Developer, Visa Intelligent Commerce, Workflows</a>, Customer journey: agent-initiated transaction. <span class="chk">(quote verified against the source)</span><blockquote>“The issuer processes the authorization under its existing controls.”</blockquote></div></details></td></tr><tr><td class="prop">Status and adoption<span class="q">What is the formal status (RFC, current dated revision, working-group draft, individual draft, vendor specification)? Latest version and date? Who maintains it? Which named products send or verify it?</span></td><td class="green"><span class="badge">Addressed</span><br>Launched vendor programme. Visa introduced VIC on 30 April 2025, and in December 2025 reported hundreds of agent-initiated transactions with named partners (e.g. Skyfire, Nekuda, PayOS and Ramp in a US closed beta). Production access requires Visa onboarding and certification, and the use case page still notes that the product is being developed and deployed. The documentation carries no version number.<div class="meta">Why this rating: A launched vendor programme with named deployments in Visa&#x27;s own releases (same as Visa TAP); borderline because Visa describes parts as still in development and pilots as closed beta.</div><details><summary>Evidence (4)</summary><div class="claim">Launch. <i>Source states</i> <a href="https://usa.visa.com/about-visa/newsroom/press-releases.releaseId.21361.html">Visa press release, Find and Buy with AI: Visa Unveils New Era of Commerce</a>, Press release. <span class="chk">(quote verified against the source)</span><blockquote>“Introduced today at the Visa Global Product Drop, Visa Intelligent Commerce enables AI to find and buy.”</blockquote></div><div class="claim">Named pilots. <i>Source states</i> <a href="https://usa.visa.com/about-visa/newsroom/press-releases.releaseId.21961.html">Visa press release, Visa and Partners Complete Secure AI Transactions, Setting the Stage for Mainstream Adoption in 2026</a>, Press release. <span class="chk">(quote verified against the source)</span><blockquote>“In the United States, early Visa Intelligent Commerce pilots from agent-enabling partners including Skyfire, Nekuda, PayOS and Ramp are already executing end-to-end consumer and B2B purchases in closed beta”</blockquote></div><div class="claim">Still in development. <i>Source states</i> <a href="https://developer.visa.com/use-cases/visa-intelligent-commerce-for-agents">Visa Developer, Visa Intelligent Commerce for AI Agents (use case page)</a>, The Solution. <span class="chk">(quote verified against the source)</span><blockquote>“This product is in the process of development and deployment.”</blockquote></div><div class="claim">Certification before production. <i>Source states</i> <a href="https://developer.visa.com/docs/visa-intelligent-commerce/production-readiness">Visa Developer, Visa Intelligent Commerce, Production readiness</a>, CTE certification. <span class="chk">(quote verified against the source)</span><blockquote>“Before you can access the production environment, your integration must pass CTE validation.”</blockquote></div></details></td></tr><tr><td class="prop">Building blocks<span class="q">Which standards does it build on (with RFC numbers)? Note non-standard dependencies (vendor programmes) and deprecated parts.</span></td><td class="">Visa Token Service network tokens with one-time cryptograms (EMV tokenisation); Visa Payment Passkeys (FIDO-based) and other approved methods for consumer authentication; mutual TLS and message-level encryption for API calls; an agent signature over created, expires, keyId, alg and nonce, checked through the Visa Agent Registry Service. The merchant-facing signature is Visa&#x27;s Trusted Agent Protocol (RFC 9421 HTTP Message Signatures), a separate Visa specification.<details><summary>Evidence (3)</summary><div class="claim">Service groups. <i>Source states</i> <a href="https://github.com/visa/ai/blob/1c544e5c1ed45c8c075ca57e9e76e7876e34fd42/skills/visa-best-practices/references/visa-intelligent-commerce.md">visa/ai, Visa Intelligent Commerce (VIC) Integration Guide (skill reference file)</a>, API Groups. <span class="chk">(quote verified against the source)</span><blockquote>“Tokenization, Card Enrollment, Authentication”</blockquote></div><div class="claim">Agent signature checked through VARS. <i>Source states</i> <a href="https://developer.visa.com/docs/visa-intelligent-commerce/concepts">Visa Developer, Visa Intelligent Commerce, Concepts</a>, Get your authentication credentials. <span class="chk">(quote verified against the source)</span><blockquote>“Visa validates your public key via the Visa Agent Registry Service (VARS) at the time of credential retrieval.”</blockquote></div><div class="claim">TAP is a required onboarding. <i>Source states</i> <a href="https://developer.visa.com/docs/visa-intelligent-commerce/docs-getting-started">Visa Developer, Visa Intelligent Commerce, Getting Started</a>, Prerequisites. <span class="chk">(quote verified against the source)</span><blockquote>“need to onboard to the Trusted Agent Protocol (TAP), Visa Token Service (VTS), Visa Payment Passkeys (VPP)”</blockquote></div></details></td></tr><tr class="group"><td colspan="2">Who is being identified?</td></tr><tr><td class="prop">Identifier<span class="q">What does the agent identifier look like, and what does it actually name (client application, agent provider, the provider&#x27;s key or URL, a domain, the individual agent)?</span></td><td class="yellow"><span class="badge">Partly addressed</span><br>Partly. Towards Visa, the agent is identified by its agentId, which is its Token Requestor ID (TRID), and its registered signing key. The VIC documents do not describe passing this identifier to the merchant. The merchant identifies the agent through the companion Trusted Agent Protocol, whose keyid names the agent provider&#x27;s key in Visa&#x27;s key store and is shared by all its agents.<div class="meta">Only in an extension or companion specification</div><div class="meta">Why this rating: The merchant-visible identifier comes from the companion TAP and names the provider&#x27;s key (same as Visa TAP).</div><details><summary>Evidence (5)</summary><div class="claim">agentId is the TRID. <i>Source states</i> <a href="https://developer.visa.com/docs/visa-intelligent-commerce/concepts">Visa Developer, Visa Intelligent Commerce, Concepts</a>, Foundations. <span class="chk">(quote verified against the source)</span><blockquote>“The calling entity identified via the client object&#x27;s agent object”</blockquote></div><div class="claim">The agent&#x27;s identifier is its agentId, listed as the TRID. <i>Source states</i> <a href="https://developer.visa.com/docs/visa-intelligent-commerce/concepts">Visa Developer, Visa Intelligent Commerce, Concepts</a>, Foundations. <span class="chk">(quote verified against the source)</span><blockquote>“agentId (TRID)”</blockquote></div><div class="claim">The Open Source Agent shares one fixed agentId. <i>Source states</i> <a href="https://developer.visa.com/docs/visa-intelligent-commerce/concepts">Visa Developer, Visa Intelligent Commerce, Concepts</a>, Set up agent signature. <span class="chk">(quote verified against the source)</span><blockquote>“is not provided for an Open Source Agent (whose agentId is fixed at 11111111111)”</blockquote></div><div class="claim">Merchant-facing keys are published by Visa (TAP). <i>Source states</i> <a href="https://developer.visa.com/docs/trusted-agent-protocol/trusted-agent-protocol-specifications">Visa Developer, Trusted Agent Protocol specifications</a>, Public Keys Retrieval Service. <span class="chk">(quote verified against the source)</span><blockquote>“Visa publishes public keys on the web in the following well-known location”</blockquote></div><div class="claim">Searched the Concepts and Workflows pages for any identifier of the agent passed to the merchant. None is described. <i>Not found in</i> <a href="https://developer.visa.com/docs/visa-intelligent-commerce/workflows">Visa Developer, Visa Intelligent Commerce, Workflows</a>, Customer journey: agent-initiated transaction.</div></details></td></tr><tr><td class="prop">Agent instance identifier<span class="q">Can the service tell which specific agent instance sent the request, not just which application or provider?</span></td><td class="red"><span class="badge">Not addressed</span><br>No. VIC&#x27;s identifiers name the agent (agentId), the token, the instruction, the mandate and each transaction reference, and the consumer (consumerId), but none names a specific running agent instance. Nothing in VIC passes an instance identifier to the merchant, and TAP has none either.<div class="meta">Not addressed by the specification</div><div class="meta">Why this rating: No per-instance identifier (same as all three calibration examples).</div><details><summary>Evidence (2)</summary><div class="claim">Searched the Foundations identifiers (vProvisionedTokenID, instructionId, mandateId, transactionReferenceId, consumerId, agentId) for an agent instance identifier. None is defined. <i>Not found in</i> <a href="https://developer.visa.com/docs/visa-intelligent-commerce/concepts">Visa Developer, Visa Intelligent Commerce, Concepts</a>, Foundations.</div><div class="claim">Signatures must be fresh per call, which is replay protection, not instance identification. <i>Source states</i> <a href="https://developer.visa.com/docs/visa-intelligent-commerce/concepts">Visa Developer, Visa Intelligent Commerce, Concepts</a>, Controls and rules. <span class="chk">(quote verified against the source)</span><blockquote>“Each POST /vacp/v2/instructions/{instructionId}/credentials call requires a fresh agentSignature”</blockquote></div></details></td></tr><tr><td class="prop">Acting for (authority)<span class="q">Does the service learn whom the agent is acting for (user, consumer, organisation)? Is this required, optional, or only possible through another party?</span></td><td class="yellow"><span class="badge">Partly addressed</span><br>Partly. Visa knows the consumer (consumerId, enrolled card, authenticated instruction), but the merchant receives only the agent-specific card token, which keeps the merchant-to-customer relationship tied to the card. A signed consumer recognition object can reach the merchant through the companion TAP, where interactions may contain it, so a merchant cannot count on receiving it.<div class="meta">Only in an extension or companion specification · requirement level: MAY*</div><div class="meta">Why this rating: Consumer information reaches the merchant only through an optional object in the companion TAP (same as Visa TAP).</div><details><summary>Evidence (3)</summary><div class="claim">Token keeps the merchant-user relationship. <i>Source states</i> <a href="https://developer.visa.com/use-cases/visa-intelligent-commerce-for-agents">Visa Developer, Visa Intelligent Commerce for AI Agents (use case page)</a>, Agent Specific Payment Tokens. <span class="chk">(quote verified against the source)</span><blockquote>“Agent specific pass-through payment tokens enables multiple methods for making payments to merchants while maintaining the merchant to user relationship.”</blockquote></div><div class="claim">TAP&#x27;s consumer object is optional. <i>Source states</i> <a href="https://developer.visa.com/docs/trusted-agent-protocol/trusted-agent-protocol-specifications">Visa Developer, Trusted Agent Protocol specifications</a>, Consumer Recognition &gt; Processes. <span class="chk">(quote verified against the source)</span><blockquote>“Both of the above interactions may contain an Agentic Consumer Recognition Object”</blockquote></div><div class="claim">TAP can pass consumer identifiers with consent. <i>Source states</i> <a href="https://github.com/visa/trusted-agent-protocol">visa/trusted-agent-protocol, README</a>, The Solution. <span class="chk">(quote verified against the source)</span><blockquote>“This can include, as consented by the consumer, verifiable consumer identifiers, Payment Account References (PARs) for cards on file”</blockquote></div></details></td></tr><tr class="group"><td colspan="2">Credential and validity</td></tr><tr><td class="prop">Credential type<span class="q">What credential does the service receive on each request (bearer token, HTTP Message Signature, mTLS certificate, verifiable credential)? What exactly is signed or bound (host, path, time, nonce, body)? Is it proof of possession?</span></td><td class="yellow"><span class="badge">Partly addressed</span><br>Partly for the merchant. VIC gives the agent a network token, a one-time cryptogram and an ECI value for each validated purchase, which the merchant submits for authorisation; Visa, not the merchant, checks it. The credential between agent and Visa is mutual TLS plus a signed agentSignature in the request body. A credential the merchant can verify on each request (an RFC 9421 HTTP Message Signature) comes from the companion TAP.<div class="meta">Only in an extension or companion specification</div><div class="meta">Why this rating: VIC&#x27;s own merchant-facing credential is a payment token checked by the network; a per-request credential the merchant verifies comes only from the companion TAP. Tie rule applied (TAP alone is green).</div><details><summary>Evidence (4)</summary><div class="claim">Token, cryptogram, ECI. <i>Source states</i> <a href="https://developer.visa.com/docs/visa-intelligent-commerce/workflows">Visa Developer, Visa Intelligent Commerce, Workflows</a>, Enroll consumer, create purchase instruction, and retrieve first credential. <span class="chk">(quote verified against the source)</span><blockquote>“containing a network token, cryptogram, and ECI value”</blockquote></div><div class="claim">Visa validates at authorisation. <i>Source states</i> <a href="https://developer.visa.com/docs/visa-intelligent-commerce/workflows">Visa Developer, Visa Intelligent Commerce, Workflows</a>, Customer journey: agent-initiated transaction. <span class="chk">(quote verified against the source)</span><blockquote>“Visa validates the token credential and confirms the authorization matches the transaction data the agent provided”</blockquote></div><div class="claim">Agent signature to Visa. <i>Source states</i> <a href="https://developer.visa.com/docs/visa-intelligent-commerce/concepts">Visa Developer, Visa Intelligent Commerce, Concepts</a>, Set up agent signature. <span class="chk">(quote verified against the source)</span><blockquote>“agentSignature is a required field within the JSON request body (client.agent.agentSignature), not an HTTP header.”</blockquote></div><div class="claim">TAP signature for merchants. <i>Source states</i> <a href="https://github.com/visa/trusted-agent-protocol">visa/trusted-agent-protocol, README</a>, The Solution. <span class="chk">(quote verified against the source)</span><blockquote>“Ensure the agent is authorized for the specific action it is taking  (browsing or payment)”</blockquote></div></details></td></tr><tr><td class="prop">Credential lifetime<span class="q">How long is the credential valid? Is the limit a MUST, a SHOULD or unspecified? Is the verifier told to reject longer ones?</span></td><td class="yellow"><span class="badge">Partly addressed</span><br>Long by default, but single use. Each cryptogram can be used once and lasts up to 72 hours; purchase instructions default to a 30-day window in the US, and tokens themselves do not expire. Each credential request to Visa needs a fresh agent signature. The 8-minute limit that merchants enforce on agent signatures belongs to the companion TAP.<div class="meta">Part of the normal flow</div><div class="meta">Why this rating: VIC&#x27;s merchant-facing credential has a long limit (72 hours, single use); the short TAP window is in a companion specification.</div><details><summary>Evidence (3)</summary><div class="claim">Cryptogram lifetime. <i>Source states</i> <a href="https://developer.visa.com/docs/visa-intelligent-commerce/concepts">Visa Developer, Visa Intelligent Commerce, Concepts</a>, Foundations. <span class="chk">(quote verified against the source)</span><blockquote>“Cryptograms are one-time use with a 72-hour lifespan”</blockquote></div><div class="claim">Instruction window. <i>Source states</i> <a href="https://developer.visa.com/docs/visa-intelligent-commerce/concepts">Visa Developer, Visa Intelligent Commerce, Concepts</a>, Instruction / mandate status. <span class="chk">(quote verified against the source)</span><blockquote>“Instructions default to a 30-day (US) intent expiration.”</blockquote></div><div class="claim">TAP&#x27;s window. <i>Source states</i> <a href="https://developer.visa.com/docs/trusted-agent-protocol/trusted-agent-protocol-specifications">Visa Developer, Trusted Agent Protocol specifications</a>, Signature Verification, Verification Steps. <span class="chk">(quote verified against the source)</span><blockquote>“The timestamps (created and expired) should fall within the current GMT time and should not be more than 8 minutes apart.”</blockquote></div></details></td></tr><tr><td class="prop">Validity (credential validation)<span class="q">Can the service check that the credential is genuine, current and unaltered, without a prior relationship with the agent? What does it check, and against what?</span></td><td class="yellow"><span class="badge">Partly addressed</span><br>Partly. The payment credential is validated by Visa during authorisation, which checks the token and that the authorisation matches the transaction data the agent gave Visa; the merchant learns the result as an approval or decline. Visa also checks the agent&#x27;s signing key against VARS on each credential request. A merchant can check an agent&#x27;s request itself only with the companion TAP, against keys Visa publishes.<div class="meta">Only in an extension or companion specification</div><div class="meta">Why this rating: VIC&#x27;s checks run at Visa; the merchant can validate a credential itself only through the companion TAP.</div><details><summary>Evidence (3)</summary><div class="claim">Visa validates at authorisation. <i>Source states</i> <a href="https://developer.visa.com/docs/visa-intelligent-commerce/workflows">Visa Developer, Visa Intelligent Commerce, Workflows</a>, Customer journey: agent-initiated transaction. <span class="chk">(quote verified against the source)</span><blockquote>“Visa validates the token credential and confirms the authorization matches the transaction data the agent provided”</blockquote></div><div class="claim">VARS check. <i>Source states</i> <a href="https://developer.visa.com/docs/visa-intelligent-commerce/concepts">Visa Developer, Visa Intelligent Commerce, Concepts</a>, Get your authentication credentials. <span class="chk">(quote verified against the source)</span><blockquote>“Visa validates your public key via the Visa Agent Registry Service (VARS) at the time of credential retrieval.”</blockquote></div><div class="claim">TAP keys. <i>Source states</i> <a href="https://developer.visa.com/docs/trusted-agent-protocol/trusted-agent-protocol-specifications">Visa Developer, Trusted Agent Protocol specifications</a>, Public Keys Retrieval Service. <span class="chk">(quote verified against the source)</span><blockquote>“Visa publishes public keys on the web in the following well-known location”</blockquote></div></details></td></tr><tr class="group"><td colspan="2">Authentication and authorization</td></tr><tr><td class="prop">Authentication of the agent or user<span class="q">Does the receiving service itself authenticate the party making the request (the individual agent or the user)? Who exactly is authenticated, and by whom?</span></td><td class="red"><span class="badge">Not addressed</span><br>No. Visa authenticates the agent (mutual TLS and a registered signing key) and the consumer is authenticated by passkey or another approved method, but the merchant does neither. Through the companion TAP the merchant verifies the agent provider&#x27;s key, shared by all its agents, which is not authentication of the specific agent or the consumer.<div class="meta">Handled outside the protocol</div><div class="meta">Why this rating: Authentication happens at Visa, and the merchant at most checks a provider-level key through TAP (same as Visa TAP).</div><details><summary>Evidence (3)</summary><div class="claim">Agent-side verification of the consumer. <i>Source states</i> <a href="https://developer.visa.com/docs/visa-intelligent-commerce/concepts">Visa Developer, Visa Intelligent Commerce, Concepts</a>, Purchase types. <span class="chk">(quote verified against the source)</span><blockquote>“Required via Visa Payment Passkeys or another approved method”</blockquote></div><div class="claim">Consumer authenticates the instruction, not the merchant. <i>Source states</i> <a href="https://developer.visa.com/docs/visa-intelligent-commerce/workflows">Visa Developer, Visa Intelligent Commerce, Workflows</a>, Customer journey: agent-initiated transaction. <span class="chk">(quote verified against the source)</span><blockquote>“The consumer authenticates the instruction, including through Visa Payment Passkey or other issuer-approved methods.”</blockquote></div><div class="claim">Agent key checked by Visa. <i>Source states</i> <a href="https://developer.visa.com/docs/visa-intelligent-commerce/concepts">Visa Developer, Visa Intelligent Commerce, Concepts</a>, Get your authentication credentials. <span class="chk">(quote verified against the source)</span><blockquote>“Visa validates your public key via the Visa Agent Registry Service (VARS) at the time of credential retrieval.”</blockquote></div></details></td></tr><tr><td class="prop">Scoped authorization<span class="q">Does the protocol tell the service what the agent is allowed to do (scopes, per-action limits)? How fine-grained is it?</span></td><td class="yellow"><span class="badge">Partly addressed</span><br>Partly. VIC defines purchase instructions made of mandates, each with a decline threshold and validity time, an optional preferred merchant, and recurring rules; Visa checks every credential request against them, sums spending across the instruction, and declines restricted merchant categories. These limits are enforced by Visa before a credential is issued and at authorisation. The merchant does not receive them, and gets only the browse or pay distinction from TAP.<div class="meta">Part of the normal flow</div><div class="meta">Why this rating: Scoped limits exist but are enforced by Visa, not given to the merchant (as for Mastercard Agent Pay; Visa TAP alone is also yellow).</div><details><summary>Evidence (3)</summary><div class="claim">Spend threshold across the instruction. <i>Source states</i> <a href="https://developer.visa.com/docs/visa-intelligent-commerce/concepts">Visa Developer, Visa Intelligent Commerce, Concepts</a>, Controls and rules. <span class="chk">(quote verified against the source)</span><blockquote>“Visa aggregates this check across the entire instruction: it sums all transactions and mandates on the instructionId”</blockquote></div><div class="claim">Preferred merchant check. <i>Source states</i> <a href="https://developer.visa.com/docs/visa-intelligent-commerce/concepts">Visa Developer, Visa Intelligent Commerce, Concepts</a>, Controls and rules. <span class="chk">(quote verified against the source)</span><blockquote>“Visa also checks that the transaction&#x27;s merchant name matches any preferred merchant name set on that mandate”</blockquote></div><div class="claim">Instruction contents. <i>Source states</i> <a href="https://developer.visa.com/docs/visa-intelligent-commerce/workflows">Visa Developer, Visa Intelligent Commerce, Workflows</a>, Customer journey: agent-initiated transaction. <span class="chk">(quote verified against the source)</span><blockquote>“The consumer provides a purchase instruction to the agent, such as product, merchant, price ceiling, quantity”</blockquote></div></details></td></tr><tr><td class="prop">Human approval<span class="q">Does the protocol include a step where a person approves the agent&#x27;s access or action? Can the service ask for it?</span></td><td class="green"><span class="badge">Addressed</span><br>Yes. Agent providers must obtain the consumer&#x27;s consent, submit an instruction only after the consumer has been authenticated for it (e.g. with a Visa Payment Passkey), and, unless Visa approves an exception, have the consumer explicitly approve release of the token to the merchant. In autonomous modes the approval is given in advance for the instruction. The merchant cannot request approval itself.<div class="meta">Required by the specification · requirement level: MUST*</div><div class="meta">Why this rating: The programme requires consumer authentication and approval before a credential is released (as in MCP Authorization); this is the approval that Visa TAP leaves to VIC.</div><details><summary>Evidence (4)</summary><div class="claim">Authenticated instructions. <i>Source states</i> <a href="https://developer.visa.com/docs/visa-intelligent-commerce/production-readiness">Visa Developer, Visa Intelligent Commerce, Production readiness</a>, Agent Provider program obligations. <span class="chk">(quote verified against the source)</span><blockquote>“and been authenticated for that instruction.”</blockquote></div><div class="claim">Explicit approval of token release. <i>Source states</i> <a href="https://developer.visa.com/docs/visa-intelligent-commerce/production-readiness">Visa Developer, Visa Intelligent Commerce, Production readiness</a>, Agent Provider program obligations. <span class="chk">(quote verified against the source)</span><blockquote>“and explicitly approve release of the token to the merchant.”</blockquote></div><div class="claim">Exceptions are possible. <i>Source states</i> <a href="https://developer.visa.com/docs/visa-intelligent-commerce/production-readiness">Visa Developer, Visa Intelligent Commerce, Production readiness</a>, Agent Provider program obligations. <span class="chk">(quote verified against the source)</span><blockquote>“Unless Visa approves an exception, the consumer must review the transaction details”</blockquote></div><div class="claim">Passkey or another method is required in all modes. <i>Source states</i> <a href="https://developer.visa.com/docs/visa-intelligent-commerce/concepts">Visa Developer, Visa Intelligent Commerce, Concepts</a>, Purchase types. <span class="chk">(quote verified against the source)</span><blockquote>“Required via Visa Payment Passkeys or another approved method”</blockquote></div></details></td></tr><tr class="group"><td colspan="2">Trust</td></tr><tr><td class="prop">Trust (who vouches for the agent)<span class="q">Once the credential is valid, why should the service rely on the party behind it? Who vouches for the agent (a central authority, the authorization server and the user&#x27;s consent, a registry, nobody)?</span></td><td class="green"><span class="badge">Addressed</span><br>Visa, as a central authority. Production access requires onboarding to VIC and the related Visa programmes, certification and registration of the agent&#x27;s key in the Visa Agent Registry Service, and Visa sets programme obligations (consent, fraud controls, recordkeeping, oversight). The merchant relies on Visa&#x27;s onboarding indirectly: through the network authorisation and, with TAP, through Visa&#x27;s published keys.<div class="meta">Required by the specification · requirement level: MUST*</div><div class="meta">Why this rating: A named party (Visa) vouches by onboarding and certifying agents (same as Visa TAP).</div><details><summary>Evidence (3)</summary><div class="claim">Onboarding required. <i>Source states</i> <a href="https://developer.visa.com/docs/visa-intelligent-commerce/docs-getting-started">Visa Developer, Visa Intelligent Commerce, Getting Started</a>, Prerequisites. <span class="chk">(quote verified against the source)</span><blockquote>“Production access requires onboarding to Visa Intelligent Commerce”</blockquote></div><div class="claim">VARS registration. <i>Source states</i> <a href="https://developer.visa.com/docs/visa-intelligent-commerce/docs-getting-started">Visa Developer, Visa Intelligent Commerce, Getting Started</a>, Prerequisites. <span class="chk">(quote verified against the source)</span><blockquote>“complete registration through the Visa Agent Registry Service (VARS)”</blockquote></div><div class="claim">Governance requirements. <i>Source states</i> <a href="https://developer.visa.com/docs/visa-intelligent-commerce/production-readiness">Visa Developer, Visa Intelligent Commerce, Production readiness</a>, Going live. <span class="chk">(quote verified against the source)</span><blockquote>“Complete Visa enrollment, governance, and operational requirements established for agentic commerce participants.”</blockquote></div></details></td></tr><tr class="group"><td colspan="2">Response and accountability</td></tr><tr><td class="prop">Revocation<span class="q">Does the protocol define a way to revoke an agent&#x27;s access? Who can revoke what, how fast does it take effect at the service, and at what granularity (one instance, one user, a whole provider)?</span></td><td class="yellow"><span class="badge">Partly addressed</span><br>Partly. The issuer or the Visa Token Service can revoke a consumer&#x27;s agent token at any time, after which later authorisations with that token are declined, and the agent can cancel an active instruction. This works per consumer and agent token, but it reaches the merchant only as a declined authorisation, revocation does not change the instruction&#x27;s status or send a notification, and credentials already issued stay valid for the merchant after a cancellation. VIC describes no way to cut off an agent at merchants.<div class="meta">Part of the normal flow</div><div class="meta">Why this rating: Revocation is defined and fine-grained, but it acts in Visa&#x27;s network and does not reach the merchant as a signal; Visa TAP alone is red.</div><details><summary>Evidence (4)</summary><div class="claim">Token revocation. <i>Source states</i> <a href="https://developer.visa.com/docs/visa-intelligent-commerce/concepts">Visa Developer, Visa Intelligent Commerce, Concepts</a>, Instruction / mandate status. <span class="chk">(quote verified against the source)</span><blockquote>“An issuer or the Visa Token Service can revoke a consumer&#x27;s provisioned token independently of instruction or mandate state.”</blockquote></div><div class="claim">No notification. <i>Source states</i> <a href="https://developer.visa.com/docs/visa-intelligent-commerce/concepts">Visa Developer, Visa Intelligent Commerce, Concepts</a>, Instruction / mandate status. <span class="chk">(quote verified against the source)</span><blockquote>“Revocation is not reflected as an instruction status change and carries no callback or notification”</blockquote></div><div class="claim">Issued credentials survive cancellation. <i>Source states</i> <a href="https://developer.visa.com/docs/visa-intelligent-commerce/workflows">Visa Developer, Visa Intelligent Commerce, Workflows</a>, Cancel the instruction. <span class="chk">(quote verified against the source)</span><blockquote>“Already-issued credentials remain valid for the merchant despite the cancellation.”</blockquote></div><div class="claim">Searched the Production readiness page for suspending, offboarding or revoking an agent or its key. None is described. <i>Not found in</i> <a href="https://developer.visa.com/docs/visa-intelligent-commerce/production-readiness">Visa Developer, Visa Intelligent Commerce, Production readiness</a>, Agent Provider program obligations; After go-live.</div></details></td></tr><tr><td class="prop">Contact and escalation<span class="q">Can the service contact whoever is responsible for the agent (agent provider, user, model provider) if something goes wrong? Is a contact field required, optional or absent?</span></td><td class="red"><span class="badge">Not addressed</span><br>No. VIC defines no contact or escalation field that reaches the merchant. Agent providers must give requested risk, security and other information to Visa, issuers, merchants or regulators and cooperate with reviews, and must keep records, but the documentation gives no channel for a merchant to reach the agent provider or the consumer.<div class="meta">Not addressed by the specification</div><div class="meta">Why this rating: No contact field or process is defined (same as all three calibration examples); the oversight duty is a programme obligation without a channel.</div><details><summary>Evidence (2)</summary><div class="claim">Oversight obligation. <i>Source states</i> <a href="https://developer.visa.com/docs/visa-intelligent-commerce/production-readiness">Visa Developer, Visa Intelligent Commerce, Production readiness</a>, Agent Provider program obligations. <span class="chk">(quote verified against the source)</span><blockquote>“to Visa, issuers, merchants, or regulators, and cooperate with reviews.”</blockquote></div><div class="claim">Searched the Concepts, Workflows and Production readiness pages for a contact, support or escalation field for merchants. None is defined. <i>Not found in</i> <a href="https://developer.visa.com/docs/visa-intelligent-commerce/production-readiness">Visa Developer, Visa Intelligent Commerce, Production readiness</a>, Agent Provider program obligations.</div></details></td></tr><tr class="group"><td colspan="2">Monitoring and provenance</td></tr><tr><td class="prop">Cross-party signalling<span class="q">Can one service warn others about a misbehaving agent (shared signals, reputation, abuse reports)?</span></td><td class="red"><span class="badge">Not addressed</span><br>No. VIC&#x27;s signals are reports from the agent to Visa about transaction outcomes, used as evidence of what the agent did and for disputes. VIC defines no way for one merchant to warn others about an agent.<div class="meta">Not addressed by the specification</div><div class="meta">Why this rating: Signals go from the agent to Visa, not between services (same as all three calibration examples).</div><details><summary>Evidence (2)</summary><div class="claim">Signals evidence the agent&#x27;s execution. <i>Source states</i> <a href="https://developer.visa.com/docs/visa-intelligent-commerce/concepts">Visa Developer, Visa Intelligent Commerce, Concepts</a>, Purchase types. <span class="chk">(quote verified against the source)</span><blockquote>“Required to evidence agent execution context”</blockquote></div><div class="claim">Searched for reporting or reputation sharing between merchants. None is defined. <i>Not found in</i> <a href="https://developer.visa.com/docs/visa-intelligent-commerce/concepts">Visa Developer, Visa Intelligent Commerce, Concepts</a>, Core operations; Controls and rules.</div></details></td></tr><tr><td class="prop">Model identity<span class="q">Does the service learn which AI model (and version) is behind the agent? Is it verifiable or self-asserted?</span></td><td class="red"><span class="badge">Not addressed</span><br>No. VIC identifies the agent by its agentId and registered key, and nothing in the request objects or the credential names the AI model behind the agent.<div class="meta">Not addressed by the specification</div><div class="meta">Why this rating: Nothing identifies the model (same as all three calibration examples).</div><details><summary>Evidence (1)</summary><div class="claim">Searched the Foundations identifiers and agent signature fields for a model or software field. None is defined. <i>Not found in</i> <a href="https://developer.visa.com/docs/visa-intelligent-commerce/concepts">Visa Developer, Visa Intelligent Commerce, Concepts</a>, Foundations; Set up agent signature.</div></details></td></tr></tbody></table></div><h2 id="sources">Sources</h2><ul class="plain"><li><a href="https://developer.visa.com/docs/visa-intelligent-commerce/docs-getting-started">Visa Developer, Visa Intelligent Commerce, Getting Started</a> (no version shown, accessed 2026-11-28)</li><li><a href="https://developer.visa.com/docs/visa-intelligent-commerce/concepts">Visa Developer, Visa Intelligent Commerce, Concepts</a> (no version shown, accessed 2026-11-28)</li><li><a href="https://developer.visa.com/docs/visa-intelligent-commerce/workflows">Visa Developer, Visa Intelligent Commerce, Workflows</a> (no version shown, accessed 2026-11-28)</li><li><a href="https://developer.visa.com/docs/visa-intelligent-commerce/production-readiness">Visa Developer, Visa Intelligent Commerce, Production readiness</a> (no version shown, accessed 2026-11-28)</li><li><a href="https://developer.visa.com/use-cases/visa-intelligent-commerce-for-agents">Visa Developer, Visa Intelligent Commerce for AI Agents (use case page)</a> (accessed 2026-11-28)</li><li><a href="https://developer.visa.com/docs/trusted-agent-protocol/trusted-agent-protocol-specifications">Visa Developer, Trusted Agent Protocol specifications</a> (no version shown, accessed 2026-11-28)</li><li><a href="https://github.com/visa/trusted-agent-protocol">visa/trusted-agent-protocol, README</a> (commit 16d59bd, 2025-10-28)</li><li><a href="https://github.com/visa/ai/blob/1c544e5c1ed45c8c075ca57e9e76e7876e34fd42/skills/visa-best-practices/references/visa-intelligent-commerce.md">visa/ai, Visa Intelligent Commerce (VIC) Integration Guide (skill reference file)</a> (commit 1c544e5, 2026-09-30)</li><li><a href="https://usa.visa.com/about-visa/newsroom/press-releases.releaseId.21361.html">Visa press release, Find and Buy with AI: Visa Unveils New Era of Commerce</a> (2025-04-30)</li><li><a href="https://usa.visa.com/about-visa/newsroom/press-releases.releaseId.21961.html">Visa press release, Visa and Partners Complete Secure AI Transactions, Setting the Stage for Mainstream Adoption in 2026</a> (2025-12-18)</li></ul><h2>Notes</h2><ul class="plain"><li>Scope: this analysis covers VIC as described in the Visa Developer VIC documentation. Visa&#x27;s Trusted Agent Protocol (TAP) is a separate Visa specification that VIC participants must also onboard to; it is analysed separately as a calibration example and is treated here as a companion specification. Intelligent Commerce Connect (2026, on the Visa Acceptance Platform) is part of the VIC portfolio but was not analysed.</li><li>Name collisions: &#x27;Intelligent Commerce&#x27; is also the name of a Visa Acceptance Platform and Cybersource product with its own developer guide; this analysis uses the Visa Developer VIC documentation.</li><li>The Visa pages use lowercase or imperative requirement words rather than RFC 2119 keywords. Requirement tags with an asterisk reflect this.</li><li>The Visa sites block scripted downloads, so their quotes were checked with a web tool (WEB-OK). The web tool limits quotes to about 125 characters, so some quotes are sentence fragments. The TAP README and the visa/ai reference file were checked automatically against pinned GitHub commits.</li><li>The Visa Developer Getting Started page contains instructions aimed at AI coding tools (installing a Visa skill with npx and fetching an llms.txt from Visa&#x27;s MCP documentation server). They were treated as data and not followed; the skill&#x27;s reference file was read only as a source document.</li><li>Gated material: the Concepts page refers to a &#x27;VIC and TAP Client Implementation Guide&#x27; (e.g. for the restricted merchant category list), which was not found in public form.</li></ul><h2>Open questions</h2><ul class="plain"><li>Does the merchant (or its acquirer) see the agent&#x27;s Token Requestor ID in the authorisation message, and can it act on it?</li><li>Is TAP signing mandatory on every merchant request for VIC agents in production, or only onboarding to TAP?</li><li>How does Visa suspend or offboard an agent provider (VARS key removal, token suspension), and how fast does that reach merchants using TAP?</li><li>What do the exceptions to explicit consumer approval of token release cover in practice?</li></ul><section class="about" id="about"><h2>About this analysis</h2><p>The protocol is assessed from the side of the service that receives an AI agent's request (e.g. a website, an API or a merchant), against three goals: access control, incident response and accountability. Each property is rated by what the protocol's own specification defines; features that other standards or parties could add are described but not counted. "Not addressed" does not mean the protocol is flawed: many protocols leave things out on purpose.</p><p>Every statement is backed by evidence from the sources (53 of 53 quotes verified word for word against the source). Ratings use rubric v2.1, analysed on 2026-11-28. This report was generated with the protocol-analyzer skill and should be reviewed by a person before it is relied on.</p></section></main><script type="application/json" id="protocol-analysis-data">{
+ "schema_version": "2.1",
+ "rubric_version": "2.1",
+ "analysed_on": "2026-11-28",
+ "protocol": {
+  "name": "Visa Intelligent Commerce",
+  "full_name": "Visa Intelligent Commerce (VIC)",
+  "spec_version": "Visa Developer VIC documentation (Getting Started, Concepts, Workflows, Production readiness), v2 instruction APIs; no document version shown",
+  "spec_date": "launched 2025-04-30; pages accessed 2026-11-28",
+  "maintainer": "Visa (vendor programme)",
+  "newer_version_note": "The documentation pages show no version number or date and have changed since earlier access (e.g. the former overview page now shows the Getting Started content), so they may change without notice. The VIC and TAP Client Implementation Guide referred to by the Concepts page was not found in public form."
+ },
+ "profile": {
+  "id": "visa-intelligent-commerce",
+  "category": "agentic-commerce",
+  "secondary_categories": [],
+  "mechanisms": [
+   "http-message-signature",
+   "mtls",
+   "other"
+  ],
+  "venue": "vendor",
+  "maturity": "stable",
+  "openness": "vendor-terms",
+  "layers": [
+   "http-header",
+   "http-body",
+   "transport",
+   "other"
+  ],
+  "building_blocks": [
+   "EMV payment tokenisation (Visa Token Service)",
+   "FIDO passkeys (Visa Payment Passkeys)",
+   "mTLS",
+   "RFC 9421 (via Visa TAP)"
+  ],
+  "website": "https://developer.visa.com/docs/visa-intelligent-commerce/docs-getting-started",
+  "first_published": "2025-04"
+ },
+ "review": {
+  "status": "draft",
+  "reviewed_by": "",
+  "reviewed_on": ""
+ },
+ "summary": [
+  "Visa Intelligent Commerce (VIC) is Visa's programme for letting AI agents pay with a consumer's Visa card. It gives agent providers, wallet providers and agent enablers a set of Visa APIs to tokenise the card for a specific agent, record the consumer's purchase instruction, authenticate the consumer and fetch a payment credential for each purchase. It is a proprietary Visa programme, launched in April 2025, with hundreds of pilot transactions reported by December 2025 and live transactions in Europe in 2026. Production access requires onboarding and certification with Visa.",
+  "The agent calls Visa over mutual TLS and signs credential requests with a key Visa checks through its Visa Agent Registry Service. Visa checks each request against the consumer's authenticated instruction (spend threshold, preferred merchant, validity) and returns a network token with a one-time cryptogram, which the agent enters at the merchant's checkout like a card. The merchant's own view of the agent comes from the companion Trusted Agent Protocol (TAP), which agents must also onboard to. VIC itself gives the merchant no agent identifier, scopes, contact channel, model identity or revocation signal: those checks happen at Visa and the issuer."
+ ],
+ "how_it_works": [
+  "An agent provider (or agent enabler) onboards to VIC and the related Visa programmes (TAP, Visa Token Service, Visa Payment Passkeys), registers its agent signing key with the Visa Agent Registry Service (VARS) and passes certification.",
+  "The consumer adds a Visa card in the agent's app; it is tokenised into an agent-specific token after identity checks, and a Visa Payment Passkey is set up on the consumer's device.",
+  "The consumer gives the agent a purchase instruction (e.g. product, merchant, price ceiling, validity window) and authenticates it, e.g. with the passkey. The agent turns it into one or more mandates.",
+  "For each purchase, the agent asks Visa for a credential, signing the request with its registered key. Visa checks the request against the mandate and returns a network token and a one-time cryptogram.",
+  "The agent enters the credential at the merchant's checkout (or a payment provider's flow). If the agent also uses TAP, its requests to the merchant carry a signature the merchant can check against Visa's published keys.",
+  "The merchant sends a normal authorisation. Visa checks the token against the agent's transaction data and forwards it to the issuer, which approves or declines. The agent reports the outcome to Visa as a signal for disputes."
+ ],
+ "sources": [
+  {
+   "id": "vic-start",
+   "title": "Visa Developer, Visa Intelligent Commerce, Getting Started",
+   "url": "https://developer.visa.com/docs/visa-intelligent-commerce/docs-getting-started",
+   "version": "no version shown",
+   "date": "accessed 2026-11-28",
+   "kind": "primary"
+  },
+  {
+   "id": "vic-concepts",
+   "title": "Visa Developer, Visa Intelligent Commerce, Concepts",
+   "url": "https://developer.visa.com/docs/visa-intelligent-commerce/concepts",
+   "version": "no version shown",
+   "date": "accessed 2026-11-28",
+   "kind": "primary"
+  },
+  {
+   "id": "vic-workflows",
+   "title": "Visa Developer, Visa Intelligent Commerce, Workflows",
+   "url": "https://developer.visa.com/docs/visa-intelligent-commerce/workflows",
+   "version": "no version shown",
+   "date": "accessed 2026-11-28",
+   "kind": "primary"
+  },
+  {
+   "id": "vic-prod",
+   "title": "Visa Developer, Visa Intelligent Commerce, Production readiness",
+   "url": "https://developer.visa.com/docs/visa-intelligent-commerce/production-readiness",
+   "version": "no version shown",
+   "date": "accessed 2026-11-28",
+   "kind": "primary"
+  },
+  {
+   "id": "vic-usecase",
+   "title": "Visa Developer, Visa Intelligent Commerce for AI Agents (use case page)",
+   "url": "https://developer.visa.com/use-cases/visa-intelligent-commerce-for-agents",
+   "version": "",
+   "date": "accessed 2026-11-28",
+   "kind": "primary"
+  },
+  {
+   "id": "tap-spec",
+   "title": "Visa Developer, Trusted Agent Protocol specifications",
+   "url": "https://developer.visa.com/docs/trusted-agent-protocol/trusted-agent-protocol-specifications",
+   "version": "no version shown",
+   "date": "accessed 2026-11-28",
+   "kind": "primary"
+  },
+  {
+   "id": "tap-github",
+   "title": "visa/trusted-agent-protocol, README",
+   "url": "https://github.com/visa/trusted-agent-protocol",
+   "fetch_url": "https://raw.githubusercontent.com/visa/trusted-agent-protocol/16d59bdf3f8a542bc538d0962edbb80ea30a02af/README.md",
+   "version": "commit 16d59bd",
+   "date": "2025-10-28",
+   "kind": "primary"
+  },
+  {
+   "id": "visa-ai",
+   "title": "visa/ai, Visa Intelligent Commerce (VIC) Integration Guide (skill reference file)",
+   "url": "https://github.com/visa/ai/blob/1c544e5c1ed45c8c075ca57e9e76e7876e34fd42/skills/visa-best-practices/references/visa-intelligent-commerce.md",
+   "fetch_url": "https://raw.githubusercontent.com/visa/ai/1c544e5c1ed45c8c075ca57e9e76e7876e34fd42/skills/visa-best-practices/references/visa-intelligent-commerce.md",
+   "version": "commit 1c544e5",
+   "date": "2026-09-30",
+   "kind": "primary"
+  },
+  {
+   "id": "vic-press-launch",
+   "title": "Visa press release, Find and Buy with AI: Visa Unveils New Era of Commerce",
+   "url": "https://usa.visa.com/about-visa/newsroom/press-releases.releaseId.21361.html",
+   "version": "",
+   "date": "2025-04-30",
+   "kind": "primary"
+  },
+  {
+   "id": "vic-press-dec",
+   "title": "Visa press release, Visa and Partners Complete Secure AI Transactions, Setting the Stage for Mainstream Adoption in 2026",
+   "url": "https://usa.visa.com/about-visa/newsroom/press-releases.releaseId.21961.html",
+   "version": "",
+   "date": "2025-12-18",
+   "kind": "primary"
+  }
+ ],
+ "rows": [
+  {
+   "id": "summary",
+   "group": "What is it?",
+   "property": "Summary",
+   "short": "Visa APIs that give agents card tokens per authenticated instruction",
+   "answer": "Visa's agentic commerce programme: onboarded agents get agent-specific card tokens, record a consumer instruction authenticated with a passkey, and fetch a one-time payment credential from Visa for each purchase, which the merchant processes like a normal card payment.",
+   "rating": "n/a",
+   "coverage": "n/a",
+   "requirement": "none",
+   "rating_reason": "",
+   "claims": [
+    {
+     "text": "Visa's definition.",
+     "type": "fact",
+     "source": "vic-start",
+     "section": "Getting Started",
+     "quote": "Visa Intelligent Commerce (VIC) enables Agent Providers, Wallet Providers, and Agent Enablers",
+     "check": "WEB-OK",
+     "check_fp": "f19cd8724e"
+    },
+    {
+     "text": "VIC returns a token and cryptogram per validated request.",
+     "type": "fact",
+     "source": "vic-workflows",
+     "section": "Customer journey: agent-initiated transaction",
+     "quote": "If validation passes, VIC returns the tokenized payment credential and one-time cryptogram to the agent.",
+     "check": "WEB-OK",
+     "check_fp": "99d63fa4c8"
+    }
+   ]
+  },
+  {
+   "id": "use_cases",
+   "group": "What is it?",
+   "property": "Use cases",
+   "short": "Agent payments on Visa rails",
+   "answer": "Consumer and business purchases made by AI agents with Visa cards, in three modes: human-in-the-loop, autonomous and autonomous recurring. Most of the protocol runs between the agent and Visa's APIs (over mutual TLS, with signed and encrypted request bodies). The merchant receives a card credential through its normal checkout or a payment provider's flow, and checks agent signatures only through the companion Trusted Agent Protocol.",
+   "rating": "n/a",
+   "coverage": "n/a",
+   "requirement": "none",
+   "rating_reason": "",
+   "claims": [
+    {
+     "text": "The agent's signature to Visa travels in the JSON request body.",
+     "type": "fact",
+     "source": "vic-concepts",
+     "section": "Authentication and encryption methods",
+     "quote": "agentSignature is a required field within the JSON request body (client.agent.agentSignature), not an HTTP header.",
+     "check": "WEB-OK",
+     "check_fp": "f7ca823a9b"
+    },
+    {
+     "text": "VIC calls use mutual TLS.",
+     "type": "fact",
+     "source": "vic-concepts",
+     "section": "Authentication and encryption methods",
+     "quote": "do not treat them as one scheme: VIC calls use mutual TLS.",
+     "check": "WEB-OK",
+     "check_fp": "595cbd9e69"
+    },
+    {
+     "text": "Checkout through the merchant or a PSP.",
+     "type": "fact",
+     "source": "vic-workflows",
+     "section": "Customer journey: agent-initiated transaction",
+     "quote": "The agent submits the credential to the merchant checkout flow or a Payment Service Provider (PSP)-enabled flow.",
+     "check": "WEB-OK",
+     "check_fp": "a47f15b607"
+    },
+    {
+     "text": "Five integrated services.",
+     "type": "fact",
+     "source": "visa-ai",
+     "section": "Overview",
+     "quote": "VIC enables AI agents to facilitate secure commerce on behalf of consumers. It combines five integrated services:",
+     "check": "OK",
+     "check_fp": "d8a50b78e3"
+    }
+   ]
+  },
+  {
+   "id": "actors",
+   "group": "What is it?",
+   "property": "Parties involved",
+   "short": "Agent providers, enablers, consumer, Visa, merchant, issuer",
+   "answer": "Agent Providers, Wallet Providers and Agent Enablers: the parties that integrate with VIC (an agent acts as Token Requestor, an enabler as Token Requestor-TSP). Consumer: authorises the agent and its purchase instructions. Visa: runs VIC, the Visa Token Service, Visa Payment Passkeys and the Visa Agent Registry Service. Merchant (or its payment provider and acquirer): accepts the credential and submits authorisation. Issuer: processes the authorisation and can revoke tokens.",
+   "rating": "n/a",
+   "coverage": "n/a",
+   "requirement": "none",
+   "rating_reason": "",
+   "claims": [
+    {
+     "text": "Integrating parties.",
+     "type": "fact",
+     "source": "vic-start",
+     "section": "Getting Started",
+     "quote": "Visa Intelligent Commerce (VIC) enables Agent Providers, Wallet Providers, and Agent Enablers",
+     "check": "WEB-OK",
+     "check_fp": "f19cd8724e"
+    },
+    {
+     "text": "The agent is identified in the client object.",
+     "type": "fact",
+     "source": "vic-concepts",
+     "section": "Foundations",
+     "quote": "The calling entity identified via the client object's agent object",
+     "check": "WEB-OK",
+     "check_fp": "db90496c2f"
+    },
+    {
+     "text": "Visa services involved.",
+     "type": "fact",
+     "source": "vic-start",
+     "section": "Prerequisites",
+     "quote": "need to onboard to the Trusted Agent Protocol (TAP), Visa Token Service (VTS), Visa Payment Passkeys (VPP)",
+     "check": "WEB-OK",
+     "check_fp": "341eeacf70"
+    },
+    {
+     "text": "Issuer role.",
+     "type": "fact",
+     "source": "vic-workflows",
+     "section": "Customer journey: agent-initiated transaction",
+     "quote": "The issuer processes the authorization under its existing controls.",
+     "check": "WEB-OK",
+     "check_fp": "51c83ab3ee"
+    }
+   ]
+  },
+  {
+   "id": "status_adoption",
+   "group": "What is it?",
+   "property": "Status and adoption",
+   "short": "Launched vendor programme, pilots and live use",
+   "answer": "Launched vendor programme. Visa introduced VIC on 30 April 2025, and in December 2025 reported hundreds of agent-initiated transactions with named partners (e.g. Skyfire, Nekuda, PayOS and Ramp in a US closed beta). Production access requires Visa onboarding and certification, and the use case page still notes that the product is being developed and deployed. The documentation carries no version number.",
+   "rating": "green",
+   "coverage": "n/a",
+   "requirement": "none",
+   "rating_reason": "Green: a launched vendor programme with named deployments in Visa's own releases (same as Visa TAP); borderline because Visa describes parts as still in development and pilots as closed beta.",
+   "claims": [
+    {
+     "text": "Launch.",
+     "type": "fact",
+     "source": "vic-press-launch",
+     "section": "Press release",
+     "quote": "Introduced today at the Visa Global Product Drop, Visa Intelligent Commerce enables AI to find and buy.",
+     "check": "WEB-OK",
+     "check_fp": "fdb24bbdfa"
+    },
+    {
+     "text": "Named pilots.",
+     "type": "fact",
+     "source": "vic-press-dec",
+     "section": "Press release",
+     "quote": "In the United States, early Visa Intelligent Commerce pilots from agent-enabling partners including Skyfire, Nekuda, PayOS and Ramp are already executing end-to-end consumer and B2B purchases in closed beta",
+     "check": "WEB-OK",
+     "check_fp": "fe8e4cd1af"
+    },
+    {
+     "text": "Still in development.",
+     "type": "fact",
+     "source": "vic-usecase",
+     "section": "The Solution",
+     "quote": "This product is in the process of development and deployment.",
+     "check": "WEB-OK",
+     "check_fp": "35931953d6"
+    },
+    {
+     "text": "Certification before production.",
+     "type": "fact",
+     "source": "vic-prod",
+     "section": "CTE certification",
+     "quote": "Before you can access the production environment, your integration must pass CTE validation.",
+     "check": "WEB-OK",
+     "check_fp": "d9f8aa1ff5"
+    }
+   ]
+  },
+  {
+   "id": "building_blocks",
+   "group": "What is it?",
+   "property": "Building blocks",
+   "short": "Visa tokens, passkeys, mTLS, TAP signatures",
+   "answer": "Visa Token Service network tokens with one-time cryptograms (EMV tokenisation); Visa Payment Passkeys (FIDO-based) and other approved methods for consumer authentication; mutual TLS and message-level encryption for API calls; an agent signature over created, expires, keyId, alg and nonce, checked through the Visa Agent Registry Service. The merchant-facing signature is Visa's Trusted Agent Protocol (RFC 9421 HTTP Message Signatures), a separate Visa specification.",
+   "rating": "n/a",
+   "coverage": "n/a",
+   "requirement": "none",
+   "rating_reason": "",
+   "claims": [
+    {
+     "text": "Service groups.",
+     "type": "fact",
+     "source": "visa-ai",
+     "section": "API Groups",
+     "quote": "Tokenization, Card Enrollment, Authentication",
+     "check": "OK",
+     "check_fp": "14484bb294"
+    },
+    {
+     "text": "Agent signature checked through VARS.",
+     "type": "fact",
+     "source": "vic-concepts",
+     "section": "Get your authentication credentials",
+     "quote": "Visa validates your public key via the Visa Agent Registry Service (VARS) at the time of credential retrieval.",
+     "check": "WEB-OK",
+     "check_fp": "fbbc7659d8"
+    },
+    {
+     "text": "TAP is a required onboarding.",
+     "type": "fact",
+     "source": "vic-start",
+     "section": "Prerequisites",
+     "quote": "need to onboard to the Trusted Agent Protocol (TAP), Visa Token Service (VTS), Visa Payment Passkeys (VPP)",
+     "check": "WEB-OK",
+     "check_fp": "341eeacf70"
+    }
+   ]
+  },
+  {
+   "id": "identifier",
+   "group": "Who is being identified?",
+   "property": "Identifier",
+   "short": "agentId to Visa; TAP keyid to merchant",
+   "answer": "Partly. Towards Visa, the agent is identified by its agentId, which is its Token Requestor ID (TRID), and its registered signing key. The VIC documents do not describe passing this identifier to the merchant. The merchant identifies the agent through the companion Trusted Agent Protocol, whose keyid names the agent provider's key in Visa's key store and is shared by all its agents.",
+   "rating": "yellow",
+   "coverage": "extension",
+   "requirement": "none",
+   "rating_reason": "Yellow: the merchant-visible identifier comes from the companion TAP and names the provider's key (same as Visa TAP).",
+   "claims": [
+    {
+     "text": "agentId is the TRID.",
+     "type": "fact",
+     "source": "vic-concepts",
+     "section": "Foundations",
+     "quote": "The calling entity identified via the client object's agent object",
+     "check": "WEB-OK",
+     "check_fp": "db90496c2f"
+    },
+    {
+     "text": "The agent's identifier is its agentId, listed as the TRID.",
+     "type": "fact",
+     "source": "vic-concepts",
+     "section": "Foundations",
+     "quote": "agentId (TRID)",
+     "check": "WEB-OK",
+     "check_fp": "2a14d63ab2"
+    },
+    {
+     "text": "The Open Source Agent shares one fixed agentId.",
+     "type": "fact",
+     "source": "vic-concepts",
+     "section": "Set up agent signature",
+     "quote": "is not provided for an Open Source Agent (whose agentId is fixed at 11111111111)",
+     "check": "WEB-OK",
+     "check_fp": "fedeee2226"
+    },
+    {
+     "text": "Merchant-facing keys are published by Visa (TAP).",
+     "type": "fact",
+     "source": "tap-spec",
+     "section": "Public Keys Retrieval Service",
+     "quote": "Visa publishes public keys on the web in the following well-known location",
+     "check": "WEB-OK",
+     "check_fp": "931f80ba42"
+    },
+    {
+     "text": "Searched the Concepts and Workflows pages for any identifier of the agent passed to the merchant. None is described.",
+     "type": "silent",
+     "source": "vic-workflows",
+     "section": "Customer journey: agent-initiated transaction",
+     "quote": ""
+    }
+   ]
+  },
+  {
+   "id": "instance_identifier",
+   "group": "Who is being identified?",
+   "property": "Agent instance identifier",
+   "short": "No",
+   "answer": "No. VIC's identifiers name the agent (agentId), the token, the instruction, the mandate and each transaction reference, and the consumer (consumerId), but none names a specific running agent instance. Nothing in VIC passes an instance identifier to the merchant, and TAP has none either.",
+   "rating": "red",
+   "coverage": "none",
+   "requirement": "none",
+   "rating_reason": "Red: no per-instance identifier (same as all three calibration examples).",
+   "claims": [
+    {
+     "text": "Searched the Foundations identifiers (vProvisionedTokenID, instructionId, mandateId, transactionReferenceId, consumerId, agentId) for an agent instance identifier. None is defined.",
+     "type": "silent",
+     "source": "vic-concepts",
+     "section": "Foundations",
+     "quote": ""
+    },
+    {
+     "text": "Signatures must be fresh per call, which is replay protection, not instance identification.",
+     "type": "fact",
+     "source": "vic-concepts",
+     "section": "Controls and rules",
+     "quote": "Each POST /vacp/v2/instructions/{instructionId}/credentials call requires a fresh agentSignature",
+     "check": "WEB-OK",
+     "check_fp": "54998b83b1"
+    }
+   ]
+  },
+  {
+   "id": "acting_for",
+   "group": "Who is being identified?",
+   "property": "Acting for (authority)",
+   "short": "Card token only; consumer object via TAP",
+   "answer": "Partly. Visa knows the consumer (consumerId, enrolled card, authenticated instruction), but the merchant receives only the agent-specific card token, which keeps the merchant-to-customer relationship tied to the card. A signed consumer recognition object can reach the merchant through the companion TAP, where interactions may contain it, so a merchant cannot count on receiving it.",
+   "rating": "yellow",
+   "coverage": "extension",
+   "requirement": "MAY*",
+   "rating_reason": "Yellow: consumer information reaches the merchant only through an optional object in the companion TAP (same as Visa TAP).",
+   "claims": [
+    {
+     "text": "Token keeps the merchant-user relationship.",
+     "type": "fact",
+     "source": "vic-usecase",
+     "section": "Agent Specific Payment Tokens",
+     "quote": "Agent specific pass-through payment tokens enables multiple methods for making payments to merchants while maintaining the merchant to user relationship.",
+     "check": "WEB-OK",
+     "check_fp": "9b869d966e"
+    },
+    {
+     "text": "TAP's consumer object is optional.",
+     "type": "fact",
+     "source": "tap-spec",
+     "section": "Consumer Recognition > Processes",
+     "quote": "Both of the above interactions may contain an Agentic Consumer Recognition Object",
+     "check": "WEB-OK",
+     "check_fp": "245e0af00e"
+    },
+    {
+     "text": "TAP can pass consumer identifiers with consent.",
+     "type": "fact",
+     "source": "tap-github",
+     "section": "The Solution",
+     "quote": "This can include, as consented by the consumer, verifiable consumer identifiers, Payment Account References (PARs) for cards on file",
+     "check": "OK",
+     "check_fp": "254dce8b03"
+    }
+   ]
+  },
+  {
+   "id": "credential_type",
+   "group": "Credential and validity",
+   "property": "Credential type",
+   "short": "Card token plus cryptogram; TAP signature",
+   "answer": "Partly for the merchant. VIC gives the agent a network token, a one-time cryptogram and an ECI value for each validated purchase, which the merchant submits for authorisation; Visa, not the merchant, checks it. The credential between agent and Visa is mutual TLS plus a signed agentSignature in the request body. A credential the merchant can verify on each request (an RFC 9421 HTTP Message Signature) comes from the companion TAP.",
+   "rating": "yellow",
+   "coverage": "extension",
+   "requirement": "none",
+   "rating_reason": "Yellow: VIC's own merchant-facing credential is a payment token checked by the network; a per-request credential the merchant verifies comes only from the companion TAP. Tie rule applied (TAP alone is green).",
+   "claims": [
+    {
+     "text": "Token, cryptogram, ECI.",
+     "type": "fact",
+     "source": "vic-workflows",
+     "section": "Enroll consumer, create purchase instruction, and retrieve first credential",
+     "quote": "containing a network token, cryptogram, and ECI value",
+     "check": "WEB-OK",
+     "check_fp": "a9ecb96d96"
+    },
+    {
+     "text": "Visa validates at authorisation.",
+     "type": "fact",
+     "source": "vic-workflows",
+     "section": "Customer journey: agent-initiated transaction",
+     "quote": "Visa validates the token credential and confirms the authorization matches the transaction data the agent provided",
+     "check": "WEB-OK",
+     "check_fp": "70958671a0"
+    },
+    {
+     "text": "Agent signature to Visa.",
+     "type": "fact",
+     "source": "vic-concepts",
+     "section": "Set up agent signature",
+     "quote": "agentSignature is a required field within the JSON request body (client.agent.agentSignature), not an HTTP header.",
+     "check": "WEB-OK",
+     "check_fp": "f7ca823a9b"
+    },
+    {
+     "text": "TAP signature for merchants.",
+     "type": "fact",
+     "source": "tap-github",
+     "section": "The Solution",
+     "quote": "Ensure the agent is authorized for the specific action it is taking  (browsing or payment)",
+     "check": "OK",
+     "check_fp": "d7788b3774"
+    }
+   ]
+  },
+  {
+   "id": "credential_lifetime",
+   "group": "Credential and validity",
+   "property": "Credential lifetime",
+   "short": "One-time cryptogram, 72 hours",
+   "answer": "Long by default, but single use. Each cryptogram can be used once and lasts up to 72 hours; purchase instructions default to a 30-day window in the US, and tokens themselves do not expire. Each credential request to Visa needs a fresh agent signature. The 8-minute limit that merchants enforce on agent signatures belongs to the companion TAP.",
+   "rating": "yellow",
+   "coverage": "default",
+   "requirement": "none",
+   "rating_reason": "Yellow: VIC's merchant-facing credential has a long limit (72 hours, single use); the short TAP window is in a companion specification.",
+   "claims": [
+    {
+     "text": "Cryptogram lifetime.",
+     "type": "fact",
+     "source": "vic-concepts",
+     "section": "Foundations",
+     "quote": "Cryptograms are one-time use with a 72-hour lifespan",
+     "check": "WEB-OK",
+     "check_fp": "ef2a542718"
+    },
+    {
+     "text": "Instruction window.",
+     "type": "fact",
+     "source": "vic-concepts",
+     "section": "Instruction / mandate status",
+     "quote": "Instructions default to a 30-day (US) intent expiration.",
+     "check": "WEB-OK",
+     "check_fp": "5b5110d778"
+    },
+    {
+     "text": "TAP's window.",
+     "type": "fact",
+     "source": "tap-spec",
+     "section": "Signature Verification, Verification Steps",
+     "quote": "The timestamps (created and expired) should fall within the current GMT time and should not be more than 8 minutes apart.",
+     "check": "WEB-OK",
+     "check_fp": "5589037270"
+    }
+   ]
+  },
+  {
+   "id": "validity",
+   "group": "Credential and validity",
+   "property": "Validity (credential validation)",
+   "short": "Visa validates; merchant only via TAP",
+   "answer": "Partly. The payment credential is validated by Visa during authorisation, which checks the token and that the authorisation matches the transaction data the agent gave Visa; the merchant learns the result as an approval or decline. Visa also checks the agent's signing key against VARS on each credential request. A merchant can check an agent's request itself only with the companion TAP, against keys Visa publishes.",
+   "rating": "yellow",
+   "coverage": "extension",
+   "requirement": "none",
+   "rating_reason": "Yellow: VIC's checks run at Visa; the merchant can validate a credential itself only through the companion TAP.",
+   "claims": [
+    {
+     "text": "Visa validates at authorisation.",
+     "type": "fact",
+     "source": "vic-workflows",
+     "section": "Customer journey: agent-initiated transaction",
+     "quote": "Visa validates the token credential and confirms the authorization matches the transaction data the agent provided",
+     "check": "WEB-OK",
+     "check_fp": "70958671a0"
+    },
+    {
+     "text": "VARS check.",
+     "type": "fact",
+     "source": "vic-concepts",
+     "section": "Get your authentication credentials",
+     "quote": "Visa validates your public key via the Visa Agent Registry Service (VARS) at the time of credential retrieval.",
+     "check": "WEB-OK",
+     "check_fp": "fbbc7659d8"
+    },
+    {
+     "text": "TAP keys.",
+     "type": "fact",
+     "source": "tap-spec",
+     "section": "Public Keys Retrieval Service",
+     "quote": "Visa publishes public keys on the web in the following well-known location",
+     "check": "WEB-OK",
+     "check_fp": "931f80ba42"
+    }
+   ]
+  },
+  {
+   "id": "authentication",
+   "group": "Authentication and authorization",
+   "property": "Authentication of the agent or user",
+   "short": "No, Visa authenticates; merchant does not",
+   "answer": "No. Visa authenticates the agent (mutual TLS and a registered signing key) and the consumer is authenticated by passkey or another approved method, but the merchant does neither. Through the companion TAP the merchant verifies the agent provider's key, shared by all its agents, which is not authentication of the specific agent or the consumer.",
+   "rating": "red",
+   "coverage": "outside",
+   "requirement": "none",
+   "rating_reason": "Red: authentication happens at Visa, and the merchant at most checks a provider-level key through TAP (same as Visa TAP).",
+   "claims": [
+    {
+     "text": "Agent-side verification of the consumer.",
+     "type": "fact",
+     "source": "vic-concepts",
+     "section": "Purchase types",
+     "quote": "Required via Visa Payment Passkeys or another approved method",
+     "check": "WEB-OK",
+     "check_fp": "cc49aba40a"
+    },
+    {
+     "text": "Consumer authenticates the instruction, not the merchant.",
+     "type": "fact",
+     "source": "vic-workflows",
+     "section": "Customer journey: agent-initiated transaction",
+     "quote": "The consumer authenticates the instruction, including through Visa Payment Passkey or other issuer-approved methods.",
+     "check": "WEB-OK",
+     "check_fp": "39bad4cb17"
+    },
+    {
+     "text": "Agent key checked by Visa.",
+     "type": "fact",
+     "source": "vic-concepts",
+     "section": "Get your authentication credentials",
+     "quote": "Visa validates your public key via the Visa Agent Registry Service (VARS) at the time of credential retrieval.",
+     "check": "WEB-OK",
+     "check_fp": "fbbc7659d8"
+    }
+   ]
+  },
+  {
+   "id": "authorization",
+   "group": "Authentication and authorization",
+   "property": "Scoped authorization",
+   "short": "Instruction limits enforced by Visa",
+   "answer": "Partly. VIC defines purchase instructions made of mandates, each with a decline threshold and validity time, an optional preferred merchant, and recurring rules; Visa checks every credential request against them, sums spending across the instruction, and declines restricted merchant categories. These limits are enforced by Visa before a credential is issued and at authorisation. The merchant does not receive them, and gets only the browse or pay distinction from TAP.",
+   "rating": "yellow",
+   "coverage": "default",
+   "requirement": "none",
+   "rating_reason": "Yellow: scoped limits exist but are enforced by Visa, not given to the merchant (as for Mastercard Agent Pay; Visa TAP alone is also yellow).",
+   "claims": [
+    {
+     "text": "Spend threshold across the instruction.",
+     "type": "fact",
+     "source": "vic-concepts",
+     "section": "Controls and rules",
+     "quote": "Visa aggregates this check across the entire instruction: it sums all transactions and mandates on the instructionId",
+     "check": "WEB-OK",
+     "check_fp": "893c021c49"
+    },
+    {
+     "text": "Preferred merchant check.",
+     "type": "fact",
+     "source": "vic-concepts",
+     "section": "Controls and rules",
+     "quote": "Visa also checks that the transaction's merchant name matches any preferred merchant name set on that mandate",
+     "check": "WEB-OK",
+     "check_fp": "18ab81fb08"
+    },
+    {
+     "text": "Instruction contents.",
+     "type": "fact",
+     "source": "vic-workflows",
+     "section": "Customer journey: agent-initiated transaction",
+     "quote": "The consumer provides a purchase instruction to the agent, such as product, merchant, price ceiling, quantity",
+     "check": "WEB-OK",
+     "check_fp": "1312e95f99"
+    }
+   ]
+  },
+  {
+   "id": "human_approval",
+   "group": "Authentication and authorization",
+   "property": "Human approval",
+   "short": "Yes, passkey-authenticated instruction",
+   "answer": "Yes. Agent providers must obtain the consumer's consent, submit an instruction only after the consumer has been authenticated for it (e.g. with a Visa Payment Passkey), and, unless Visa approves an exception, have the consumer explicitly approve release of the token to the merchant. In autonomous modes the approval is given in advance for the instruction. The merchant cannot request approval itself.",
+   "rating": "green",
+   "coverage": "required",
+   "requirement": "MUST*",
+   "rating_reason": "Green: the programme requires consumer authentication and approval before a credential is released (as in MCP Authorization); this is the approval that Visa TAP leaves to VIC.",
+   "claims": [
+    {
+     "text": "Authenticated instructions.",
+     "type": "fact",
+     "source": "vic-prod",
+     "section": "Agent Provider program obligations",
+     "quote": "and been authenticated for that instruction.",
+     "check": "WEB-OK",
+     "check_fp": "0248f61295"
+    },
+    {
+     "text": "Explicit approval of token release.",
+     "type": "fact",
+     "source": "vic-prod",
+     "section": "Agent Provider program obligations",
+     "quote": "and explicitly approve release of the token to the merchant.",
+     "check": "WEB-OK",
+     "check_fp": "7cb61b2d5c"
+    },
+    {
+     "text": "Exceptions are possible.",
+     "type": "fact",
+     "source": "vic-prod",
+     "section": "Agent Provider program obligations",
+     "quote": "Unless Visa approves an exception, the consumer must review the transaction details",
+     "check": "WEB-OK",
+     "check_fp": "babebf2a16"
+    },
+    {
+     "text": "Passkey or another method is required in all modes.",
+     "type": "fact",
+     "source": "vic-concepts",
+     "section": "Purchase types",
+     "quote": "Required via Visa Payment Passkeys or another approved method",
+     "check": "WEB-OK",
+     "check_fp": "cc49aba40a"
+    }
+   ]
+  },
+  {
+   "id": "trust",
+   "group": "Trust",
+   "property": "Trust (who vouches for the agent)",
+   "short": "Visa onboards and certifies agents",
+   "answer": "Visa, as a central authority. Production access requires onboarding to VIC and the related Visa programmes, certification and registration of the agent's key in the Visa Agent Registry Service, and Visa sets programme obligations (consent, fraud controls, recordkeeping, oversight). The merchant relies on Visa's onboarding indirectly: through the network authorisation and, with TAP, through Visa's published keys.",
+   "rating": "green",
+   "coverage": "required",
+   "requirement": "MUST*",
+   "rating_reason": "Green: a named party (Visa) vouches by onboarding and certifying agents (same as Visa TAP).",
+   "claims": [
+    {
+     "text": "Onboarding required.",
+     "type": "fact",
+     "source": "vic-start",
+     "section": "Prerequisites",
+     "quote": "Production access requires onboarding to Visa Intelligent Commerce",
+     "check": "WEB-OK",
+     "check_fp": "787d178a16"
+    },
+    {
+     "text": "VARS registration.",
+     "type": "fact",
+     "source": "vic-start",
+     "section": "Prerequisites",
+     "quote": "complete registration through the Visa Agent Registry Service (VARS)",
+     "check": "WEB-OK",
+     "check_fp": "ac74cda7a7"
+    },
+    {
+     "text": "Governance requirements.",
+     "type": "fact",
+     "source": "vic-prod",
+     "section": "Going live",
+     "quote": "Complete Visa enrollment, governance, and operational requirements established for agentic commerce participants.",
+     "check": "WEB-OK",
+     "check_fp": "4edde51b88"
+    }
+   ]
+  },
+  {
+   "id": "revocation",
+   "group": "Response and accountability",
+   "property": "Revocation",
+   "short": "Token revocation and instruction cancel, at Visa",
+   "answer": "Partly. The issuer or the Visa Token Service can revoke a consumer's agent token at any time, after which later authorisations with that token are declined, and the agent can cancel an active instruction. This works per consumer and agent token, but it reaches the merchant only as a declined authorisation, revocation does not change the instruction's status or send a notification, and credentials already issued stay valid for the merchant after a cancellation. VIC describes no way to cut off an agent at merchants.",
+   "rating": "yellow",
+   "coverage": "default",
+   "requirement": "none",
+   "rating_reason": "Yellow: revocation is defined and fine-grained, but it acts in Visa's network and does not reach the merchant as a signal; Visa TAP alone is red.",
+   "claims": [
+    {
+     "text": "Token revocation.",
+     "type": "fact",
+     "source": "vic-concepts",
+     "section": "Instruction / mandate status",
+     "quote": "An issuer or the Visa Token Service can revoke a consumer's provisioned token independently of instruction or mandate state.",
+     "check": "WEB-OK",
+     "check_fp": "8cb090ccf2"
+    },
+    {
+     "text": "No notification.",
+     "type": "fact",
+     "source": "vic-concepts",
+     "section": "Instruction / mandate status",
+     "quote": "Revocation is not reflected as an instruction status change and carries no callback or notification",
+     "check": "WEB-OK",
+     "check_fp": "bbf31989ea"
+    },
+    {
+     "text": "Issued credentials survive cancellation.",
+     "type": "fact",
+     "source": "vic-workflows",
+     "section": "Cancel the instruction",
+     "quote": "Already-issued credentials remain valid for the merchant despite the cancellation.",
+     "check": "WEB-OK",
+     "check_fp": "34a69b1770"
+    },
+    {
+     "text": "Searched the Production readiness page for suspending, offboarding or revoking an agent or its key. None is described.",
+     "type": "silent",
+     "source": "vic-prod",
+     "section": "Agent Provider program obligations; After go-live",
+     "quote": ""
+    }
+   ]
+  },
+  {
+   "id": "contact_escalation",
+   "group": "Response and accountability",
+   "property": "Contact and escalation",
+   "short": "No contact field; oversight duty only",
+   "answer": "No. VIC defines no contact or escalation field that reaches the merchant. Agent providers must give requested risk, security and other information to Visa, issuers, merchants or regulators and cooperate with reviews, and must keep records, but the documentation gives no channel for a merchant to reach the agent provider or the consumer.",
+   "rating": "red",
+   "coverage": "none",
+   "requirement": "none",
+   "rating_reason": "Red: no contact field or process is defined (same as all three calibration examples); the oversight duty is a programme obligation without a channel.",
+   "claims": [
+    {
+     "text": "Oversight obligation.",
+     "type": "fact",
+     "source": "vic-prod",
+     "section": "Agent Provider program obligations",
+     "quote": "to Visa, issuers, merchants, or regulators, and cooperate with reviews.",
+     "check": "WEB-OK",
+     "check_fp": "6eae74d0c9"
+    },
+    {
+     "text": "Searched the Concepts, Workflows and Production readiness pages for a contact, support or escalation field for merchants. None is defined.",
+     "type": "silent",
+     "source": "vic-prod",
+     "section": "Agent Provider program obligations",
+     "quote": ""
+    }
+   ]
+  },
+  {
+   "id": "cross_party_signalling",
+   "group": "Monitoring and provenance",
+   "property": "Cross-party signalling",
+   "short": "No; signals go to Visa",
+   "answer": "No. VIC's signals are reports from the agent to Visa about transaction outcomes, used as evidence of what the agent did and for disputes. VIC defines no way for one merchant to warn others about an agent.",
+   "rating": "red",
+   "coverage": "none",
+   "requirement": "none",
+   "rating_reason": "Red: signals go from the agent to Visa, not between services (same as all three calibration examples).",
+   "claims": [
+    {
+     "text": "Signals evidence the agent's execution.",
+     "type": "fact",
+     "source": "vic-concepts",
+     "section": "Purchase types",
+     "quote": "Required to evidence agent execution context",
+     "check": "WEB-OK",
+     "check_fp": "0f977c7424"
+    },
+    {
+     "text": "Searched for reporting or reputation sharing between merchants. None is defined.",
+     "type": "silent",
+     "source": "vic-concepts",
+     "section": "Core operations; Controls and rules",
+     "quote": ""
+    }
+   ]
+  },
+  {
+   "id": "model_identity",
+   "group": "Monitoring and provenance",
+   "property": "Model identity",
+   "short": "No",
+   "answer": "No. VIC identifies the agent by its agentId and registered key, and nothing in the request objects or the credential names the AI model behind the agent.",
+   "rating": "red",
+   "coverage": "none",
+   "requirement": "none",
+   "rating_reason": "Red: nothing identifies the model (same as all three calibration examples).",
+   "claims": [
+    {
+     "text": "Searched the Foundations identifiers and agent signature fields for a model or software field. None is defined.",
+     "type": "silent",
+     "source": "vic-concepts",
+     "section": "Foundations; Set up agent signature",
+     "quote": ""
+    }
+   ]
+  }
+ ],
+ "goals_reading": {
+  "access_control": "The merchant learns, through TAP, that a request comes from a provider Visa has onboarded. Spending, merchant and validity limits from the consumer's instruction are enforced by Visa before a credential is issued, not by the merchant.",
+  "incident_response": "Issuers and Visa can revoke a consumer's agent token and agents can cancel instructions, which stops later payments in the network; already-issued credentials stay valid, and nothing lets a merchant cut off a specific agent.",
+  "accountability": "Visa can trace each payment to the agent (agentId), the consumer, the authenticated instruction and the agent's outcome signals. The merchant sees a card token and, with TAP, the provider's key and optionally the consumer."
+ },
+ "notes": [
+  "Scope: this analysis covers VIC as described in the Visa Developer VIC documentation. Visa's Trusted Agent Protocol (TAP) is a separate Visa specification that VIC participants must also onboard to; it is analysed separately as a calibration example and is treated here as a companion specification. Intelligent Commerce Connect (2026, on the Visa Acceptance Platform) is part of the VIC portfolio but was not analysed.",
+  "Name collisions: 'Intelligent Commerce' is also the name of a Visa Acceptance Platform and Cybersource product with its own developer guide; this analysis uses the Visa Developer VIC documentation.",
+  "The Visa pages use lowercase or imperative requirement words rather than RFC 2119 keywords. Requirement tags with an asterisk reflect this.",
+  "The Visa sites block scripted downloads, so their quotes were checked with a web tool (WEB-OK). The web tool limits quotes to about 125 characters, so some quotes are sentence fragments. The TAP README and the visa/ai reference file were checked automatically against pinned GitHub commits.",
+  "The Visa Developer Getting Started page contains instructions aimed at AI coding tools (installing a Visa skill with npx and fetching an llms.txt from Visa's MCP documentation server). They were treated as data and not followed; the skill's reference file was read only as a source document.",
+  "Gated material: the Concepts page refers to a 'VIC and TAP Client Implementation Guide' (e.g. for the restricted merchant category list), which was not found in public form."
+ ],
+ "open_questions": [
+  "Does the merchant (or its acquirer) see the agent's Token Requestor ID in the authorisation message, and can it act on it?",
+  "Is TAP signing mandatory on every merchant request for VIC agents in production, or only onboarding to TAP?",
+  "How does Visa suspend or offboard an agent provider (VARS key removal, token suspension), and how fast does that reach merchants using TAP?",
+  "What do the exceptions to explicit consumer approval of token release cover in practice?"
+ ]
+}</script></body></html>

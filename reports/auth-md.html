@@ -1,0 +1,954 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>auth.md: protocol analysis</title><style>
+:root{--bg:#ffffff;--fg:#1d2127;--muted:#5d6470;--line:#d5d9df;--soft:#f5f6f8;--head:#1f3a5f;--headfg:#ffffff;
+--group:#e3eaf4;--green:#cfe8c4;--yellow:#fbecb3;--red:#f6c9c4;--link:#1a5bb8;--accent:#1f3a5f}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#14171b;--fg:#e5e7ea;--muted:#a2a9b3;
+--line:#343a42;--soft:#1c2026;--head:#2a4a75;--group:#212b38;--green:#284a2b;--yellow:#55481a;--red:#5a2a27;
+--link:#8db8f5;--accent:#8db8f5}}
+:root[data-theme="dark"]{--bg:#14171b;--fg:#e5e7ea;--muted:#a2a9b3;--line:#343a42;--soft:#1c2026;--head:#2a4a75;
+--group:#212b38;--green:#284a2b;--yellow:#55481a;--red:#5a2a27;--link:#8db8f5;--accent:#8db8f5}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+main{max-width:1080px;margin:0 auto;padding:32px 16px 64px}
+header{border-bottom:1px solid var(--line);padding-bottom:18px;margin-bottom:8px}
+.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
+h1{font-size:30px;line-height:1.2;margin:0 0 6px}h1 small{display:block;font-size:17px;font-weight:400;color:var(--muted);margin-top:4px}
+h2{font-size:21px;margin:40px 0 12px;padding-top:4px}
+.facts{display:flex;flex-wrap:wrap;gap:8px 18px;margin:14px 0 0;padding:0;list-style:none;font-size:14px;color:var(--muted)}
+.facts b{color:var(--fg);font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0}.chip{font-size:12.5px;padding:2px 9px;border-radius:12px;
+border:1px solid var(--line);background:var(--soft)}.chip b{font-weight:600}
+.review{display:inline-block;font-size:12.5px;font-weight:600;padding:2px 9px;border-radius:12px;margin-top:10px}
+.review.draft{background:var(--yellow)}.review.reviewed{background:var(--green)}
+nav{font-size:14px;margin:14px 0 0;display:flex;flex-wrap:wrap;gap:6px 14px}nav a{color:var(--link);text-decoration:none}
+a{color:var(--link)}p{margin:0 0 12px;max-width:760px}
+ol.steps{padding-left:22px;max-width:780px}ol.steps li{margin:6px 0;padding-left:4px}
+.wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:15px}
+th,td{border:1px solid var(--line);padding:9px 11px;vertical-align:top;text-align:left}
+th{background:var(--head);color:var(--headfg);font-weight:600}
+tr.group td{background:var(--group);font-weight:700;font-size:14px;letter-spacing:.02em}
+td.prop{width:27%;font-weight:600}td.prop .q{display:block;font-weight:400;font-size:13px;color:var(--muted);margin-top:3px}
+td.green{background:var(--green)}td.yellow{background:var(--yellow)}td.red{background:var(--red)}
+.badge{display:inline-block;font-size:12px;font-weight:700;padding:1px 7px;border-radius:10px;margin-bottom:5px;
+border:1px solid currentColor;opacity:.85}
+.meta{font-size:13px;color:var(--fg);opacity:.8;margin-top:7px}
+details{margin-top:8px}summary{cursor:pointer;font-size:13px;color:var(--fg);opacity:.85}
+.claim{font-size:13px;margin:8px 0 0}.claim blockquote{margin:4px 0 0;padding:6px 9px;background:var(--soft);
+border-left:3px solid var(--line);color:var(--fg)}.claim .chk{font-size:11.5px;opacity:.75}.claim .bad{color:#b3261e;opacity:1;font-weight:700}
+.legend{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;margin:6px 0}.legend span{padding:2px 9px;border-radius:3px}
+.goals{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.goal{border:1px solid var(--line);border-radius:6px;padding:12px 14px;background:var(--soft)}
+.goal h3{margin:0 0 4px;font-size:16px}.goal .def{font-size:13px;color:var(--muted);margin-bottom:6px}
+ul.plain{padding-left:20px;max-width:820px}ul.plain li{margin:4px 0}
+.about{font-size:14px;color:var(--muted);border-top:1px solid var(--line);margin-top:44px;padding-top:16px}
+.about p{max-width:none}
+@media (max-width:640px){h1{font-size:25px}td.prop{width:auto}th,td{padding:7px 8px}table{font-size:14px}}
+@media print{nav,details summary{display:none}details{display:block}details>*{display:block}}
+</style></head><body><main><header><p class="kicker">Protocol analysis</p><h1>auth.md<small>auth.md agentic registration (WorkOS)</small></h1><ul class="facts"><li><b>Specification:</b> v0.6.0</li><li><b>Date:</b> 2026-06-10</li><li><b>Maintainer:</b> WorkOS (vendor specification, MIT-licensed reference implementation)</li><li><b>Analysed:</b> 2026-11-28</li><li><b>Version note:</b> v0.6.0 is the latest version in the changelog at commit 3a61c3c (24 November 2026). The protocol depends on ID-JAG, an IETF OAuth working group draft, which may change.</li></ul><div class=chips><span class="chip"><b>Category:</b> Agent authorization</span><span class="chip"><b>Mechanism:</b> Bearer token, Signed metadata</span><span class="chip"><b>Venue:</b> Vendor</span><span class="chip"><b>Maturity:</b> Draft</span><span class="chip"><b>Openness:</b> Open specification</span></div><span class="review draft">Draft: not yet reviewed by a person</span><nav><a href="#summary">Summary</a><a href="#how">How it works</a><a href="#glance">At a glance</a><a href="#goals">Against the goals</a><a href="#analysis">Full analysis</a><a href="#sources">Sources</a><a href="#about">About this analysis</a></nav></header><h2 id="summary">Summary</h2><p>auth.md is WorkOS&#x27;s open protocol for letting AI agents sign users up to, and authenticate with, online services without the user filling in a sign-up form or pasting an API key. It is meant for services (APIs, developer platforms, MCP servers) and for agent providers such as AI chat platforms whose agents act for identifiable users. WorkOS published it in May 2026 and is at v0.6.0 after several breaking changes; WorkOS calls it a spec rather than a standard. WorkOS&#x27;s AuthKit implements it, and it relies on ID-JAG, an IETF draft.</p><p>A service publishes standard OAuth discovery documents with an extra agent_auth block, plus a Markdown file (auth.md) telling agents what to do. The agent registers in one of three ways: by presenting an ID-JAG, a short-lived JWT in which a trusted provider asserts the user&#x27;s verified identity; by giving the user&#x27;s email so the user can sign in at the service and confirm a code; or anonymously with limited scopes until a user claims it. The service then issues bearer access tokens with scopes. Providers can push revocation events. It does not identify individual agent instances, the AI model, or a contact for the provider.</p><h2 id="how">How it works</h2><ol class="steps"><li>The service publishes Protected Resource Metadata and Authorization Server Metadata with an agent_auth block (registration, claim and events endpoints), keeps a trust list of agent providers, and may host an auth.md file explaining the steps.</li><li>An agent calls the API, gets a 401 pointing to the metadata, reads it, shows the user the service name and scopes, and gets the user&#x27;s consent.</li><li>The agent obtains an audience-specific ID-JAG from its provider and posts it to the service&#x27;s /agent/identity endpoint (or registers with the user&#x27;s email, or anonymously).</li><li>The service checks the issuer against its trust list, verifies the signature with the provider&#x27;s JWKS and checks audience, expiry, replay, verified email and login freshness; if this is the first link to an existing account (or for email and anonymous claims) the user signs in at the service and types a code the agent shows them.</li><li>The service returns its own signed identity assertion, which the agent exchanges at /oauth2/token for a scoped bearer access token and uses on API calls.</li><li>Tokens can be revoked at /oauth2/revoke, and the provider can push a Security Event Token that makes the service invalidate all credentials for that user and provider.</li></ol><h2 id="glance">At a glance</h2><div class="legend"><span style="background:var(--green)">Addressed</span><span style="background:var(--yellow)">Partly addressed</span><span style="background:var(--red)">Not addressed (may be out of scope by design)</span></div><div class="wrap"><table><thead><tr><th>Property</th><th>auth.md</th></tr></thead><tbody><tr class="group"><td colspan="2">What is it?</td></tr><tr><td class="prop">Summary</td><td class="">Agents register users at a service via provider assertions</td></tr><tr><td class="prop">Use cases</td><td class="">Agents signing users up to SaaS APIs and MCP servers</td></tr><tr><td class="prop">Parties involved</td><td class="">Agent, user, agent provider, service</td></tr><tr><td class="prop">Status and adoption</td><td class="yellow">v0.6.0 vendor spec; WorkOS AuthKit implements it</td></tr><tr><td class="prop">Building blocks</td><td class="">OAuth 2.0, RFC 9728, 8414, 7523, 7009, 8628, 8417/8935, ID-JAG</td></tr><tr class="group"><td colspan="2">Who is being identified?</td></tr><tr><td class="prop">Identifier</td><td class="yellow">Provider issuer and client_id, plus user sub</td></tr><tr><td class="prop">Agent instance identifier</td><td class="red">No; optional chat ID only</td></tr><tr><td class="prop">Acting for (authority)</td><td class="green">Yes: verified user via ID-JAG or sign-in</td></tr><tr class="group"><td colspan="2">Credential and validity</td></tr><tr><td class="prop">Credential type</td><td class="green">OAuth bearer access token from the service</td></tr><tr><td class="prop">Credential lifetime</td><td class="yellow">Access token lifetime unset; user login under 1h</td></tr><tr><td class="prop">Validity (credential validation)</td><td class="green">Yes, against provider JWKS and own keys</td></tr><tr class="group"><td colspan="2">Authentication and authorization</td></tr><tr><td class="prop">Authentication of the agent or user</td><td class="yellow">Partly: service signs the user in during ceremonies</td></tr><tr><td class="prop">Scoped authorization</td><td class="green">Yes, OAuth scopes with pre- and post-claim sets</td></tr><tr><td class="prop">Human approval</td><td class="green">Yes: agent consent plus service-side claim</td></tr><tr class="group"><td colspan="2">Trust</td></tr><tr><td class="prop">Trust (who vouches for the agent)</td><td class="green">Trusted agent providers on each service&#x27;s list</td></tr><tr class="group"><td colspan="2">Response and accountability</td></tr><tr><td class="prop">Revocation</td><td class="green">Yes: RFC 7009 and provider-pushed revocation events</td></tr><tr><td class="prop">Contact and escalation</td><td class="red">No contact field; user email known</td></tr><tr class="group"><td colspan="2">Monitoring and provenance</td></tr><tr><td class="prop">Cross-party signalling</td><td class="yellow">Partly: provider-to-service revocation events</td></tr><tr><td class="prop">Model identity</td><td class="red">No</td></tr></tbody></table></div><h2 id="goals">Against the three goals</h2><div class="goals"><div class="goal"><h3>Access control</h3><div class="def">Goal: the agent can only reach the resources and perform the actions it is allowed to.</div>The service grants scoped OAuth tokens per registration, with a smaller pre-claim set for anonymous agents and a user confirmation step before linking accounts.</div><div class="goal"><h3>Incident response</h3><div class="def">Goal: if an agent causes harm, its access can be limited or stopped.</div>The service can revoke single tokens, the provider can push revocation for a user&#x27;s delegation, and services are told to support bulk revocation per tenant; there is no cut-off for one agent instance.</div><div class="goal"><h3>Accountability</h3><div class="def">Goal: an action can be traced back to the parties responsible for it.</div>Actions trace to the verified user and the agent provider that vouched for them, with optional platform and chat identifiers for correlation, but not to an agent instance or model.</div></div><h2>Not addressed</h2><ul class="plain"><li><b>Agent instance identifier:</b> No; optional chat ID only (not addressed by the specification)</li><li><b>Contact and escalation:</b> No contact field; user email known (not addressed by the specification)</li><li><b>Model identity:</b> No (not addressed by the specification)</li></ul><h2 id="analysis">Full analysis</h2><div class="legend"><span style="background:var(--green)">Addressed</span><span style="background:var(--yellow)">Partly addressed</span><span style="background:var(--red)">Not addressed (may be out of scope by design)</span></div><div class="wrap"><table><thead><tr><th>Property</th><th>auth.md</th></tr></thead><tbody><tr class="group"><td colspan="2">What is it?</td></tr><tr><td class="prop">Summary<span class="q">In one sentence, what does the protocol do, for whom, and what does the receiving service get from it?</span></td><td class="">WorkOS&#x27;s open protocol where an agent registers with a service on a user&#x27;s behalf, by presenting a signed identity assertion (ID-JAG) from a trusted agent provider or by having the user confirm a code at the service, and then receives a scoped OAuth access token from that service.<details><summary>Evidence (2)</summary><div class="claim">What it is. <i>Source states</i> <a href="https://github.com/workos/auth.md/blob/3a61c3c08e7677681bbaa61786111adce4065424/README.md">auth.md repository README</a>, auth.md. <span class="chk">(quote verified against the source)</span><blockquote>“A reference implementation of agentic registration — a protocol for agents to authenticate to services on behalf of users.”</blockquote></div><div class="claim">Fallback ceremony. <i>Source states</i> <a href="https://github.com/workos/auth.md/blob/3a61c3c08e7677681bbaa61786111adce4065424/README.md">auth.md repository README</a>, auth.md. <span class="chk">(quote verified against the source)</span><blockquote>“If the agent is not associated with a user identity, or the agent provider does not support ID-JAGs, the service uses an RFC 8628-style claim ceremony to authenticate the agent instead.”</blockquote></div></details></td></tr><tr><td class="prop">Use cases<span class="q">Where is it used and between whom? At which layer (HTTP header, token, message body)? Who can verify it (the service itself, a CDN, a gateway)?</span></td><td class="">Agents that need an account or API access at a service (e.g. a developer platform or an MCP server) without the user filling in a sign-up form or pasting an API key. It works at the OAuth layer: discovery documents, JSON registration calls, a JWT assertion, then a bearer access token in the Authorization header. The service&#x27;s own authorization server verifies everything, and a Markdown file (auth.md) at the service&#x27;s root explains the steps to agents.<details><summary>Evidence (3)</summary><div class="claim">Service implements endpoints. <i>Source states</i> <a href="https://github.com/workos/auth.md/blob/3a61c3c08e7677681bbaa61786111adce4065424/agent-services/README.md">auth.md: Agent Auth Consumer Guide (agent-services/README.md)</a>, Agent Auth Consumer Guide. <span class="chk">(quote verified against the source)</span><blockquote>“need to publish discovery metadata and implement the /agent/identity registration endpoint and standard OAuth /oauth2/token and /oauth2/revoke endpoints described here.”</blockquote></div><div class="claim">MCP-server agents. <i>Source states</i> <a href="https://github.com/workos/auth.md/blob/3a61c3c08e7677681bbaa61786111adce4065424/agent-services/README.md">auth.md: Agent Auth Consumer Guide (agent-services/README.md)</a>, Agent Auth Consumer Guide. <span class="chk">(quote verified against the source)</span><blockquote>“they unlock MCP-server agents that start with no user identity”</blockquote></div><div class="claim">auth.md is addressed to agents. <i>Source states</i> <a href="https://github.com/workos/auth.md/blob/3a61c3c08e7677681bbaa61786111adce4065424/AUTH.md">AUTH.md (template file agents read)</a>, auth.md. <span class="chk">(quote verified against the source)</span><blockquote>“You are an agent.”</blockquote></div></details></td></tr><tr><td class="prop">Parties involved<span class="q">Which parties does the spec define, and what does each do? Use the spec&#x27;s own names and its &quot;Roles&quot;, &quot;Participants&quot; or &quot;Terminology&quot; section.</span></td><td class="">Agent: acts for a user and drives the registration. User: consents at the agent, and signs in at the service to confirm a code when a claim ceremony is needed. Agent provider (e.g. OpenAI, Anthropic, Cursor in the guide&#x27;s examples): authenticates the user and mints ID-JAGs, publishes its keys, and can push revocation events. Service: resource server plus its authorization server, which keeps a trust list of providers and issues credentials.<details><summary>Evidence (2)</summary><div class="claim">Roles. <i>Source states</i> <a href="https://github.com/workos/auth.md/blob/3a61c3c08e7677681bbaa61786111adce4065424/README.md">auth.md repository README</a>, auth.md. <span class="chk">(quote verified against the source)</span><blockquote>“Three roles: an agent acting for a user, an agent provider that mints identity assertions”</blockquote></div><div class="claim">Provider examples. <i>Source states</i> <a href="https://github.com/workos/auth.md/blob/3a61c3c08e7677681bbaa61786111adce4065424/agent-services/README.md">auth.md: Agent Auth Consumer Guide (agent-services/README.md)</a>, Agent Auth Consumer Guide. <span class="chk">(quote verified against the source)</span><blockquote>“trusted agent providers (OpenAI, Anthropic, Cursor, etc.) assert a user&#x27;s identity with an ID-JAG.”</blockquote></div></details></td></tr><tr><td class="prop">Status and adoption<span class="q">What is the formal status (RFC, current dated revision, working-group draft, individual draft, vendor specification)? Latest version and date? Who maintains it? Which named products send or verify it?</span></td><td class="yellow"><span class="badge">Partly addressed</span><br>Vendor specification, pre-1.0. WorkOS released auth.md in May 2026 as an initial proposal and changed it incompatibly through v0.6.0 (10 June 2026); WorkOS calls it a spec, not an IETF standard. WorkOS&#x27;s own AuthKit Agent Registration is generally available. Cloudflare&#x27;s auth.md file says it does not yet offer production registration. The core flow depends on ID-JAG, an IETF OAuth working group draft.<div class="meta">Why this rating: A launched vendor spec, but pre-1.0 with breaking changes and only the author&#x27;s own product named as a production deployment (tie with green resolved downwards).</div><details><summary>Evidence (7)</summary><div class="claim">Current version. <i>Source states</i> <a href="https://github.com/workos/auth.md/blob/3a61c3c08e7677681bbaa61786111adce4065424/CHANGELOG.md">auth.md Changelog</a>, v0.6.0. <span class="chk">(quote verified against the source)</span><blockquote>“v0.6.0 (2026-06-10)”</blockquote></div><div class="claim">Origin. <i>Source states</i> <a href="https://github.com/workos/auth.md/blob/3a61c3c08e7677681bbaa61786111adce4065424/CHANGELOG.md">auth.md Changelog</a>, v0.1.0 (2026-05-21). <span class="chk">(quote verified against the source)</span><blockquote>“Initial proposal.”</blockquote></div><div class="claim">Breaking change in v0.6.0. <i>Source states</i> <a href="https://github.com/workos/auth.md/blob/3a61c3c08e7677681bbaa61786111adce4065424/CHANGELOG.md">auth.md Changelog</a>, v0.6.0. <span class="chk">(quote verified against the source)</span><blockquote>“verified_email assertion type. Migrated to the top-level service_auth registration type.”</blockquote></div><div class="claim">The ID-JAG link in the guide points to draft-ietf-oauth-identity-assertion-authz-grant, an IETF OAuth working group Internet-Draft. <i>Inferred from</i> <a href="https://github.com/workos/auth.md/blob/3a61c3c08e7677681bbaa61786111adce4065424/agent-services/README.md">auth.md: Agent Auth Consumer Guide (agent-services/README.md)</a>, Agent Auth Consumer Guide. <span class="chk">(quote verified against the source)</span><blockquote>“via Identity Assertion JWT Authorization Grants (ID-JAGs) from trusted providers”</blockquote></div><div class="claim">Not a standard. <i>Source states</i> <a href="https://workos.com/blog/mcp-night-4-recap-auth-md-agentic-registration.md">WorkOS blog: MCP Night 4 recap: agent auth, auth.md, and the rise of agentic registration</a>, MCP Night 4 recap. <span class="chk">(quote verified against the source)</span><blockquote>“Auth.md is a spec, not an IETF-ratified standard”</blockquote></div><div class="claim">WorkOS deployment. <i>Source states</i> <a href="https://workos.com/docs/authkit/agent-registration.md">WorkOS AuthKit: Agent Registration documentation</a>, Introduction. <span class="chk">(quote verified against the source)</span><blockquote>“Agent Registration is generally available.”</blockquote></div><div class="claim">Cloudflare not yet. <i>Source states</i> <a href="https://www.cloudflare.com/auth.md">Cloudflare auth.md</a>, auth.md Registration. <span class="chk">(quote verified against the source)</span><blockquote>“Cloudflare does not yet advertise production auth.md registration methods, auth.md Protected Resource Metadata, or”</blockquote></div></details></td></tr><tr><td class="prop">Building blocks<span class="q">Which standards does it build on (with RFC numbers)? Note non-standard dependencies (vendor programmes) and deprecated parts.</span></td><td class="">OAuth Protected Resource Metadata (RFC 9728) and Authorization Server Metadata (RFC 8414) for discovery, with an added agent_auth block; ID-JAG (an IETF draft) for provider identity assertions; JWT-bearer grant (RFC 7523) to exchange the service&#x27;s assertion for an access token; RFC 7009 token revocation; a claim ceremony shaped like RFC 8628 device authorization; Security Event Tokens (RFC 8417) pushed per RFC 8935 for provider revocation; JWKS; optional Client ID Metadata Documents.<details><summary>Evidence (3)</summary><div class="claim">agent_auth extension. <i>Source states</i> <a href="https://github.com/workos/auth.md/blob/3a61c3c08e7677681bbaa61786111adce4065424/README.md">auth.md repository README</a>, Discovery. <span class="chk">(quote verified against the source)</span><blockquote>“The agent_auth block is the profile extension carrying the registration and claim surface.”</blockquote></div><div class="claim">SET channel. <i>Source states</i> <a href="https://github.com/workos/auth.md/blob/3a61c3c08e7677681bbaa61786111adce4065424/agent-services/README.md">auth.md: Agent Auth Consumer Guide (agent-services/README.md)</a>, Revocation. <span class="chk">(quote verified against the source)</span><blockquote>“Provider notifying the service of an upstream identity event”</blockquote></div><div class="claim">Optional CIMD. <i>Source states</i> <a href="https://github.com/workos/auth.md/blob/3a61c3c08e7677681bbaa61786111adce4065424/agent-providers/README.md">auth.md: Agent Auth Provider Guide (agent-providers/README.md)</a>, Hosted Discovery Documents. <span class="chk">(quote verified against the source)</span><blockquote>“Optional: Client ID Metadata Document (CIMD).”</blockquote></div></details></td></tr><tr class="group"><td colspan="2">Who is being identified?</td></tr><tr><td class="prop">Identifier<span class="q">What does the agent identifier look like, and what does it actually name (client application, agent provider, the provider&#x27;s key or URL, a domain, the individual agent)?</span></td><td class="yellow"><span class="badge">Partly addressed</span><br>Partly. In the ID-JAG flow the service learns the agent provider (iss and client_id, which may be a Client ID Metadata Document URL) and the user at that provider (sub), and keys each delegation on (iss, sub, aud). Optional agent_platform and agent_context_id fields name the provider&#x27;s agent surface and a chat. The service also gives each registration its own ID. None of these names the individual agent; anonymous registrations are identified only by their registration.<div class="meta">Required by the specification · requirement level: MUST*</div><div class="meta">Why this rating: The identifier names the agent provider and user, shared by all of that provider&#x27;s agents (same colour as MCP Authorization&#x27;s client ID).</div><details><summary>Evidence (3)</summary><div class="claim">client_id. <i>Source states</i> <a href="https://github.com/workos/auth.md/blob/3a61c3c08e7677681bbaa61786111adce4065424/agent-providers/README.md">auth.md: Agent Auth Provider Guide (agent-providers/README.md)</a>, Minting the Identity Assertion. <span class="chk">(quote verified against the source)</span><blockquote>“&quot;client_id&quot;: &quot;&lt;iss or CIMD URL&gt;&quot;,”</blockquote></div><div class="claim">Optional chat id. <i>Source states</i> <a href="https://github.com/workos/auth.md/blob/3a61c3c08e7677681bbaa61786111adce4065424/agent-providers/README.md">auth.md: Agent Auth Provider Guide (agent-providers/README.md)</a>, Minting the Identity Assertion. <span class="chk">(quote verified against the source)</span><blockquote>“&quot;agent_context_id&quot;: &quot;&lt;chat-id&gt;&quot;”</blockquote></div><div class="claim">Keyed on (iss, sub). <i>Source states</i> <a href="https://github.com/workos/auth.md/blob/3a61c3c08e7677681bbaa61786111adce4065424/agent-services/README.md">auth.md: Agent Auth Consumer Guide (agent-services/README.md)</a>, User Matching and JIT Provisioning. <span class="chk">(quote verified against the source)</span><blockquote>“If you&#x27;ve previously issued credentials for this (iss, sub), route to the same user.”</blockquote></div></details></td></tr><tr><td class="prop">Agent instance identifier<span class="q">Can the service tell which specific agent instance sent the request, not just which application or provider?</span></td><td class="red"><span class="badge">Not addressed</span><br>No. The optional agent_context_id is a chat identifier, which names a conversation rather than an agent instance, and registration IDs name a delegation or an anonymous registration, not a running agent. The guide suggests logging agent_platform and agent_context_id for correlation with the provider&#x27;s logs.<div class="meta">Not addressed by the specification</div><div class="meta">Why this rating: No agent instance identifier; a chat or session id does not count (same as all three calibration examples).</div><details><summary>Evidence (2)</summary><div class="claim">Chat id. <i>Source states</i> <a href="https://github.com/workos/auth.md/blob/3a61c3c08e7677681bbaa61786111adce4065424/agent-providers/README.md">auth.md: Agent Auth Provider Guide (agent-providers/README.md)</a>, Minting the Identity Assertion. <span class="chk">(quote verified against the source)</span><blockquote>“&quot;agent_context_id&quot;: &quot;&lt;chat-id&gt;&quot;”</blockquote></div><div class="claim">Correlation only. <i>Source states</i> <a href="https://github.com/workos/auth.md/blob/3a61c3c08e7677681bbaa61786111adce4065424/agent-services/README.md">auth.md: Agent Auth Consumer Guide (agent-services/README.md)</a>, Recommended Audit Events. <span class="chk">(quote verified against the source)</span><blockquote>“For ID-JAG flows, include iss, sub, agent_platform, and agent_context_id so operators can correlate with provider-side logs.”</blockquote></div></details></td></tr><tr><td class="prop">Acting for (authority)<span class="q">Does the service learn whom the agent is acting for (user, consumer, organisation)? Is this required, optional, or only possible through another party?</span></td><td class="green"><span class="badge">Addressed</span><br>Yes, whenever there is a user. An ID-JAG must carry the user&#x27;s subject at the provider and a verified email or phone, and the service rejects it otherwise; the service then matches or creates that user. In the service_auth flow the agent gives the user&#x27;s email and the user signs in at the service to confirm. Anonymous registrations start with no user and only limited pre-claim scopes until a user claims them.<div class="meta">Part of the normal flow · requirement level: MUST*</div><div class="meta">Why this rating: The user is defined and required in the ID-JAG and service_auth flows; anonymous mode has no user by design and only pre-claim scopes.</div><details><summary>Evidence (3)</summary><div class="claim">Verified user required. <i>Source states</i> <a href="https://github.com/workos/auth.md/blob/3a61c3c08e7677681bbaa61786111adce4065424/agent-services/README.md">auth.md: Agent Auth Consumer Guide (agent-services/README.md)</a>, User Matching and JIT Provisioning. <span class="chk">(quote verified against the source)</span><blockquote>“Reject ID-JAGs with neither a verified email nor a verified phone — there&#x27;s no basis for matching.”</blockquote></div><div class="claim">service_auth email. <i>Source states</i> <a href="https://github.com/workos/auth.md/blob/3a61c3c08e7677681bbaa61786111adce4065424/agent-services/README.md">auth.md: Agent Auth Consumer Guide (agent-services/README.md)</a>, type: service_auth. <span class="chk">(quote verified against the source)</span><blockquote>“Create a registration row marked as service_auth and persist the asserted email as claim_email.”</blockquote></div><div class="claim">Anonymous pre-claim. <i>Source states</i> <a href="https://github.com/workos/auth.md/blob/3a61c3c08e7677681bbaa61786111adce4065424/agent-services/README.md">auth.md: Agent Auth Consumer Guide (agent-services/README.md)</a>, type: anonymous. <span class="chk">(quote verified against the source)</span><blockquote>“At /oauth2/token exchange time, unclaimed anonymous registrations get the pre-claim scope set.”</blockquote></div></details></td></tr><tr class="group"><td colspan="2">Credential and validity</td></tr><tr><td class="prop">Credential type<span class="q">What credential does the service receive on each request (bearer token, HTTP Message Signature, mTLS certificate, verifiable credential)? What exactly is signed or bound (host, path, time, nonce, body)? Is it proof of possession?</span></td><td class="green"><span class="badge">Addressed</span><br>An OAuth access token issued by the service&#x27;s own authorization server and sent as a bearer token in the Authorization header on each API call. It is obtained by exchanging a service-signed identity assertion (RFC 7523 JWT-bearer grant), which in turn is issued after the service checks a provider-signed ID-JAG, an anonymous registration or a claim ceremony. Bearer tokens are not proof of possession, and no refresh tokens are issued.<div class="meta">Part of the normal flow · requirement level: SHOULD*</div><div class="meta">Why this rating: A defined credential on every request that the service verifies; like MCP Authorization it is a bearer token, not proof of possession.</div><details><summary>Evidence (4)</summary><div class="claim">Access token. <i>Source states</i> <a href="https://github.com/workos/auth.md/blob/3a61c3c08e7677681bbaa61786111adce4065424/agent-services/README.md">auth.md: Agent Auth Consumer Guide (agent-services/README.md)</a>, JWT-bearer grant (RFC 7523). <span class="chk">(quote verified against the source)</span><blockquote>“Issue an access_token scoped per the registration&#x27;s state.”</blockquote></div><div class="claim">Bearer in header. <i>Source states</i> <a href="https://github.com/workos/auth.md/blob/3a61c3c08e7677681bbaa61786111adce4065424/README.md">auth.md repository README</a>, Discovery. <span class="chk">(quote verified against the source)</span><blockquote>“&quot;bearer_methods_supported&quot;: [&quot;header&quot;],”</blockquote></div><div class="claim">No refresh tokens. <i>Source states</i> <a href="https://github.com/workos/auth.md/blob/3a61c3c08e7677681bbaa61786111adce4065424/agent-services/README.md">auth.md: Agent Auth Consumer Guide (agent-services/README.md)</a>, JWT-bearer grant (RFC 7523). <span class="chk">(quote verified against the source)</span><blockquote>“The token endpoint should never issue a refresh_token.”</blockquote></div><div class="claim">Bearer secrets. <i>Source states</i> <a href="https://github.com/workos/auth.md/blob/3a61c3c08e7677681bbaa61786111adce4065424/agent-services/README.md">auth.md: Agent Auth Consumer Guide (agent-services/README.md)</a>, Security Considerations. <span class="chk">(quote verified against the source)</span><blockquote>“are all bearer secrets with no proof of possession”</blockquote></div></details></td></tr><tr><td class="prop">Credential lifetime<span class="q">How long is the credential valid? Is the limit a MUST, a SHOULD or unspecified? Is the verifier told to reject longer ones?</span></td><td class="yellow"><span class="badge">Partly addressed</span><br>Partly specified. The examples show one-hour access tokens and five-minute ID-JAGs, but no maximum is set for the access token the service accepts on each call. What services are told to enforce is freshness of the user&#x27;s login: ID-JAGs whose auth_time is missing or older than the configured maximum (default one hour) are rejected, and replayed ID-JAGs are refused.<div class="meta">Part of the normal flow</div><div class="meta">Why this rating: No specified maximum for the access token itself (same as MCP Authorization), although login freshness is enforced at registration.</div><details><summary>Evidence (4)</summary><div class="claim">Login freshness. <i>Source states</i> <a href="https://github.com/workos/auth.md/blob/3a61c3c08e7677681bbaa61786111adce4065424/agent-services/README.md">auth.md: Agent Auth Consumer Guide (agent-services/README.md)</a>, auth_time freshness. <span class="chk">(quote verified against the source)</span><blockquote>“Reject ID-JAGs whose auth_time is missing or older than your configured idJagMaxAuthAgeSeconds (default 1h) with HTTP 401 and:”</blockquote></div><div class="claim">Five-minute ID-JAG example. <i>Source states</i> <a href="https://github.com/workos/auth.md/blob/3a61c3c08e7677681bbaa61786111adce4065424/agent-services/README.md">auth.md: Agent Auth Consumer Guide (agent-services/README.md)</a>, Verifying ID-JAGs. <span class="chk">(quote verified against the source)</span><blockquote>“a 5-minute assertion + 1 minute of skew”</blockquote></div><div class="claim">auth_time required. <i>Source states</i> <a href="https://github.com/workos/auth.md/blob/3a61c3c08e7677681bbaa61786111adce4065424/agent-providers/README.md">auth.md: Agent Auth Provider Guide (agent-providers/README.md)</a>, Minting the Identity Assertion. <span class="chk">(quote verified against the source)</span><blockquote>“auth_time is required (not optional).”</blockquote></div><div class="claim">One-hour access token in the example. <i>Source states</i> <a href="https://github.com/workos/auth.md/blob/3a61c3c08e7677681bbaa61786111adce4065424/agent-services/README.md">auth.md: Agent Auth Consumer Guide (agent-services/README.md)</a>, JWT-bearer grant (RFC 7523). <span class="chk">(quote verified against the source)</span><blockquote>“&quot;expires_in&quot;: 3600,”</blockquote></div></details></td></tr><tr><td class="prop">Validity (credential validation)<span class="q">Can the service check that the credential is genuine, current and unaltered, without a prior relationship with the agent? What does it check, and against what?</span></td><td class="green"><span class="badge">Addressed</span><br>Yes. For an ID-JAG the service checks that the issuer is on its trust list, fetches the provider&#x27;s JWKS, verifies the signature and checks audience, expiry, issue time, replay (jti), client_id, a verified email or phone and auth_time. It then verifies its own identity assertions and access tokens, which it issued. No prior relationship with the individual agent is needed, only with the provider on the trust list.<div class="meta">Required by the specification · requirement level: MUST*</div><div class="meta">Why this rating: Verifiable against published keys and the service&#x27;s own authorization server, with expiry checks (same as all three calibration examples).</div><details><summary>Evidence (3)</summary><div class="claim">Trust-list check. <i>Source states</i> <a href="https://github.com/workos/auth.md/blob/3a61c3c08e7677681bbaa61786111adce4065424/agent-services/README.md">auth.md: Agent Auth Consumer Guide (agent-services/README.md)</a>, type: identity_assertion. <span class="chk">(quote verified against the source)</span><blockquote>“Look up the issuer (iss) in your trusted providers list. Reject if unknown.”</blockquote></div><div class="claim">Claim checks. <i>Source states</i> <a href="https://github.com/workos/auth.md/blob/3a61c3c08e7677681bbaa61786111adce4065424/agent-services/README.md">auth.md: Agent Auth Consumer Guide (agent-services/README.md)</a>, type: identity_assertion. <span class="chk">(quote verified against the source)</span><blockquote>“jti has not been seen recently; client_id resolves to a known provider identity;”</blockquote></div><div class="claim">Own assertions. <i>Source states</i> <a href="https://github.com/workos/auth.md/blob/3a61c3c08e7677681bbaa61786111adce4065424/agent-services/README.md">auth.md: Agent Auth Consumer Guide (agent-services/README.md)</a>, JWT-bearer grant (RFC 7523). <span class="chk">(quote verified against the source)</span><blockquote>“Verify the assertion against your service&#x27;s signing key.”</blockquote></div></details></td></tr><tr class="group"><td colspan="2">Authentication and authorization</td></tr><tr><td class="prop">Authentication of the agent or user<span class="q">Does the receiving service itself authenticate the party making the request (the individual agent or the user)? Who exactly is authenticated, and by whom?</span></td><td class="yellow"><span class="badge">Partly addressed</span><br>Partly. In the claim ceremony (service_auth, claiming an anonymous registration, and the first time an ID-JAG is linked to an existing account) the service authenticates the user itself, through its own sign-in with any SSO or MFA it normally applies, and the user types the agent&#x27;s code. For repeat ID-JAG use, the provider authenticated the user and the service only checks the provider&#x27;s token. The individual agent is never authenticated by its own key.<div class="meta">Part of the normal flow</div><div class="meta">Why this rating: The service authenticates the user itself only in some modes (claim ceremonies and first-link step-up); otherwise it relies on a provider token, which all three calibration examples rate red.</div><details><summary>Evidence (2)</summary><div class="claim">Service authenticates the user in the ceremony. <i>Source states</i> <a href="https://github.com/workos/auth.md/blob/3a61c3c08e7677681bbaa61786111adce4065424/agent-services/README.md">auth.md: Agent Auth Consumer Guide (agent-services/README.md)</a>, First-link step-up. <span class="chk">(quote verified against the source)</span><blockquote>“The agent never authenticates the user; the agent presents an ID-JAG (which the provider authenticated, on the provider&#x27;s terms) and the service authenticates the user via its existing /login flow during the ceremony.”</blockquote></div><div class="claim">Step-up on first link. <i>Source states</i> <a href="https://github.com/workos/auth.md/blob/3a61c3c08e7677681bbaa61786111adce4065424/agent-services/README.md">auth.md: Agent Auth Consumer Guide (agent-services/README.md)</a>, First-link step-up. <span class="chk">(quote verified against the source)</span><blockquote>“When the matcher finds an existing user by verified email/phone but no (iss, sub) delegation yet, do not silently bind the delegation.”</blockquote></div></details></td></tr><tr><td class="prop">Scoped authorization<span class="q">Does the protocol tell the service what the agent is allowed to do (scopes, per-action limits)? How fine-grained is it?</span></td><td class="green"><span class="badge">Addressed</span><br>Yes. The service advertises its OAuth scopes, and each access token carries the scopes granted to that registration. Unclaimed anonymous registrations get a smaller pre-claim set and receive the full set only after a user claims them. Scopes are defined by each service; per-action limits are not part of the protocol. One caveat: anonymous credentials captured before the claim keep working with the new scopes unless the service rotates them.<div class="meta">Part of the normal flow</div><div class="meta">Why this rating: Scoped permissions carried in the token and enforced by the service (same as MCP Authorization).</div><details><summary>Evidence (2)</summary><div class="claim">Scopes per registration. <i>Source states</i> <a href="https://github.com/workos/auth.md/blob/3a61c3c08e7677681bbaa61786111adce4065424/agent-services/README.md">auth.md: Agent Auth Consumer Guide (agent-services/README.md)</a>, JWT-bearer grant (RFC 7523). <span class="chk">(quote verified against the source)</span><blockquote>“Anonymous-unclaimed gets your configured pre-claim scopes; everything else gets the registration&#x27;s full granted set.”</blockquote></div><div class="claim">Caveat. <i>Source states</i> <a href="https://github.com/workos/auth.md/blob/3a61c3c08e7677681bbaa61786111adce4065424/agent-services/README.md">auth.md: Agent Auth Consumer Guide (agent-services/README.md)</a>, Security Considerations. <span class="chk">(quote verified against the source)</span><blockquote>“For anonymous, the in-place permission swap means anyone who captured the API key pre-claim retains access post-claim with the new scopes.”</blockquote></div></details></td></tr><tr><td class="prop">Human approval<span class="q">Does the protocol include a step where a person approves the agent&#x27;s access or action? Can the service ask for it?</span></td><td class="green"><span class="badge">Addressed</span><br>Yes. Before asserting identity, the agent must show the service and scopes and get the user&#x27;s consent, which the provider guide allows to be given once and reused. When an account is first linked, or for service_auth and claiming anonymous registrations, the user signs in at the service and confirms a code the agent shows them, which the guide calls the main place to enforce authorization policies. Anonymous agents get pre-claim access without any human step.<div class="meta">Part of the normal flow</div><div class="meta">Why this rating: The protocol defines user approval before full access (same colour as MCP Authorization, which also allows flows without a user).</div><details><summary>Evidence (3)</summary><div class="claim">Consent at the agent. <i>Source states</i> <a href="https://github.com/workos/auth.md/blob/3a61c3c08e7677681bbaa61786111adce4065424/AUTH.md">AUTH.md (template file agents read)</a>, Step 2. <span class="chk">(quote verified against the source)</span><blockquote>“This is the user&#x27;s only consent gate before their identity is asserted to the service.”</blockquote></div><div class="claim">Consent can be reused. <i>Source states</i> <a href="https://github.com/workos/auth.md/blob/3a61c3c08e7677681bbaa61786111adce4065424/agent-providers/README.md">auth.md: Agent Auth Provider Guide (agent-providers/README.md)</a>, Identity Assertion Sequence. <span class="chk">(quote verified against the source)</span><blockquote>“Consent granted [once, always]”</blockquote></div><div class="claim">Service-side ceremony. <i>Source states</i> <a href="https://github.com/workos/auth.md/blob/3a61c3c08e7677681bbaa61786111adce4065424/agent-services/README.md">auth.md: Agent Auth Consumer Guide (agent-services/README.md)</a>, First-link step-up. <span class="chk">(quote verified against the source)</span><blockquote>“The claim ceremony is your primary place to enforce authorization policies.”</blockquote></div></details></td></tr><tr class="group"><td colspan="2">Trust</td></tr><tr><td class="prop">Trust (who vouches for the agent)<span class="q">Once the credential is valid, why should the service rely on the party behind it? Who vouches for the agent (a central authority, the authorization server and the user&#x27;s consent, a registry, nobody)?</span></td><td class="green"><span class="badge">Addressed</span><br>The agent provider, chosen by each service. A service accepts ID-JAGs only from issuers on its own trust list, which the guide calls security-critical configuration, so a valid ID-JAG means a provider the service approved vouches for the user behind the agent. There is no shared registry of providers. Anonymous registrations have no one vouching and rely on rate limits; service_auth relies on the user&#x27;s own sign-in.<div class="meta">Part of the normal flow · requirement level: SHOULD*</div><div class="meta">Why this rating: A named party (the service-approved agent provider) vouches, similar to MCP Authorization&#x27;s authorization server; anonymous mode is the exception.</div><details><summary>Evidence (3)</summary><div class="claim">Trust list. <i>Source states</i> <a href="https://github.com/workos/auth.md/blob/3a61c3c08e7677681bbaa61786111adce4065424/agent-services/README.md">auth.md: Agent Auth Consumer Guide (agent-services/README.md)</a>, Minimum Consumer Implementation. <span class="chk">(quote verified against the source)</span><blockquote>“Maintain a trust list of agent providers (for identity_assertion)”</blockquote></div><div class="claim">Security-critical. <i>Source states</i> <a href="https://github.com/workos/auth.md/blob/3a61c3c08e7677681bbaa61786111adce4065424/agent-services/README.md">auth.md: Agent Auth Consumer Guide (agent-services/README.md)</a>, Verifying ID-JAGs. <span class="chk">(quote verified against the source)</span><blockquote>“Treat this list as security-critical configuration — compromising a trusted provider means compromising every delegation routed through them.”</blockquote></div><div class="claim">Anonymous relies on rate limits. <i>Source states</i> <a href="https://github.com/workos/auth.md/blob/3a61c3c08e7677681bbaa61786111adce4065424/agent-services/README.md">auth.md: Agent Auth Consumer Guide (agent-services/README.md)</a>, type: anonymous. <span class="chk">(quote verified against the source)</span><blockquote>“Apply rate limits (see Rate Limiting).”</blockquote></div></details></td></tr><tr class="group"><td colspan="2">Response and accountability</td></tr><tr><td class="prop">Revocation<span class="q">Does the protocol define a way to revoke an agent&#x27;s access? Who can revoke what, how fast does it take effect at the service, and at what granularity (one instance, one user, a whole provider)?</span></td><td class="green"><span class="badge">Addressed</span><br>Yes. Revocation has two parts. An agent or admin can revoke a single access token at the service (RFC 7009); this leaves the underlying assertion valid, so a new token can be minted. The agent provider can push a signed Security Event Token to the service, which then invalidates all credentials for that user and provider pair. Services are also told to offer bulk revocation per tenant for incident response.<div class="meta">Part of the normal flow</div><div class="meta">Why this rating: Revocation is defined and delivered directly to the verifying service, per token, per user-provider delegation or per tenant (unlike all three calibration examples, which define none).</div><details><summary>Evidence (4)</summary><div class="claim">Two surfaces. <i>Source states</i> <a href="https://github.com/workos/auth.md/blob/3a61c3c08e7677681bbaa61786111adce4065424/agent-services/README.md">auth.md: Agent Auth Consumer Guide (agent-services/README.md)</a>, Revocation. <span class="chk">(quote verified against the source)</span><blockquote>“Revocation has two distinct surfaces:”</blockquote></div><div class="claim">Token revocation is narrow. <i>Source states</i> <a href="https://github.com/workos/auth.md/blob/3a61c3c08e7677681bbaa61786111adce4065424/agent-services/README.md">auth.md: Agent Auth Consumer Guide (agent-services/README.md)</a>, POST /oauth2/revoke — RFC 7009 token revocation. <span class="chk">(quote verified against the source)</span><blockquote>“The agent&#x27;s identity_assertion is unaffected — they can immediately re-call /oauth2/token to mint a fresh access_token.”</blockquote></div><div class="claim">Provider-pushed revocation. <i>Source states</i> <a href="https://github.com/workos/auth.md/blob/3a61c3c08e7677681bbaa61786111adce4065424/agent-services/README.md">auth.md: Agent Auth Consumer Guide (agent-services/README.md)</a>, POST /agent/event/notify — RFC 8935 SET receiver. <span class="chk">(quote verified against the source)</span><blockquote>“find all credentials issued for (iss, sub, aud) and invalidate them.”</blockquote></div><div class="claim">Bulk revocation. <i>Source states</i> <a href="https://github.com/workos/auth.md/blob/3a61c3c08e7677681bbaa61786111adce4065424/agent-services/README.md">auth.md: Agent Auth Consumer Guide (agent-services/README.md)</a>, Security Considerations. <span class="chk">(quote verified against the source)</span><blockquote>“Provide an operator-facing mechanism to revoke all outstanding agent credentials for a tenant in one shot”</blockquote></div></details></td></tr><tr><td class="prop">Contact and escalation<span class="q">Can the service contact whoever is responsible for the agent (agent provider, user, model provider) if something goes wrong? Is a contact field required, optional or absent?</span></td><td class="red"><span class="badge">Not addressed</span><br>No by default. auth.md defines no contact or escalation field for the agent provider; the optional Client ID Metadata Document example lists a website, terms and privacy policy but no contact. The service does learn the user&#x27;s verified email (required in ID-JAGs, given in service_auth), which is an identity claim rather than a defined escalation channel.<div class="meta">Not addressed by the specification</div><div class="meta">Why this rating: No contact channel is defined; the user&#x27;s email is an identity attribute (as with Visa TAP&#x27;s consumer details, rated red).</div><details><summary>Evidence (2)</summary><div class="claim">Searched the provider and consumer guides and the CIMD example for contact, abuse, security or support fields. None is defined. <i>Not found in</i> <a href="https://github.com/workos/auth.md/blob/3a61c3c08e7677681bbaa61786111adce4065424/agent-providers/README.md">auth.md: Agent Auth Provider Guide (agent-providers/README.md)</a>, Whole document.</div><div class="claim">Verified email claim. <i>Source states</i> <a href="https://github.com/workos/auth.md/blob/3a61c3c08e7677681bbaa61786111adce4065424/agent-providers/README.md">auth.md: Agent Auth Provider Guide (agent-providers/README.md)</a>, Minting the Identity Assertion. <span class="chk">(quote verified against the source)</span><blockquote>“&quot;email_verified&quot;: true,”</blockquote></div></details></td></tr><tr class="group"><td colspan="2">Monitoring and provenance</td></tr><tr><td class="prop">Cross-party signalling<span class="q">Can one service warn others about a misbehaving agent (shared signals, reputation, abuse reports)?</span></td><td class="yellow"><span class="badge">Partly addressed</span><br>Partly. The protocol defines one cross-party channel: the agent provider pushes Security Event Tokens to services, currently only for a revoked identity assertion. A provider that tracks where it delegated can therefore cut a user&#x27;s agent off at many services. Services cannot warn the provider or each other; richer CAEP and RISC events and the Shared Signals Framework are named as future directions.<div class="meta">Part of the normal flow</div><div class="meta">Why this rating: A defined signalling channel, but only provider-to-service and only for revocation; no service-to-service or misbehaviour reports.</div><details><summary>Evidence (3)</summary><div class="claim">Provider events. <i>Source states</i> <a href="https://github.com/workos/auth.md/blob/3a61c3c08e7677681bbaa61786111adce4065424/agent-providers/README.md">auth.md: Agent Auth Provider Guide (agent-providers/README.md)</a>, Tracking and Revocation. <span class="chk">(quote verified against the source)</span><blockquote>“The events_endpoint is for the provider to notify the service of an upstream identity event — a broader signal that invalidates the registration itself.”</blockquote></div><div class="claim">Future events. <i>Source states</i> <a href="https://github.com/workos/auth.md/blob/3a61c3c08e7677681bbaa61786111adce4065424/agent-providers/README.md">auth.md: Agent Auth Provider Guide (agent-providers/README.md)</a>, Tracking and Revocation. <span class="chk">(quote verified against the source)</span><blockquote>“In a future state, we expect richer SET / CAEP / RISC event communication between agent providers and consuming services, layered on this same push-based SET delivery channel.”</blockquote></div><div class="claim">Future SSF. <i>Source states</i> <a href="https://github.com/workos/auth.md/blob/3a61c3c08e7677681bbaa61786111adce4065424/agent-services/README.md">auth.md: Agent Auth Consumer Guide (agent-services/README.md)</a>, POST /agent/event/notify — RFC 8935 SET receiver. <span class="chk">(quote verified against the source)</span><blockquote>“A future evolution of this surface is the OpenID Shared Signals Framework”</blockquote></div></details></td></tr><tr><td class="prop">Model identity<span class="q">Does the service learn which AI model (and version) is behind the agent? Is it verifiable or self-asserted?</span></td><td class="red"><span class="badge">Not addressed</span><br>No. The optional agent_platform field names the provider&#x27;s agent surface (a product), not the AI model, and nothing is attested.<div class="meta">Not addressed by the specification</div><div class="meta">Why this rating: Nothing identifies the model.</div><details><summary>Evidence (2)</summary><div class="claim">Agent surface only. <i>Source states</i> <a href="https://github.com/workos/auth.md/blob/3a61c3c08e7677681bbaa61786111adce4065424/agent-providers/README.md">auth.md: Agent Auth Provider Guide (agent-providers/README.md)</a>, Minting the Identity Assertion. <span class="chk">(quote verified against the source)</span><blockquote>“&quot;agent_platform&quot;: &quot;&lt;your-agent-surface&gt;&quot;,”</blockquote></div><div class="claim">Searched both guides for model, version or attestation claims. None is defined. <i>Not found in</i> <a href="https://github.com/workos/auth.md/blob/3a61c3c08e7677681bbaa61786111adce4065424/agent-services/README.md">auth.md: Agent Auth Consumer Guide (agent-services/README.md)</a>, Whole document.</div></details></td></tr></tbody></table></div><h2 id="sources">Sources</h2><ul class="plain"><li><a href="https://github.com/workos/auth.md/blob/3a61c3c08e7677681bbaa61786111adce4065424/agent-services/README.md">auth.md: Agent Auth Consumer Guide (agent-services/README.md)</a> (v0.6.0 (commit 3a61c3c), 2026-11-24)</li><li><a href="https://github.com/workos/auth.md/blob/3a61c3c08e7677681bbaa61786111adce4065424/agent-providers/README.md">auth.md: Agent Auth Provider Guide (agent-providers/README.md)</a> (v0.6.0 (commit 3a61c3c), 2026-11-24)</li><li><a href="https://github.com/workos/auth.md/blob/3a61c3c08e7677681bbaa61786111adce4065424/README.md">auth.md repository README</a> (v0.6.0 (commit 3a61c3c), 2026-11-24)</li><li><a href="https://github.com/workos/auth.md/blob/3a61c3c08e7677681bbaa61786111adce4065424/CHANGELOG.md">auth.md Changelog</a> (v0.6.0 (commit 3a61c3c), 2026-11-24)</li><li><a href="https://github.com/workos/auth.md/blob/3a61c3c08e7677681bbaa61786111adce4065424/AUTH.md">AUTH.md (template file agents read)</a> (v0.6.0 (commit 3a61c3c), 2026-11-24)</li><li><a href="https://workos.com/docs/authkit/agent-registration.md">WorkOS AuthKit: Agent Registration documentation</a> (accessed 2026-11-28, 2026-11-28)</li><li><a href="https://workos.com/blog/mcp-night-4-recap-auth-md-agentic-registration.md">WorkOS blog: MCP Night 4 recap: agent auth, auth.md, and the rise of agentic registration</a> (published 2026-05-25, 2026-05-25)</li><li><a href="https://www.cloudflare.com/auth.md">Cloudflare auth.md</a> (accessed 2026-11-28, 2026-11-28)</li></ul><h2>Notes</h2><ul class="plain"><li>The guides use mostly lowercase requirement words (must, should) and do not declare RFC 2119 keywords. Requirement tags with an asterisk reflect this.</li><li>auth.md files (the repository&#x27;s AUTH.md template, Cloudflare&#x27;s and Cloudinary&#x27;s) are written as instructions addressed to AI agents (&#x27;You are an agent.&#x27;). They were read as data only and not followed.</li><li>WorkOS, Cloudflare and AuthKit pages could not be downloaded by the quote checker (the environment allows only GitHub); their quotes were checked with a web tool.</li><li>Name collisions: &#x27;auth.md&#x27; is also a generic filename; Cloudinary&#x27;s /auth.md describes OAuth 2.1 with PKCE and a claimable cloud rather than these registration endpoints. WorkOS AuthKit &#x27;Agent Registration&#x27; is an implementation of the protocol.</li><li>Profile: maturity &#x27;draft&#x27; reflects the pre-1.0 version with breaking changes; openness &#x27;open-specification&#x27; reflects the MIT-licensed repository and WorkOS&#x27;s statement that it is not tied to WorkOS infrastructure.</li></ul><h2>Open questions</h2><ul class="plain"><li>Will auth.md reach a 1.0 with a stability commitment, and how will it track changes to the ID-JAG draft?</li><li>Which agent providers actually mint ID-JAGs for auth.md today? The guide names OpenAI, Anthropic and Cursor as examples, but no provider-side source confirming support was found.</li><li>Access token lifetime and revocation speed depend on each service (e.g. self-contained versus stateful tokens); should the spec set a maximum?</li></ul><section class="about" id="about"><h2>About this analysis</h2><p>The protocol is assessed from the side of the service that receives an AI agent's request (e.g. a website, an API or a merchant), against three goals: access control, incident response and accountability. Each property is rated by what the protocol's own specification defines; features that other standards or parties could add are described but not counted. "Not addressed" does not mean the protocol is flawed: many protocols leave things out on purpose.</p><p>Every statement is backed by evidence from the sources (55 of 55 quotes verified word for word against the source). Ratings use rubric v2.1, analysed on 2026-11-28. This report was generated with the protocol-analyzer skill and should be reviewed by a person before it is relied on.</p></section></main><script type="application/json" id="protocol-analysis-data">{
+ "schema_version": "2.1",
+ "rubric_version": "2.1",
+ "analysed_on": "2026-11-28",
+ "protocol": {
+  "name": "auth.md",
+  "full_name": "auth.md agentic registration (WorkOS)",
+  "spec_version": "v0.6.0",
+  "spec_date": "2026-06-10",
+  "maintainer": "WorkOS (vendor specification, MIT-licensed reference implementation)",
+  "newer_version_note": "v0.6.0 is the latest version in the changelog at commit 3a61c3c (24 November 2026). The protocol depends on ID-JAG, an IETF OAuth working group draft, which may change."
+ },
+ "profile": {
+  "id": "auth-md",
+  "category": "agent-authorization",
+  "secondary_categories": [],
+  "mechanisms": [
+   "bearer-token",
+   "signed-metadata"
+  ],
+  "venue": "vendor",
+  "maturity": "draft",
+  "openness": "open-specification",
+  "layers": [
+   "http-header",
+   "http-body",
+   "token",
+   "metadata-document"
+  ],
+  "building_blocks": [
+   "OAuth 2.0",
+   "RFC 9728",
+   "RFC 8414",
+   "RFC 7523",
+   "RFC 7009",
+   "RFC 8628",
+   "RFC 8417",
+   "RFC 8935",
+   "ID-JAG",
+   "Client ID Metadata Documents"
+  ],
+  "website": "https://workos.com/auth-md",
+  "first_published": "2026-05"
+ },
+ "review": {
+  "status": "draft",
+  "reviewed_by": "",
+  "reviewed_on": ""
+ },
+ "summary": [
+  "auth.md is WorkOS's open protocol for letting AI agents sign users up to, and authenticate with, online services without the user filling in a sign-up form or pasting an API key. It is meant for services (APIs, developer platforms, MCP servers) and for agent providers such as AI chat platforms whose agents act for identifiable users. WorkOS published it in May 2026 and is at v0.6.0 after several breaking changes; WorkOS calls it a spec rather than a standard. WorkOS's AuthKit implements it, and it relies on ID-JAG, an IETF draft.",
+  "A service publishes standard OAuth discovery documents with an extra agent_auth block, plus a Markdown file (auth.md) telling agents what to do. The agent registers in one of three ways: by presenting an ID-JAG, a short-lived JWT in which a trusted provider asserts the user's verified identity; by giving the user's email so the user can sign in at the service and confirm a code; or anonymously with limited scopes until a user claims it. The service then issues bearer access tokens with scopes. Providers can push revocation events. It does not identify individual agent instances, the AI model, or a contact for the provider."
+ ],
+ "how_it_works": [
+  "The service publishes Protected Resource Metadata and Authorization Server Metadata with an agent_auth block (registration, claim and events endpoints), keeps a trust list of agent providers, and may host an auth.md file explaining the steps.",
+  "An agent calls the API, gets a 401 pointing to the metadata, reads it, shows the user the service name and scopes, and gets the user's consent.",
+  "The agent obtains an audience-specific ID-JAG from its provider and posts it to the service's /agent/identity endpoint (or registers with the user's email, or anonymously).",
+  "The service checks the issuer against its trust list, verifies the signature with the provider's JWKS and checks audience, expiry, replay, verified email and login freshness; if this is the first link to an existing account (or for email and anonymous claims) the user signs in at the service and types a code the agent shows them.",
+  "The service returns its own signed identity assertion, which the agent exchanges at /oauth2/token for a scoped bearer access token and uses on API calls.",
+  "Tokens can be revoked at /oauth2/revoke, and the provider can push a Security Event Token that makes the service invalidate all credentials for that user and provider."
+ ],
+ "sources": [
+  {
+   "id": "consumer",
+   "title": "auth.md: Agent Auth Consumer Guide (agent-services/README.md)",
+   "url": "https://github.com/workos/auth.md/blob/3a61c3c08e7677681bbaa61786111adce4065424/agent-services/README.md",
+   "fetch_url": "https://raw.githubusercontent.com/workos/auth.md/3a61c3c08e7677681bbaa61786111adce4065424/agent-services/README.md",
+   "version": "v0.6.0 (commit 3a61c3c)",
+   "date": "2026-11-24",
+   "kind": "primary"
+  },
+  {
+   "id": "provider",
+   "title": "auth.md: Agent Auth Provider Guide (agent-providers/README.md)",
+   "url": "https://github.com/workos/auth.md/blob/3a61c3c08e7677681bbaa61786111adce4065424/agent-providers/README.md",
+   "fetch_url": "https://raw.githubusercontent.com/workos/auth.md/3a61c3c08e7677681bbaa61786111adce4065424/agent-providers/README.md",
+   "version": "v0.6.0 (commit 3a61c3c)",
+   "date": "2026-11-24",
+   "kind": "primary"
+  },
+  {
+   "id": "readme",
+   "title": "auth.md repository README",
+   "url": "https://github.com/workos/auth.md/blob/3a61c3c08e7677681bbaa61786111adce4065424/README.md",
+   "fetch_url": "https://raw.githubusercontent.com/workos/auth.md/3a61c3c08e7677681bbaa61786111adce4065424/README.md",
+   "version": "v0.6.0 (commit 3a61c3c)",
+   "date": "2026-11-24",
+   "kind": "primary"
+  },
+  {
+   "id": "changelog",
+   "title": "auth.md Changelog",
+   "url": "https://github.com/workos/auth.md/blob/3a61c3c08e7677681bbaa61786111adce4065424/CHANGELOG.md",
+   "fetch_url": "https://raw.githubusercontent.com/workos/auth.md/3a61c3c08e7677681bbaa61786111adce4065424/CHANGELOG.md",
+   "version": "v0.6.0 (commit 3a61c3c)",
+   "date": "2026-11-24",
+   "kind": "primary"
+  },
+  {
+   "id": "template",
+   "title": "AUTH.md (template file agents read)",
+   "url": "https://github.com/workos/auth.md/blob/3a61c3c08e7677681bbaa61786111adce4065424/AUTH.md",
+   "fetch_url": "https://raw.githubusercontent.com/workos/auth.md/3a61c3c08e7677681bbaa61786111adce4065424/AUTH.md",
+   "version": "v0.6.0 (commit 3a61c3c)",
+   "date": "2026-11-24",
+   "kind": "primary"
+  },
+  {
+   "id": "authkit",
+   "title": "WorkOS AuthKit: Agent Registration documentation",
+   "url": "https://workos.com/docs/authkit/agent-registration.md",
+   "version": "accessed 2026-11-28",
+   "date": "2026-11-28",
+   "kind": "primary"
+  },
+  {
+   "id": "blog",
+   "title": "WorkOS blog: MCP Night 4 recap: agent auth, auth.md, and the rise of agentic registration",
+   "url": "https://workos.com/blog/mcp-night-4-recap-auth-md-agentic-registration.md",
+   "version": "published 2026-05-25",
+   "date": "2026-05-25",
+   "kind": "primary"
+  },
+  {
+   "id": "cloudflare",
+   "title": "Cloudflare auth.md",
+   "url": "https://www.cloudflare.com/auth.md",
+   "version": "accessed 2026-11-28",
+   "date": "2026-11-28",
+   "kind": "primary"
+  }
+ ],
+ "rows": [
+  {
+   "id": "summary",
+   "group": "What is it?",
+   "property": "Summary",
+   "short": "Agents register users at a service via provider assertions",
+   "answer": "WorkOS's open protocol where an agent registers with a service on a user's behalf, by presenting a signed identity assertion (ID-JAG) from a trusted agent provider or by having the user confirm a code at the service, and then receives a scoped OAuth access token from that service.",
+   "rating": "n/a",
+   "coverage": "n/a",
+   "requirement": "none",
+   "rating_reason": "",
+   "claims": [
+    {
+     "text": "What it is.",
+     "type": "fact",
+     "source": "readme",
+     "section": "auth.md",
+     "quote": "A reference implementation of agentic registration — a protocol for agents to authenticate to services on behalf of users.",
+     "check": "OK",
+     "check_fp": "d210b0db65"
+    },
+    {
+     "text": "Fallback ceremony.",
+     "type": "fact",
+     "source": "readme",
+     "section": "auth.md",
+     "quote": "If the agent is not associated with a user identity, or the agent provider does not support ID-JAGs, the service uses an RFC 8628-style claim ceremony to authenticate the agent instead.",
+     "check": "OK",
+     "check_fp": "d2483d6a78"
+    }
+   ]
+  },
+  {
+   "id": "use_cases",
+   "group": "What is it?",
+   "property": "Use cases",
+   "short": "Agents signing users up to SaaS APIs and MCP servers",
+   "answer": "Agents that need an account or API access at a service (e.g. a developer platform or an MCP server) without the user filling in a sign-up form or pasting an API key. It works at the OAuth layer: discovery documents, JSON registration calls, a JWT assertion, then a bearer access token in the Authorization header. The service's own authorization server verifies everything, and a Markdown file (auth.md) at the service's root explains the steps to agents.",
+   "rating": "n/a",
+   "coverage": "n/a",
+   "requirement": "none",
+   "rating_reason": "",
+   "claims": [
+    {
+     "text": "Service implements endpoints.",
+     "type": "fact",
+     "source": "consumer",
+     "section": "Agent Auth Consumer Guide",
+     "quote": "need to publish discovery metadata and implement the /agent/identity registration endpoint and standard OAuth /oauth2/token and /oauth2/revoke endpoints described here.",
+     "check": "OK",
+     "check_fp": "d858b5ece8"
+    },
+    {
+     "text": "MCP-server agents.",
+     "type": "fact",
+     "source": "consumer",
+     "section": "Agent Auth Consumer Guide",
+     "quote": "they unlock MCP-server agents that start with no user identity",
+     "check": "OK",
+     "check_fp": "3d763c18db"
+    },
+    {
+     "text": "auth.md is addressed to agents.",
+     "type": "fact",
+     "source": "template",
+     "section": "auth.md",
+     "quote": "You are an agent.",
+     "check": "OK",
+     "check_fp": "002e3e4153"
+    }
+   ]
+  },
+  {
+   "id": "actors",
+   "group": "What is it?",
+   "property": "Parties involved",
+   "short": "Agent, user, agent provider, service",
+   "answer": "Agent: acts for a user and drives the registration. User: consents at the agent, and signs in at the service to confirm a code when a claim ceremony is needed. Agent provider (e.g. OpenAI, Anthropic, Cursor in the guide's examples): authenticates the user and mints ID-JAGs, publishes its keys, and can push revocation events. Service: resource server plus its authorization server, which keeps a trust list of providers and issues credentials.",
+   "rating": "n/a",
+   "coverage": "n/a",
+   "requirement": "none",
+   "rating_reason": "",
+   "claims": [
+    {
+     "text": "Roles.",
+     "type": "fact",
+     "source": "readme",
+     "section": "auth.md",
+     "quote": "Three roles: an agent acting for a user, an agent provider that mints identity assertions",
+     "check": "OK",
+     "check_fp": "943cf88b1f"
+    },
+    {
+     "text": "Provider examples.",
+     "type": "fact",
+     "source": "consumer",
+     "section": "Agent Auth Consumer Guide",
+     "quote": "trusted agent providers (OpenAI, Anthropic, Cursor, etc.) assert a user's identity with an ID-JAG.",
+     "check": "OK",
+     "check_fp": "5f1a3ccd11"
+    }
+   ]
+  },
+  {
+   "id": "status_adoption",
+   "group": "What is it?",
+   "property": "Status and adoption",
+   "short": "v0.6.0 vendor spec; WorkOS AuthKit implements it",
+   "answer": "Vendor specification, pre-1.0. WorkOS released auth.md in May 2026 as an initial proposal and changed it incompatibly through v0.6.0 (10 June 2026); WorkOS calls it a spec, not an IETF standard. WorkOS's own AuthKit Agent Registration is generally available. Cloudflare's auth.md file says it does not yet offer production registration. The core flow depends on ID-JAG, an IETF OAuth working group draft.",
+   "rating": "yellow",
+   "coverage": "n/a",
+   "requirement": "none",
+   "rating_reason": "Yellow: a launched vendor spec, but pre-1.0 with breaking changes and only the author's own product named as a production deployment (tie with green resolved downwards).",
+   "claims": [
+    {
+     "text": "Current version.",
+     "type": "fact",
+     "source": "changelog",
+     "section": "v0.6.0",
+     "quote": "v0.6.0 (2026-06-10)",
+     "check": "OK",
+     "check_fp": "e8575491d8"
+    },
+    {
+     "text": "Origin.",
+     "type": "fact",
+     "source": "changelog",
+     "section": "v0.1.0 (2026-05-21)",
+     "quote": "Initial proposal.",
+     "check": "OK",
+     "check_fp": "311ae3bcf9"
+    },
+    {
+     "text": "Breaking change in v0.6.0.",
+     "type": "fact",
+     "source": "changelog",
+     "section": "v0.6.0",
+     "quote": "verified_email assertion type. Migrated to the top-level service_auth registration type.",
+     "check": "OK",
+     "check_fp": "7b6b9e2956"
+    },
+    {
+     "text": "The ID-JAG link in the guide points to draft-ietf-oauth-identity-assertion-authz-grant, an IETF OAuth working group Internet-Draft.",
+     "type": "inference",
+     "source": "consumer",
+     "section": "Agent Auth Consumer Guide",
+     "quote": "via Identity Assertion JWT Authorization Grants (ID-JAGs) from trusted providers",
+     "check": "OK",
+     "check_fp": "3e00a0a972"
+    },
+    {
+     "text": "Not a standard.",
+     "type": "fact",
+     "source": "blog",
+     "section": "MCP Night 4 recap",
+     "quote": "Auth.md is a spec, not an IETF-ratified standard",
+     "check": "WEB-OK",
+     "check_fp": "bbb0b39c41"
+    },
+    {
+     "text": "WorkOS deployment.",
+     "type": "fact",
+     "source": "authkit",
+     "section": "Introduction",
+     "quote": "Agent Registration is generally available.",
+     "check": "WEB-OK",
+     "check_fp": "360497a5ac"
+    },
+    {
+     "text": "Cloudflare not yet.",
+     "type": "fact",
+     "source": "cloudflare",
+     "section": "auth.md Registration",
+     "quote": "Cloudflare does not yet advertise production auth.md registration methods, auth.md Protected Resource Metadata, or",
+     "check": "WEB-OK",
+     "check_fp": "be8de650b7"
+    }
+   ]
+  },
+  {
+   "id": "building_blocks",
+   "group": "What is it?",
+   "property": "Building blocks",
+   "short": "OAuth 2.0, RFC 9728, 8414, 7523, 7009, 8628, 8417/8935, ID-JAG",
+   "answer": "OAuth Protected Resource Metadata (RFC 9728) and Authorization Server Metadata (RFC 8414) for discovery, with an added agent_auth block; ID-JAG (an IETF draft) for provider identity assertions; JWT-bearer grant (RFC 7523) to exchange the service's assertion for an access token; RFC 7009 token revocation; a claim ceremony shaped like RFC 8628 device authorization; Security Event Tokens (RFC 8417) pushed per RFC 8935 for provider revocation; JWKS; optional Client ID Metadata Documents.",
+   "rating": "n/a",
+   "coverage": "n/a",
+   "requirement": "none",
+   "rating_reason": "",
+   "claims": [
+    {
+     "text": "agent_auth extension.",
+     "type": "fact",
+     "source": "readme",
+     "section": "Discovery",
+     "quote": "The agent_auth block is the profile extension carrying the registration and claim surface.",
+     "check": "OK",
+     "check_fp": "464b962022"
+    },
+    {
+     "text": "SET channel.",
+     "type": "fact",
+     "source": "consumer",
+     "section": "Revocation",
+     "quote": "Provider notifying the service of an upstream identity event",
+     "check": "OK",
+     "check_fp": "d0fa8ca349"
+    },
+    {
+     "text": "Optional CIMD.",
+     "type": "fact",
+     "source": "provider",
+     "section": "Hosted Discovery Documents",
+     "quote": "Optional: Client ID Metadata Document (CIMD).",
+     "check": "OK",
+     "check_fp": "ab7e801d78"
+    }
+   ]
+  },
+  {
+   "id": "identifier",
+   "group": "Who is being identified?",
+   "property": "Identifier",
+   "short": "Provider issuer and client_id, plus user sub",
+   "answer": "Partly. In the ID-JAG flow the service learns the agent provider (iss and client_id, which may be a Client ID Metadata Document URL) and the user at that provider (sub), and keys each delegation on (iss, sub, aud). Optional agent_platform and agent_context_id fields name the provider's agent surface and a chat. The service also gives each registration its own ID. None of these names the individual agent; anonymous registrations are identified only by their registration.",
+   "rating": "yellow",
+   "coverage": "required",
+   "requirement": "MUST*",
+   "rating_reason": "Yellow: the identifier names the agent provider and user, shared by all of that provider's agents (same colour as MCP Authorization's client ID).",
+   "claims": [
+    {
+     "text": "client_id.",
+     "type": "fact",
+     "source": "provider",
+     "section": "Minting the Identity Assertion",
+     "quote": "\"client_id\": \"<iss or CIMD URL>\",",
+     "check": "OK",
+     "check_fp": "d4d8dceee2"
+    },
+    {
+     "text": "Optional chat id.",
+     "type": "fact",
+     "source": "provider",
+     "section": "Minting the Identity Assertion",
+     "quote": "\"agent_context_id\": \"<chat-id>\"",
+     "check": "OK",
+     "check_fp": "56ac751531"
+    },
+    {
+     "text": "Keyed on (iss, sub).",
+     "type": "fact",
+     "source": "consumer",
+     "section": "User Matching and JIT Provisioning",
+     "quote": "If you've previously issued credentials for this (iss, sub), route to the same user.",
+     "check": "OK",
+     "check_fp": "12ea125572"
+    }
+   ]
+  },
+  {
+   "id": "instance_identifier",
+   "group": "Who is being identified?",
+   "property": "Agent instance identifier",
+   "short": "No; optional chat ID only",
+   "answer": "No. The optional agent_context_id is a chat identifier, which names a conversation rather than an agent instance, and registration IDs name a delegation or an anonymous registration, not a running agent. The guide suggests logging agent_platform and agent_context_id for correlation with the provider's logs.",
+   "rating": "red",
+   "coverage": "none",
+   "requirement": "none",
+   "rating_reason": "Red: no agent instance identifier; a chat or session id does not count (same as all three calibration examples).",
+   "claims": [
+    {
+     "text": "Chat id.",
+     "type": "fact",
+     "source": "provider",
+     "section": "Minting the Identity Assertion",
+     "quote": "\"agent_context_id\": \"<chat-id>\"",
+     "check": "OK",
+     "check_fp": "56ac751531"
+    },
+    {
+     "text": "Correlation only.",
+     "type": "fact",
+     "source": "consumer",
+     "section": "Recommended Audit Events",
+     "quote": "For ID-JAG flows, include iss, sub, agent_platform, and agent_context_id so operators can correlate with provider-side logs.",
+     "check": "OK",
+     "check_fp": "3a57646c8b"
+    }
+   ]
+  },
+  {
+   "id": "acting_for",
+   "group": "Who is being identified?",
+   "property": "Acting for (authority)",
+   "short": "Yes: verified user via ID-JAG or sign-in",
+   "answer": "Yes, whenever there is a user. An ID-JAG must carry the user's subject at the provider and a verified email or phone, and the service rejects it otherwise; the service then matches or creates that user. In the service_auth flow the agent gives the user's email and the user signs in at the service to confirm. Anonymous registrations start with no user and only limited pre-claim scopes until a user claims them.",
+   "rating": "green",
+   "coverage": "default",
+   "requirement": "MUST*",
+   "rating_reason": "Green: the user is defined and required in the ID-JAG and service_auth flows; anonymous mode has no user by design and only pre-claim scopes.",
+   "claims": [
+    {
+     "text": "Verified user required.",
+     "type": "fact",
+     "source": "consumer",
+     "section": "User Matching and JIT Provisioning",
+     "quote": "Reject ID-JAGs with neither a verified email nor a verified phone — there's no basis for matching.",
+     "check": "OK",
+     "check_fp": "577004ec16"
+    },
+    {
+     "text": "service_auth email.",
+     "type": "fact",
+     "source": "consumer",
+     "section": "type: service_auth",
+     "quote": "Create a registration row marked as service_auth and persist the asserted email as claim_email.",
+     "check": "OK",
+     "check_fp": "74e8616b94"
+    },
+    {
+     "text": "Anonymous pre-claim.",
+     "type": "fact",
+     "source": "consumer",
+     "section": "type: anonymous",
+     "quote": "At /oauth2/token exchange time, unclaimed anonymous registrations get the pre-claim scope set.",
+     "check": "OK",
+     "check_fp": "f91791e274"
+    }
+   ]
+  },
+  {
+   "id": "credential_type",
+   "group": "Credential and validity",
+   "property": "Credential type",
+   "short": "OAuth bearer access token from the service",
+   "answer": "An OAuth access token issued by the service's own authorization server and sent as a bearer token in the Authorization header on each API call. It is obtained by exchanging a service-signed identity assertion (RFC 7523 JWT-bearer grant), which in turn is issued after the service checks a provider-signed ID-JAG, an anonymous registration or a claim ceremony. Bearer tokens are not proof of possession, and no refresh tokens are issued.",
+   "rating": "green",
+   "coverage": "default",
+   "requirement": "SHOULD*",
+   "rating_reason": "Green: a defined credential on every request that the service verifies; like MCP Authorization it is a bearer token, not proof of possession.",
+   "claims": [
+    {
+     "text": "Access token.",
+     "type": "fact",
+     "source": "consumer",
+     "section": "JWT-bearer grant (RFC 7523)",
+     "quote": "Issue an access_token scoped per the registration's state.",
+     "check": "OK",
+     "check_fp": "461bad9c2e"
+    },
+    {
+     "text": "Bearer in header.",
+     "type": "fact",
+     "source": "readme",
+     "section": "Discovery",
+     "quote": "\"bearer_methods_supported\": [\"header\"],",
+     "check": "OK",
+     "check_fp": "66d35f24ad"
+    },
+    {
+     "text": "No refresh tokens.",
+     "type": "fact",
+     "source": "consumer",
+     "section": "JWT-bearer grant (RFC 7523)",
+     "quote": "The token endpoint should never issue a refresh_token.",
+     "check": "OK",
+     "check_fp": "865cb22e6d"
+    },
+    {
+     "text": "Bearer secrets.",
+     "type": "fact",
+     "source": "consumer",
+     "section": "Security Considerations",
+     "quote": "are all bearer secrets with no proof of possession",
+     "check": "OK",
+     "check_fp": "bf66f49431"
+    }
+   ]
+  },
+  {
+   "id": "credential_lifetime",
+   "group": "Credential and validity",
+   "property": "Credential lifetime",
+   "short": "Access token lifetime unset; user login under 1h",
+   "answer": "Partly specified. The examples show one-hour access tokens and five-minute ID-JAGs, but no maximum is set for the access token the service accepts on each call. What services are told to enforce is freshness of the user's login: ID-JAGs whose auth_time is missing or older than the configured maximum (default one hour) are rejected, and replayed ID-JAGs are refused.",
+   "rating": "yellow",
+   "coverage": "default",
+   "requirement": "none",
+   "rating_reason": "Yellow: no specified maximum for the access token itself (same as MCP Authorization), although login freshness is enforced at registration.",
+   "claims": [
+    {
+     "text": "Login freshness.",
+     "type": "fact",
+     "source": "consumer",
+     "section": "auth_time freshness",
+     "quote": "Reject ID-JAGs whose auth_time is missing or older than your configured idJagMaxAuthAgeSeconds (default 1h) with HTTP 401 and:",
+     "check": "OK",
+     "check_fp": "0e35bd57b1"
+    },
+    {
+     "text": "Five-minute ID-JAG example.",
+     "type": "fact",
+     "source": "consumer",
+     "section": "Verifying ID-JAGs",
+     "quote": "a 5-minute assertion + 1 minute of skew",
+     "check": "OK",
+     "check_fp": "a70405bcc7"
+    },
+    {
+     "text": "auth_time required.",
+     "type": "fact",
+     "source": "provider",
+     "section": "Minting the Identity Assertion",
+     "quote": "auth_time is required (not optional).",
+     "check": "OK",
+     "check_fp": "f5ca49a7a7"
+    },
+    {
+     "text": "One-hour access token in the example.",
+     "type": "fact",
+     "source": "consumer",
+     "section": "JWT-bearer grant (RFC 7523)",
+     "quote": "\"expires_in\": 3600,",
+     "check": "OK",
+     "check_fp": "ebbe5b6978"
+    }
+   ]
+  },
+  {
+   "id": "validity",
+   "group": "Credential and validity",
+   "property": "Validity (credential validation)",
+   "short": "Yes, against provider JWKS and own keys",
+   "answer": "Yes. For an ID-JAG the service checks that the issuer is on its trust list, fetches the provider's JWKS, verifies the signature and checks audience, expiry, issue time, replay (jti), client_id, a verified email or phone and auth_time. It then verifies its own identity assertions and access tokens, which it issued. No prior relationship with the individual agent is needed, only with the provider on the trust list.",
+   "rating": "green",
+   "coverage": "required",
+   "requirement": "MUST*",
+   "rating_reason": "Green: verifiable against published keys and the service's own authorization server, with expiry checks (same as all three calibration examples).",
+   "claims": [
+    {
+     "text": "Trust-list check.",
+     "type": "fact",
+     "source": "consumer",
+     "section": "type: identity_assertion",
+     "quote": "Look up the issuer (iss) in your trusted providers list. Reject if unknown.",
+     "check": "OK",
+     "check_fp": "b936395c86"
+    },
+    {
+     "text": "Claim checks.",
+     "type": "fact",
+     "source": "consumer",
+     "section": "type: identity_assertion",
+     "quote": "jti has not been seen recently; client_id resolves to a known provider identity;",
+     "check": "OK",
+     "check_fp": "7143721387"
+    },
+    {
+     "text": "Own assertions.",
+     "type": "fact",
+     "source": "consumer",
+     "section": "JWT-bearer grant (RFC 7523)",
+     "quote": "Verify the assertion against your service's signing key.",
+     "check": "OK",
+     "check_fp": "b3a7c4c71c"
+    }
+   ]
+  },
+  {
+   "id": "authentication",
+   "group": "Authentication and authorization",
+   "property": "Authentication of the agent or user",
+   "short": "Partly: service signs the user in during ceremonies",
+   "answer": "Partly. In the claim ceremony (service_auth, claiming an anonymous registration, and the first time an ID-JAG is linked to an existing account) the service authenticates the user itself, through its own sign-in with any SSO or MFA it normally applies, and the user types the agent's code. For repeat ID-JAG use, the provider authenticated the user and the service only checks the provider's token. The individual agent is never authenticated by its own key.",
+   "rating": "yellow",
+   "coverage": "default",
+   "requirement": "none",
+   "rating_reason": "Yellow: the service authenticates the user itself only in some modes (claim ceremonies and first-link step-up); otherwise it relies on a provider token, which all three calibration examples rate red.",
+   "claims": [
+    {
+     "text": "Service authenticates the user in the ceremony.",
+     "type": "fact",
+     "source": "consumer",
+     "section": "First-link step-up",
+     "quote": "The agent never authenticates the user; the agent presents an ID-JAG (which the provider authenticated, on the provider's terms) and the service authenticates the user via its existing /login flow during the ceremony.",
+     "check": "OK",
+     "check_fp": "1f5fa5e25d"
+    },
+    {
+     "text": "Step-up on first link.",
+     "type": "fact",
+     "source": "consumer",
+     "section": "First-link step-up",
+     "quote": "When the matcher finds an existing user by verified email/phone but no (iss, sub) delegation yet, do not silently bind the delegation.",
+     "check": "OK",
+     "check_fp": "91e8b02cb4"
+    }
+   ]
+  },
+  {
+   "id": "authorization",
+   "group": "Authentication and authorization",
+   "property": "Scoped authorization",
+   "short": "Yes, OAuth scopes with pre- and post-claim sets",
+   "answer": "Yes. The service advertises its OAuth scopes, and each access token carries the scopes granted to that registration. Unclaimed anonymous registrations get a smaller pre-claim set and receive the full set only after a user claims them. Scopes are defined by each service; per-action limits are not part of the protocol. One caveat: anonymous credentials captured before the claim keep working with the new scopes unless the service rotates them.",
+   "rating": "green",
+   "coverage": "default",
+   "requirement": "none",
+   "rating_reason": "Green: scoped permissions carried in the token and enforced by the service (same as MCP Authorization).",
+   "claims": [
+    {
+     "text": "Scopes per registration.",
+     "type": "fact",
+     "source": "consumer",
+     "section": "JWT-bearer grant (RFC 7523)",
+     "quote": "Anonymous-unclaimed gets your configured pre-claim scopes; everything else gets the registration's full granted set.",
+     "check": "OK",
+     "check_fp": "d29d9413fe"
+    },
+    {
+     "text": "Caveat.",
+     "type": "fact",
+     "source": "consumer",
+     "section": "Security Considerations",
+     "quote": "For anonymous, the in-place permission swap means anyone who captured the API key pre-claim retains access post-claim with the new scopes.",
+     "check": "OK",
+     "check_fp": "29de7884aa"
+    }
+   ]
+  },
+  {
+   "id": "human_approval",
+   "group": "Authentication and authorization",
+   "property": "Human approval",
+   "short": "Yes: agent consent plus service-side claim",
+   "answer": "Yes. Before asserting identity, the agent must show the service and scopes and get the user's consent, which the provider guide allows to be given once and reused. When an account is first linked, or for service_auth and claiming anonymous registrations, the user signs in at the service and confirms a code the agent shows them, which the guide calls the main place to enforce authorization policies. Anonymous agents get pre-claim access without any human step.",
+   "rating": "green",
+   "coverage": "default",
+   "requirement": "none",
+   "rating_reason": "Green: the protocol defines user approval before full access (same colour as MCP Authorization, which also allows flows without a user).",
+   "claims": [
+    {
+     "text": "Consent at the agent.",
+     "type": "fact",
+     "source": "template",
+     "section": "Step 2",
+     "quote": "This is the user's only consent gate before their identity is asserted to the service.",
+     "check": "OK",
+     "check_fp": "9ed22cac8e"
+    },
+    {
+     "text": "Consent can be reused.",
+     "type": "fact",
+     "source": "provider",
+     "section": "Identity Assertion Sequence",
+     "quote": "Consent granted [once, always]",
+     "check": "OK",
+     "check_fp": "ae7f4e8679"
+    },
+    {
+     "text": "Service-side ceremony.",
+     "type": "fact",
+     "source": "consumer",
+     "section": "First-link step-up",
+     "quote": "The claim ceremony is your primary place to enforce authorization policies.",
+     "check": "OK",
+     "check_fp": "84ea73949b"
+    }
+   ]
+  },
+  {
+   "id": "trust",
+   "group": "Trust",
+   "property": "Trust (who vouches for the agent)",
+   "short": "Trusted agent providers on each service's list",
+   "answer": "The agent provider, chosen by each service. A service accepts ID-JAGs only from issuers on its own trust list, which the guide calls security-critical configuration, so a valid ID-JAG means a provider the service approved vouches for the user behind the agent. There is no shared registry of providers. Anonymous registrations have no one vouching and rely on rate limits; service_auth relies on the user's own sign-in.",
+   "rating": "green",
+   "coverage": "default",
+   "requirement": "SHOULD*",
+   "rating_reason": "Green: a named party (the service-approved agent provider) vouches, similar to MCP Authorization's authorization server; anonymous mode is the exception.",
+   "claims": [
+    {
+     "text": "Trust list.",
+     "type": "fact",
+     "source": "consumer",
+     "section": "Minimum Consumer Implementation",
+     "quote": "Maintain a trust list of agent providers (for identity_assertion)",
+     "check": "OK",
+     "check_fp": "3c8fbcbed9"
+    },
+    {
+     "text": "Security-critical.",
+     "type": "fact",
+     "source": "consumer",
+     "section": "Verifying ID-JAGs",
+     "quote": "Treat this list as security-critical configuration — compromising a trusted provider means compromising every delegation routed through them.",
+     "check": "OK",
+     "check_fp": "9ae44e8138"
+    },
+    {
+     "text": "Anonymous relies on rate limits.",
+     "type": "fact",
+     "source": "consumer",
+     "section": "type: anonymous",
+     "quote": "Apply rate limits (see Rate Limiting).",
+     "check": "OK",
+     "check_fp": "7855c69822"
+    }
+   ]
+  },
+  {
+   "id": "revocation",
+   "group": "Response and accountability",
+   "property": "Revocation",
+   "short": "Yes: RFC 7009 and provider-pushed revocation events",
+   "answer": "Yes. Revocation has two parts. An agent or admin can revoke a single access token at the service (RFC 7009); this leaves the underlying assertion valid, so a new token can be minted. The agent provider can push a signed Security Event Token to the service, which then invalidates all credentials for that user and provider pair. Services are also told to offer bulk revocation per tenant for incident response.",
+   "rating": "green",
+   "coverage": "default",
+   "requirement": "none",
+   "rating_reason": "Green: revocation is defined and delivered directly to the verifying service, per token, per user-provider delegation or per tenant (unlike all three calibration examples, which define none).",
+   "claims": [
+    {
+     "text": "Two surfaces.",
+     "type": "fact",
+     "source": "consumer",
+     "section": "Revocation",
+     "quote": "Revocation has two distinct surfaces:",
+     "check": "OK",
+     "check_fp": "0e6bfa1566"
+    },
+    {
+     "text": "Token revocation is narrow.",
+     "type": "fact",
+     "source": "consumer",
+     "section": "POST /oauth2/revoke — RFC 7009 token revocation",
+     "quote": "The agent's identity_assertion is unaffected — they can immediately re-call /oauth2/token to mint a fresh access_token.",
+     "check": "OK",
+     "check_fp": "c4a9c4d501"
+    },
+    {
+     "text": "Provider-pushed revocation.",
+     "type": "fact",
+     "source": "consumer",
+     "section": "POST /agent/event/notify — RFC 8935 SET receiver",
+     "quote": "find all credentials issued for (iss, sub, aud) and invalidate them.",
+     "check": "OK",
+     "check_fp": "40e8d84061"
+    },
+    {
+     "text": "Bulk revocation.",
+     "type": "fact",
+     "source": "consumer",
+     "section": "Security Considerations",
+     "quote": "Provide an operator-facing mechanism to revoke all outstanding agent credentials for a tenant in one shot",
+     "check": "OK",
+     "check_fp": "725a22b331"
+    }
+   ]
+  },
+  {
+   "id": "contact_escalation",
+   "group": "Response and accountability",
+   "property": "Contact and escalation",
+   "short": "No contact field; user email known",
+   "answer": "No by default. auth.md defines no contact or escalation field for the agent provider; the optional Client ID Metadata Document example lists a website, terms and privacy policy but no contact. The service does learn the user's verified email (required in ID-JAGs, given in service_auth), which is an identity claim rather than a defined escalation channel.",
+   "rating": "red",
+   "coverage": "none",
+   "requirement": "none",
+   "rating_reason": "Red: no contact channel is defined; the user's email is an identity attribute (as with Visa TAP's consumer details, rated red).",
+   "claims": [
+    {
+     "text": "Searched the provider and consumer guides and the CIMD example for contact, abuse, security or support fields. None is defined.",
+     "type": "silent",
+     "source": "provider",
+     "section": "Whole document",
+     "quote": ""
+    },
+    {
+     "text": "Verified email claim.",
+     "type": "fact",
+     "source": "provider",
+     "section": "Minting the Identity Assertion",
+     "quote": "\"email_verified\": true,",
+     "check": "OK",
+     "check_fp": "46e019a3cb"
+    }
+   ]
+  },
+  {
+   "id": "cross_party_signalling",
+   "group": "Monitoring and provenance",
+   "property": "Cross-party signalling",
+   "short": "Partly: provider-to-service revocation events",
+   "answer": "Partly. The protocol defines one cross-party channel: the agent provider pushes Security Event Tokens to services, currently only for a revoked identity assertion. A provider that tracks where it delegated can therefore cut a user's agent off at many services. Services cannot warn the provider or each other; richer CAEP and RISC events and the Shared Signals Framework are named as future directions.",
+   "rating": "yellow",
+   "coverage": "default",
+   "requirement": "none",
+   "rating_reason": "Yellow: a defined signalling channel, but only provider-to-service and only for revocation; no service-to-service or misbehaviour reports.",
+   "claims": [
+    {
+     "text": "Provider events.",
+     "type": "fact",
+     "source": "provider",
+     "section": "Tracking and Revocation",
+     "quote": "The events_endpoint is for the provider to notify the service of an upstream identity event — a broader signal that invalidates the registration itself.",
+     "check": "OK",
+     "check_fp": "b04df6568d"
+    },
+    {
+     "text": "Future events.",
+     "type": "fact",
+     "source": "provider",
+     "section": "Tracking and Revocation",
+     "quote": "In a future state, we expect richer SET / CAEP / RISC event communication between agent providers and consuming services, layered on this same push-based SET delivery channel.",
+     "check": "OK",
+     "check_fp": "d13cf8fda4"
+    },
+    {
+     "text": "Future SSF.",
+     "type": "fact",
+     "source": "consumer",
+     "section": "POST /agent/event/notify — RFC 8935 SET receiver",
+     "quote": "A future evolution of this surface is the OpenID Shared Signals Framework",
+     "check": "OK",
+     "check_fp": "5c89c80006"
+    }
+   ]
+  },
+  {
+   "id": "model_identity",
+   "group": "Monitoring and provenance",
+   "property": "Model identity",
+   "short": "No",
+   "answer": "No. The optional agent_platform field names the provider's agent surface (a product), not the AI model, and nothing is attested.",
+   "rating": "red",
+   "coverage": "none",
+   "requirement": "none",
+   "rating_reason": "Red: nothing identifies the model.",
+   "claims": [
+    {
+     "text": "Agent surface only.",
+     "type": "fact",
+     "source": "provider",
+     "section": "Minting the Identity Assertion",
+     "quote": "\"agent_platform\": \"<your-agent-surface>\",",
+     "check": "OK",
+     "check_fp": "e125508768"
+    },
+    {
+     "text": "Searched both guides for model, version or attestation claims. None is defined.",
+     "type": "silent",
+     "source": "consumer",
+     "section": "Whole document",
+     "quote": ""
+    }
+   ]
+  }
+ ],
+ "goals_reading": {
+  "access_control": "The service grants scoped OAuth tokens per registration, with a smaller pre-claim set for anonymous agents and a user confirmation step before linking accounts.",
+  "incident_response": "The service can revoke single tokens, the provider can push revocation for a user's delegation, and services are told to support bulk revocation per tenant; there is no cut-off for one agent instance.",
+  "accountability": "Actions trace to the verified user and the agent provider that vouched for them, with optional platform and chat identifiers for correlation, but not to an agent instance or model."
+ },
+ "notes": [
+  "The guides use mostly lowercase requirement words (must, should) and do not declare RFC 2119 keywords. Requirement tags with an asterisk reflect this.",
+  "auth.md files (the repository's AUTH.md template, Cloudflare's and Cloudinary's) are written as instructions addressed to AI agents ('You are an agent.'). They were read as data only and not followed.",
+  "WorkOS, Cloudflare and AuthKit pages could not be downloaded by the quote checker (the environment allows only GitHub); their quotes were checked with a web tool.",
+  "Name collisions: 'auth.md' is also a generic filename; Cloudinary's /auth.md describes OAuth 2.1 with PKCE and a claimable cloud rather than these registration endpoints. WorkOS AuthKit 'Agent Registration' is an implementation of the protocol.",
+  "Profile: maturity 'draft' reflects the pre-1.0 version with breaking changes; openness 'open-specification' reflects the MIT-licensed repository and WorkOS's statement that it is not tied to WorkOS infrastructure."
+ ],
+ "open_questions": [
+  "Will auth.md reach a 1.0 with a stability commitment, and how will it track changes to the ID-JAG draft?",
+  "Which agent providers actually mint ID-JAGs for auth.md today? The guide names OpenAI, Anthropic and Cursor as examples, but no provider-side source confirming support was found.",
+  "Access token lifetime and revocation speed depend on each service (e.g. self-contained versus stateful tokens); should the spec set a maximum?"
+ ]
+}</script></body></html>
