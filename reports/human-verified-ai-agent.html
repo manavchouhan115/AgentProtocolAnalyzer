@@ -1,0 +1,953 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>HUMAN Verified AI Agent: protocol analysis</title><style>
+:root{--bg:#ffffff;--fg:#1d2127;--muted:#5d6470;--line:#d5d9df;--soft:#f5f6f8;--head:#1f3a5f;--headfg:#ffffff;
+--group:#e3eaf4;--green:#cfe8c4;--yellow:#fbecb3;--red:#f6c9c4;--link:#1a5bb8;--accent:#1f3a5f}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#14171b;--fg:#e5e7ea;--muted:#a2a9b3;
+--line:#343a42;--soft:#1c2026;--head:#2a4a75;--group:#212b38;--green:#284a2b;--yellow:#55481a;--red:#5a2a27;
+--link:#8db8f5;--accent:#8db8f5}}
+:root[data-theme="dark"]{--bg:#14171b;--fg:#e5e7ea;--muted:#a2a9b3;--line:#343a42;--soft:#1c2026;--head:#2a4a75;
+--group:#212b38;--green:#284a2b;--yellow:#55481a;--red:#5a2a27;--link:#8db8f5;--accent:#8db8f5}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+main{max-width:1080px;margin:0 auto;padding:32px 16px 64px}
+header{border-bottom:1px solid var(--line);padding-bottom:18px;margin-bottom:8px}
+.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
+h1{font-size:30px;line-height:1.2;margin:0 0 6px}h1 small{display:block;font-size:17px;font-weight:400;color:var(--muted);margin-top:4px}
+h2{font-size:21px;margin:40px 0 12px;padding-top:4px}
+.facts{display:flex;flex-wrap:wrap;gap:8px 18px;margin:14px 0 0;padding:0;list-style:none;font-size:14px;color:var(--muted)}
+.facts b{color:var(--fg);font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0}.chip{font-size:12.5px;padding:2px 9px;border-radius:12px;
+border:1px solid var(--line);background:var(--soft)}.chip b{font-weight:600}
+.review{display:inline-block;font-size:12.5px;font-weight:600;padding:2px 9px;border-radius:12px;margin-top:10px}
+.review.draft{background:var(--yellow)}.review.reviewed{background:var(--green)}
+nav{font-size:14px;margin:14px 0 0;display:flex;flex-wrap:wrap;gap:6px 14px}nav a{color:var(--link);text-decoration:none}
+a{color:var(--link)}p{margin:0 0 12px;max-width:760px}
+ol.steps{padding-left:22px;max-width:780px}ol.steps li{margin:6px 0;padding-left:4px}
+.wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:15px}
+th,td{border:1px solid var(--line);padding:9px 11px;vertical-align:top;text-align:left}
+th{background:var(--head);color:var(--headfg);font-weight:600}
+tr.group td{background:var(--group);font-weight:700;font-size:14px;letter-spacing:.02em}
+td.prop{width:27%;font-weight:600}td.prop .q{display:block;font-weight:400;font-size:13px;color:var(--muted);margin-top:3px}
+td.green{background:var(--green)}td.yellow{background:var(--yellow)}td.red{background:var(--red)}
+.badge{display:inline-block;font-size:12px;font-weight:700;padding:1px 7px;border-radius:10px;margin-bottom:5px;
+border:1px solid currentColor;opacity:.85}
+.meta{font-size:13px;color:var(--fg);opacity:.8;margin-top:7px}
+details{margin-top:8px}summary{cursor:pointer;font-size:13px;color:var(--fg);opacity:.85}
+.claim{font-size:13px;margin:8px 0 0}.claim blockquote{margin:4px 0 0;padding:6px 9px;background:var(--soft);
+border-left:3px solid var(--line);color:var(--fg)}.claim .chk{font-size:11.5px;opacity:.75}.claim .bad{color:#b3261e;opacity:1;font-weight:700}
+.legend{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;margin:6px 0}.legend span{padding:2px 9px;border-radius:3px}
+.goals{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.goal{border:1px solid var(--line);border-radius:6px;padding:12px 14px;background:var(--soft)}
+.goal h3{margin:0 0 4px;font-size:16px}.goal .def{font-size:13px;color:var(--muted);margin-bottom:6px}
+ul.plain{padding-left:20px;max-width:820px}ul.plain li{margin:4px 0}
+.about{font-size:14px;color:var(--muted);border-top:1px solid var(--line);margin-top:44px;padding-top:16px}
+.about p{max-width:none}
+@media (max-width:640px){h1{font-size:25px}td.prop{width:auto}th,td{padding:7px 8px}table{font-size:14px}}
+@media print{nav,details summary{display:none}details{display:block}details>*{display:block}}
+</style></head><body><main><header><p class="kicker">Protocol analysis</p><h1>HUMAN Verified AI Agent<small>HUMAN Verified AI Agent (open-source showcase of HTTP Message Signatures for AI agents)</small></h1><ul class="facts"><li><b>Specification:</b> GitHub repository HumanSecurity/human-verified-ai-agent at commit 810aae8 (README and signing code; CHANGELOG release 1.0.0)</li><li><b>Date:</b> 2025-09-25 (latest commit); 1.0.0 dated 2025-07-04; announced 2025-07-21</li><li><b>Maintainer:</b> HUMAN Security (vendor), MIT-licensed open-source project</li><li><b>Analysed:</b> 2026-11-30</li><li><b>Version note:</b> Commit 810aae8 (2025-09-25) was the latest commit on the main branch when checked on 2026-11-30. There is no separate specification document: the README and code are the only definition.</li></ul><div class=chips><span class="chip"><b>Category:</b> Web bot identity</span><span class="chip"><b>Also:</b> Agent communication</span><span class="chip"><b>Mechanism:</b> HTTP Message Signatures</span><span class="chip"><b>Venue:</b> Vendor</span><span class="chip"><b>Maturity:</b> Proposal</span><span class="chip"><b>Openness:</b> Open specification</span></div><span class="review draft">Draft: not yet reviewed by a person</span><nav><a href="#summary">Summary</a><a href="#how">How it works</a><a href="#glance">At a glance</a><a href="#goals">Against the goals</a><a href="#analysis">Full analysis</a><a href="#sources">Sources</a><a href="#about">About this analysis</a></nav></header><h2 id="summary">Summary</h2><p>HUMAN Verified AI Agent is an open-source demonstration by HUMAN Security, a bot-mitigation company, of how AI agents can prove their identity to the web services they call. Today most services recognise automated traffic by IP addresses or User-Agent strings, which are easy to fake. The project shows agents signing their requests with public-key cryptography instead, and invites commercial agent companies to register their keys with HUMAN. It is a showcase on GitHub (release 1.0.0, July 2025, MIT licence, last changed September 2025), not a written specification, and its README calls it a project for learning and evaluation.</p><p>Each agent in the demo has its own Ed25519 key pair, and its key ID is a thumbprint of the public key. When an agent calls an outside service, a small gateway in the agent signs the request with HTTP Message Signatures (RFC 9421), following the same pattern as the Web Bot Auth drafts: the signature covers the target host and a Signature-Agent header that says where to find the keys, and carries a timestamp, a one-day expiry, a random nonce and the tag web-bot-auth. HUMAN&#x27;s hosted verifier checks the signature before passing the request on. The project defines no user identity, permissions, approval step, revocation or contact channel, and the README says the registry and key management are simplified.</p><h2 id="how">How it works</h2><ol class="steps"><li>The agent developer generates an Ed25519 key pair for each agent (e.g. a weather agent and a trip-planning agent), stored in JWK format, and uses the JWK thumbprint of the public key as its key ID.</li><li>The public key is registered with HUMAN&#x27;s verification service. The demo keys are already registered; a commercial agent company asks HUMAN to verify its agents by email or through a web form.</li><li>When an agent calls an outside service, its request gateway signs the request with an HTTP Message Signature covering the target host (@authority) and the Signature-Agent header, which names the domain where verifiers find the keys. The signature parameters include created and expires (one day later) times, the keyid, a random nonce and the tag web-bot-auth. An unsigned X-Agent-Name header carries the agent&#x27;s name in Agent Name Service format.</li><li>The request goes to HUMAN&#x27;s verifier service, which sits in front of the outside API. The verifier looks up the agent&#x27;s public key and checks the signature; if it cannot find the key, verification does not succeed.</li><li>If the signature verifies, the verifier passes the request to the outside API and returns its answer. Calls between the demo&#x27;s own agents use the Google A2A protocol and are not signed.</li></ol><h2 id="glance">At a glance</h2><div class="legend"><span style="background:var(--green)">Addressed</span><span style="background:var(--yellow)">Partly addressed</span><span style="background:var(--red)">Not addressed (may be out of scope by design)</span></div><div class="wrap"><table><thead><tr><th>Property</th><th>HUMAN Verified AI Agent</th></tr></thead><tbody><tr class="group"><td colspan="2">What is it?</td></tr><tr><td class="prop">Summary</td><td class="">Demo: each AI agent signs its requests, HUMAN verifies</td></tr><tr><td class="prop">Use cases</td><td class="">AI agents calling web APIs, verified by HUMAN</td></tr><tr><td class="prop">Parties involved</td><td class="">Agents, request gateway, verifier service, external APIs</td></tr><tr><td class="prop">Status and adoption</td><td class="red">Open-source demo, no named deployments</td></tr><tr><td class="prop">Building blocks</td><td class="">RFC 9421, Ed25519, JWK thumbprints, Web Bot Auth draft</td></tr><tr class="group"><td colspan="2">Who is being identified?</td></tr><tr><td class="prop">Identifier</td><td class="yellow">Per-agent key ID plus unsigned agent name</td></tr><tr><td class="prop">Agent instance identifier</td><td class="red">No</td></tr><tr><td class="prop">Acting for (authority)</td><td class="red">No</td></tr><tr class="group"><td colspan="2">Credential and validity</td></tr><tr><td class="prop">Credential type</td><td class="green">HTTP Message Signature (Ed25519)</td></tr><tr><td class="prop">Credential lifetime</td><td class="yellow">One day, set by the signer</td></tr><tr><td class="prop">Validity (credential validation)</td><td class="yellow">Yes, by HUMAN&#x27;s verifier, steps unpublished</td></tr><tr class="group"><td colspan="2">Authentication and authorization</td></tr><tr><td class="prop">Authentication of the agent or user</td><td class="yellow">Partly: per-agent-type key, checked by HUMAN</td></tr><tr><td class="prop">Scoped authorization</td><td class="red">No</td></tr><tr><td class="prop">Human approval</td><td class="red">No</td></tr><tr class="group"><td colspan="2">Trust</td></tr><tr><td class="prop">Trust (who vouches for the agent)</td><td class="yellow">HUMAN, optionally, via a simplified registry</td></tr><tr class="group"><td colspan="2">Response and accountability</td></tr><tr><td class="prop">Revocation</td><td class="red">None (planned, not included)</td></tr><tr><td class="prop">Contact and escalation</td><td class="red">No</td></tr><tr class="group"><td colspan="2">Monitoring and provenance</td></tr><tr><td class="prop">Cross-party signalling</td><td class="red">No</td></tr><tr><td class="prop">Model identity</td><td class="red">No</td></tr></tbody></table></div><h2 id="goals">Against the three goals</h2><div class="goals"><div class="goal"><h3>Access control</h3><div class="def">Goal: the agent can only reach the resources and perform the actions it is allowed to.</div>A service behind HUMAN&#x27;s verifier learns which registered agent key signed a request and can allow or block that agent. It receives no permissions, scopes or user identity.</div><div class="goal"><h3>Incident response</h3><div class="def">Goal: if an agent causes harm, its access can be limited or stopped.</div>No revocation is defined. A service could block a particular agent&#x27;s key ID, which is finer than blocking a whole provider, but every running copy of that agent shares the key.</div><div class="goal"><h3>Accountability</h3><div class="def">Goal: an action can be traced back to the parties responsible for it.</div>An action can be traced to the holder of one agent&#x27;s key and, through HUMAN&#x27;s registration, to the company that registered it. It cannot be traced to a user or a running instance.</div></div><h2>Not addressed</h2><ul class="plain"><li><b>Status and adoption:</b> Open-source demo, no named deployments ()</li><li><b>Agent instance identifier:</b> No (not addressed by the specification)</li><li><b>Acting for (authority):</b> No (not addressed by the specification)</li><li><b>Scoped authorization:</b> No (not addressed by the specification)</li><li><b>Human approval:</b> No (not addressed by the specification)</li><li><b>Revocation:</b> None (planned, not included) (explicitly out of scope)</li><li><b>Contact and escalation:</b> No (not addressed by the specification)</li><li><b>Cross-party signalling:</b> No (not addressed by the specification)</li><li><b>Model identity:</b> No (not addressed by the specification)</li></ul><h2 id="analysis">Full analysis</h2><div class="legend"><span style="background:var(--green)">Addressed</span><span style="background:var(--yellow)">Partly addressed</span><span style="background:var(--red)">Not addressed (may be out of scope by design)</span></div><div class="wrap"><table><thead><tr><th>Property</th><th>HUMAN Verified AI Agent</th></tr></thead><tbody><tr class="group"><td colspan="2">What is it?</td></tr><tr><td class="prop">Summary<span class="q">In one sentence, what does the protocol do, for whom, and what does the receiving service get from it?</span></td><td class="">An open-source demonstration by HUMAN Security in which each AI agent signs its HTTP requests with its own key (HTTP Message Signatures), and HUMAN&#x27;s verifier service checks the signature before passing the request to the outside service.<details><summary>Evidence (2)</summary><div class="claim">The repository is an open-source showcase of agents signing requests to outside services. <i>Source states</i> <a href="https://github.com/HumanSecurity/human-verified-ai-agent/blob/810aae8a35030345ef6d1ea8529ba767b7a2b95d/README.md">HumanSecurity/human-verified-ai-agent, README.md</a>, HUMAN Verified AI Agent (introduction). <span class="chk">(quote verified against the source)</span><blockquote>“This repository is an open-source showcase of a multi-agent AI system that implements HTTP Message Signatures for authenticating agent requests to external services.”</blockquote></div><div class="claim">A gateway service verifies the signatures before requests reach outside APIs. <i>Source states</i> <a href="https://www.humansecurity.com/learn/blog/human-verified-ai-agent-open-source/">HUMAN blog, Introducing HUMAN Verified AI Agent: An Open-Source Foundation for Trustworthy Agent Identity</a>, What the Demo Shows. <span class="chk">(quote verified against the source)</span><blockquote>“A secure gateway service validates these signatures before passing requests to external APIs.”</blockquote></div></details></td></tr><tr><td class="prop">Use cases<span class="q">Where is it used and between whom? At which layer (HTTP header, token, message body)? Who can verify it (the service itself, a CDN, a gateway)?</span></td><td class="">AI agents calling outside web services and APIs, shown with a trip-planning demo in which a weather agent and an attractions agent fetch data. The identity travels in signed HTTP headers. In the demo, verification is done by HUMAN&#x27;s hosted verifier service, which sits in front of the outside APIs much as a CDN or bot-protection layer would. Calls between the demo&#x27;s own agents use the Google A2A protocol and are not signed.<details><summary>Evidence (3)</summary><div class="claim">Agents reach outside APIs through a verifier service, using HTTP Message Signatures. <i>Source states</i> <a href="https://github.com/HumanSecurity/human-verified-ai-agent/blob/810aae8a35030345ef6d1ea8529ba767b7a2b95d/README.md">HumanSecurity/human-verified-ai-agent, README.md</a>, Multi-Agent Architecture. <span class="chk">(quote verified against the source)</span><blockquote>“Weather and Attractions Agents communicate with external APIs through a verifier service using HTTP Message Signatures for authentication”</blockquote></div><div class="claim">Agent-to-agent calls in the demo are not signed. <i>Source states</i> <a href="https://github.com/HumanSecurity/human-verified-ai-agent/blob/810aae8a35030345ef6d1ea8529ba767b7a2b95d/README.md">HumanSecurity/human-verified-ai-agent, README.md</a>, Multi-Agent Architecture. <span class="chk">(quote verified against the source)</span><blockquote>“LLM Agent → Weather Agent (A2A Protocol, no signatures)”</blockquote></div><div class="claim">The verifier address is HUMAN&#x27;s hosted service. <i>Source states</i> <a href="https://github.com/HumanSecurity/human-verified-ai-agent/blob/810aae8a35030345ef6d1ea8529ba767b7a2b95d/.env.example">HumanSecurity/human-verified-ai-agent, .env.example</a>, .env.example. <span class="chk">(quote verified against the source)</span><blockquote>“AGENT_VERIFIER_ADDRESS=https://ai-agents.humansecurity.com”</blockquote></div></details></td></tr><tr><td class="prop">Parties involved<span class="q">Which parties does the spec define, and what does each do? Use the spec&#x27;s own names and its &quot;Roles&quot;, &quot;Participants&quot; or &quot;Terminology&quot; section.</span></td><td class="">The README names these parts. Agents: an LLM orchestrator agent, a weather agent and an attractions agent, each with its own key. Request gateway: code inside each agent that signs its outgoing requests. Verifier service: HUMAN&#x27;s hosted service that checks signatures and routes requests to outside APIs. External services: the APIs the agents call. HUMAN&#x27;s registry: where the agents&#x27; public keys are registered. The README names no user or end customer as a party.<details><summary>Evidence (4)</summary><div class="claim">The verifier service validates signatures and routes requests. <i>Source states</i> <a href="https://github.com/HumanSecurity/human-verified-ai-agent/blob/810aae8a35030345ef6d1ea8529ba767b7a2b95d/README.md">HumanSecurity/human-verified-ai-agent, README.md</a>, What This Demo Shows. <span class="chk">(quote verified against the source)</span><blockquote>“A gateway service validates signatures and routes requests to external APIs”</blockquote></div><div class="claim">Public keys for the demo agents are held in HUMAN&#x27;s registry. <i>Source states</i> <a href="https://github.com/HumanSecurity/human-verified-ai-agent/blob/810aae8a35030345ef6d1ea8529ba767b7a2b95d/README.md">HumanSecurity/human-verified-ai-agent, README.md</a>, What This Demo Shows (Demo Key Management). <span class="chk">(quote verified against the source)</span><blockquote>“with corresponding public keys pre-configured on HUMAN&#x27;s registry.”</blockquote></div><div class="claim">The verifier is an address the agent is configured with, run by HUMAN. <i>Source states</i> <a href="https://github.com/HumanSecurity/human-verified-ai-agent/blob/810aae8a35030345ef6d1ea8529ba767b7a2b95d/README.md">HumanSecurity/human-verified-ai-agent, README.md</a>, Setup. <span class="chk">(quote verified against the source)</span><blockquote>“The network address (URL) of the verifier component. This value is populated for you, using HUMAN&#x27;s existing service.”</blockquote></div><div class="claim">Each agent signs its own requests through a gateway. <i>Source states</i> <a href="https://github.com/HumanSecurity/human-verified-ai-agent/blob/810aae8a35030345ef6d1ea8529ba767b7a2b95d/showcases/utils/request_gateway.py">HumanSecurity/human-verified-ai-agent, showcases/utils/request_gateway.py</a>, class RequestGateway. <span class="chk">(quote verified against the source)</span><blockquote>“Security gateway that ensures all outgoing HTTP requests from agents are cryptographically signed.”</blockquote></div></details></td></tr><tr><td class="prop">Status and adoption<span class="q">What is the formal status (RFC, current dated revision, working-group draft, individual draft, vendor specification)? Latest version and date? Who maintains it? Which named products send or verify it?</span></td><td class="red"><span class="badge">Not addressed</span><br>Demonstration project. HUMAN published it on GitHub in July 2025 (CHANGELOG release 1.0.0, MIT licence), and the last change was in September 2025. The README calls it a project for learning and evaluation and says no agent registry or certificate authority exists in production for it. HUMAN runs a hosted verifier and invites agent companies to register, but no named service that verifies these signatures in production was found.<div class="meta">Why this rating: An exploration (a demo by the maintainer&#x27;s own description) with no named production deployment from a primary source.</div><details><summary>Evidence (4)</summary><div class="claim">The maintainer describes it as a demonstration project. <i>Source states</i> <a href="https://github.com/HumanSecurity/human-verified-ai-agent/blob/810aae8a35030345ef6d1ea8529ba767b7a2b95d/README.md">HumanSecurity/human-verified-ai-agent, README.md</a>, What This Demo Shows (Important Note). <span class="chk">(quote verified against the source)</span><blockquote>“This is a demonstration project designed for learning and evaluation purposes.”</blockquote></div><div class="claim">No production registry or certificate authority exists for it. <i>Source states</i> <a href="https://github.com/HumanSecurity/human-verified-ai-agent/blob/810aae8a35030345ef6d1ea8529ba767b7a2b95d/README.md">HumanSecurity/human-verified-ai-agent, README.md</a>, What This Demo Shows (Why this approach is necessary for the demo). <span class="chk">(quote verified against the source)</span><blockquote>“No agent registry or certificate authority currently exists in production for this protocol”</blockquote></div><div class="claim">Release 1.0.0 is dated July 2025. <i>Source states</i> <a href="https://github.com/HumanSecurity/human-verified-ai-agent/blob/810aae8a35030345ef6d1ea8529ba767b7a2b95d/CHANGELOG.md">HumanSecurity/human-verified-ai-agent, CHANGELOG.md</a>, [1.0.0] - 2025-07-04. <span class="chk">(quote verified against the source)</span><blockquote>“Initial release with three showcases:”</blockquote></div><div class="claim">HUMAN invites developers to have their agents verified. <i>Source states</i> <a href="https://www.humansecurity.com/learn/blog/human-verified-ai-agent-open-source/">HUMAN blog, Introducing HUMAN Verified AI Agent: An Open-Source Foundation for Trustworthy Agent Identity</a>, Introduction (before the first heading). <span class="chk">(quote verified against the source)</span><blockquote>“Developers interested in verifying their agent with HUMAN can do so here.”</blockquote></div></details></td></tr><tr><td class="prop">Building blocks<span class="q">Which standards does it build on (with RFC numbers)? Note non-standard dependencies (vendor programmes) and deprecated parts.</span></td><td class="">HTTP Message Signatures (RFC 9421) for signing requests, with Ed25519 keys stored as JSON Web Keys (RFC 7517) and JWK thumbprints (RFC 7638) as key IDs. It follows the Web Bot Authentication architecture draft (draft-meunier-web-bot-auth-architecture, an individual draft later replaced by the IETF working group&#x27;s draft) for the Signature-Agent header and the web-bot-auth tag. The demo agents use the Google A2A protocol between themselves and names in the OWASP Agent Name Service (ANS) format.<details><summary>Evidence (4)</summary><div class="claim">Built on RFC 9421 and the Web Bot Authentication architecture draft. <i>Source states</i> <a href="https://github.com/HumanSecurity/human-verified-ai-agent/blob/810aae8a35030345ef6d1ea8529ba767b7a2b95d/README.md">HumanSecurity/human-verified-ai-agent, README.md</a>, What are HTTP Message Signatures?. <span class="chk">(quote verified against the source)</span><blockquote>“The system is built on this RFC standard, with additional architectural considerations from the Web Bot Authentication Architecture draft.”</blockquote></div><div class="claim">Keys are Ed25519 in JWK format; key IDs are JWK thumbprints. <i>Source states</i> <a href="https://github.com/HumanSecurity/human-verified-ai-agent/blob/810aae8a35030345ef6d1ea8529ba767b7a2b95d/README.md">HumanSecurity/human-verified-ai-agent, README.md</a>, Agent Keys. <span class="chk">(quote verified against the source)</span><blockquote>“Each key file contains the private key in JWK format, with the filename being the key_id (JWK thumbprint).”</blockquote></div><div class="claim">The signing code always uses the tag web-bot-auth. <i>Source states</i> <a href="https://github.com/HumanSecurity/human-verified-ai-agent/blob/810aae8a35030345ef6d1ea8529ba767b7a2b95d/request_signer.py">HumanSecurity/human-verified-ai-agent, request_signer.py</a>, class HTTPMessageSigner. <span class="chk">(quote verified against the source)</span><blockquote>“MANDATORY_TAG = &quot;web-bot-auth&quot;”</blockquote></div><div class="claim">Agents use OWASP Agent Name Service names. <i>Source states</i> <a href="https://github.com/HumanSecurity/human-verified-ai-agent/blob/810aae8a35030345ef6d1ea8529ba767b7a2b95d/README.md">HumanSecurity/human-verified-ai-agent, README.md</a>, What This Demo Shows (Key Features). <span class="chk">(quote verified against the source)</span><blockquote>“Each agent implements secure naming following the OWASP ANS v1.0 standard for structured agent identification.”</blockquote></div></details></td></tr><tr class="group"><td colspan="2">Who is being identified?</td></tr><tr><td class="prop">Identifier<span class="q">What does the agent identifier look like, and what does it actually name (client application, agent provider, the provider&#x27;s key or URL, a domain, the individual agent)?</span></td><td class="yellow"><span class="badge">Partly addressed</span><br>Partly. Each signature carries a keyid, the JWK thumbprint of that agent&#x27;s own public key, so in the demo each named agent (e.g. the weather agent) has its own identifier, not one shared by the whole provider. A Signature-Agent header names the domain where keys are found, and an X-Agent-Name header carries a name such as forecast.weather.v1.human-security.com, but that header is not covered by the signature by default. Every running copy of the same agent uses the same key.<div class="meta">Part of the normal flow</div><div class="meta">Why this rating: The key ID names an agent type rather than the whole provider (finer than Web Bot Auth and TAP), but it is shared by every running copy of that agent and per-agent keys are a demo convention, not a requirement.</div><details><summary>Evidence (6)</summary><div class="claim">Each agent has its own key pair. <i>Source states</i> <a href="https://github.com/HumanSecurity/human-verified-ai-agent/blob/810aae8a35030345ef6d1ea8529ba767b7a2b95d/README.md">HumanSecurity/human-verified-ai-agent, README.md</a>, What This Demo Shows (Key Features). <span class="chk">(quote verified against the source)</span><blockquote>“Each agent has its own unique Ed25519 key pair in JWK format”</blockquote></div><div class="claim">The key ID is the JWK thumbprint of the public key. <i>Source states</i> <a href="https://github.com/HumanSecurity/human-verified-ai-agent/blob/810aae8a35030345ef6d1ea8529ba767b7a2b95d/README.md">HumanSecurity/human-verified-ai-agent, README.md</a>, Agent Keys. <span class="chk">(quote verified against the source)</span><blockquote>“Each key file contains the private key in JWK format, with the filename being the key_id (JWK thumbprint).”</blockquote></div><div class="claim">The agent&#x27;s name is added as an X-Agent-Name header. <i>Source states</i> <a href="https://github.com/HumanSecurity/human-verified-ai-agent/blob/810aae8a35030345ef6d1ea8529ba767b7a2b95d/request_signer.py">HumanSecurity/human-verified-ai-agent, request_signer.py</a>, HTTPMessageSigner.sign. <span class="chk">(quote verified against the source)</span><blockquote>“message.headers[&quot;X-Agent-Name&quot;] = agent_name”</blockquote></div><div class="claim">The gateway loads the key from a fixed file per agent type, so every running copy of that agent signs with the same key (inference from the code). <i>Inferred from</i> <a href="https://github.com/HumanSecurity/human-verified-ai-agent/blob/810aae8a35030345ef6d1ea8529ba767b7a2b95d/showcases/utils/request_gateway.py">HumanSecurity/human-verified-ai-agent, showcases/utils/request_gateway.py</a>, RequestGateway.__init__. <span class="chk">(quote verified against the source)</span><blockquote>“self.agent_key_path = f&quot;keys/private_ed25519_pem_{self.agent_key_name}&quot;”</blockquote></div><div class="claim">By default only the host and Signature-Agent header are covered, so X-Agent-Name is not signed (inference from the default component set). <i>Inferred from</i> <a href="https://github.com/HumanSecurity/human-verified-ai-agent/blob/810aae8a35030345ef6d1ea8529ba767b7a2b95d/request_signer.py">HumanSecurity/human-verified-ai-agent, request_signer.py</a>, Standard HTTP signature components. <span class="chk">(quote verified against the source)</span><blockquote>“BOT_AUTH_COMPONENTS = [&quot;@authority&quot;, &quot;signature-agent&quot;]”</blockquote></div><div class="claim">Example agent name in ANS format. <i>Source states</i> <a href="https://github.com/HumanSecurity/human-verified-ai-agent/blob/810aae8a35030345ef6d1ea8529ba767b7a2b95d/showcases/agents/weather_agent.py">HumanSecurity/human-verified-ai-agent, showcases/agents/weather_agent.py</a>, class WeatherAgent. <span class="chk">(quote verified against the source)</span><blockquote>“name=&quot;forecast.weather.v1.human-security.com&quot;,”</blockquote></div></details></td></tr><tr><td class="prop">Agent instance identifier<span class="q">Can the service tell which specific agent instance sent the request, not just which application or provider?</span></td><td class="red"><span class="badge">Not addressed</span><br>No. Keys and names belong to an agent type (e.g. the weather agent, version v1), and the key is loaded from a file, so every running copy of that agent signs with the same key and sends the same name. The random nonce in each signature identifies one signature, not an agent instance. No session, process or deployment identifier is defined.<div class="meta">Not addressed by the specification</div><div class="meta">Why this rating: No per-instance identifier is defined (same as MCP Authorization, Web Bot Auth and TAP).</div><details><summary>Evidence (3)</summary><div class="claim">The gateway maps an agent name to a key file, so all copies of that agent use the same key. <i>Source states</i> <a href="https://github.com/HumanSecurity/human-verified-ai-agent/blob/810aae8a35030345ef6d1ea8529ba767b7a2b95d/showcases/utils/request_gateway.py">HumanSecurity/human-verified-ai-agent, showcases/utils/request_gateway.py</a>, RequestGateway.__init__. <span class="chk">(quote verified against the source)</span><blockquote>“# Map agent names to their key file names”</blockquote></div><div class="claim">The nonce is a fresh random value per signature. <i>Source states</i> <a href="https://github.com/HumanSecurity/human-verified-ai-agent/blob/810aae8a35030345ef6d1ea8529ba767b7a2b95d/request_signer.py">HumanSecurity/human-verified-ai-agent, request_signer.py</a>, sign_request. <span class="chk">(quote verified against the source)</span><blockquote>“nonce_bytes = os.urandom(32)”</blockquote></div><div class="claim">Searched the README, signer and gateway code for instance, session, deployment or process identifiers. None is defined. <i>Not found in</i> <a href="https://github.com/HumanSecurity/human-verified-ai-agent/blob/810aae8a35030345ef6d1ea8529ba767b7a2b95d/README.md">HumanSecurity/human-verified-ai-agent, README.md</a>, Whole README; request_signer.py; request_gateway.py.</div></details></td></tr><tr><td class="prop">Acting for (authority)<span class="q">Does the service learn whom the agent is acting for (user, consumer, organisation)? Is this required, optional, or only possible through another party?</span></td><td class="red"><span class="badge">Not addressed</span><br>No. The signed request identifies only the agent&#x27;s key and domain. The project defines no field that names the user, customer or organisation the agent works for. The demo&#x27;s user types a destination into the orchestrator, but nothing about that person is passed to the outside service.<div class="meta">Not addressed by the specification</div><div class="meta">Why this rating: Whom the agent acts for is not defined (same as Web Bot Auth).</div><details><summary>Evidence (2)</summary><div class="claim">Searched the README, signer and gateway code for user, consumer, principal, on-behalf-of or delegation fields. None is defined; the signature parameters are created, expires, keyid, nonce, tag and alg. <i>Not found in</i> <a href="https://github.com/HumanSecurity/human-verified-ai-agent/blob/810aae8a35030345ef6d1ea8529ba767b7a2b95d/README.md">HumanSecurity/human-verified-ai-agent, README.md</a>, Whole README; request_signer.py; request_gateway.py.</div><div class="claim">The signature metadata contains only these parameters. <i>Source states</i> <a href="https://github.com/HumanSecurity/human-verified-ai-agent/blob/810aae8a35030345ef6d1ea8529ba767b7a2b95d/request_signer.py">HumanSecurity/human-verified-ai-agent, request_signer.py</a>, class HTTPSignatureHandler. <span class="chk">(quote verified against the source)</span><blockquote>“signature_metadata_parameters = {&quot;alg&quot;, &quot;created&quot;, &quot;expires&quot;, &quot;keyid&quot;, &quot;nonce&quot;, &quot;tag&quot;}”</blockquote></div></details></td></tr><tr class="group"><td colspan="2">Credential and validity</td></tr><tr><td class="prop">Credential type<span class="q">What credential does the service receive on each request (bearer token, HTTP Message Signature, mTLS certificate, verifiable credential)? What exactly is signed or bound (host, path, time, nonce, body)? Is it proof of possession?</span></td><td class="green"><span class="badge">Addressed</span><br>An HTTP Message Signature (RFC 9421) made with the agent&#x27;s Ed25519 key on each request the gateway sends. By default it covers the target host (@authority) and the Signature-Agent header, and its parameters include created and expires times, keyid, a random nonce, the tag web-bot-auth and the algorithm. Covering the method and path is an optional component set. If signing raises an error, the demo gateway sends the request unsigned, and signing can be switched off with a setting.<div class="meta">Part of the normal flow</div><div class="meta">Why this rating: A signature on every request in the normal flow that the verifier can check (same as Web Bot Auth and TAP); the answer notes the unsigned fallback.</div><details><summary>Evidence (5)</summary><div class="claim">The target host is always covered. <i>Source states</i> <a href="https://github.com/HumanSecurity/human-verified-ai-agent/blob/810aae8a35030345ef6d1ea8529ba767b7a2b95d/request_signer.py">HumanSecurity/human-verified-ai-agent, request_signer.py</a>, HTTPSignatureHandler._build_signature_base. <span class="chk">(quote verified against the source)</span><blockquote>“raise AssertionError(&quot;@authority must be in covered_component_ids&quot;)”</blockquote></div><div class="claim">Default component set when a Signature-Agent is used. <i>Source states</i> <a href="https://github.com/HumanSecurity/human-verified-ai-agent/blob/810aae8a35030345ef6d1ea8529ba767b7a2b95d/request_signer.py">HumanSecurity/human-verified-ai-agent, request_signer.py</a>, Standard HTTP signature components. <span class="chk">(quote verified against the source)</span><blockquote>“BOT_AUTH_COMPONENTS = [&quot;@authority&quot;, &quot;signature-agent&quot;]”</blockquote></div><div class="claim">Method and path are only in an optional set. <i>Source states</i> <a href="https://github.com/HumanSecurity/human-verified-ai-agent/blob/810aae8a35030345ef6d1ea8529ba767b7a2b95d/request_signer.py">HumanSecurity/human-verified-ai-agent, request_signer.py</a>, Standard HTTP signature components. <span class="chk">(quote verified against the source)</span><blockquote>“ENHANCED_COMPONENTS = [&quot;@authority&quot;, &quot;signature-agent&quot;, &quot;@method&quot;, &quot;@path&quot;]”</blockquote></div><div class="claim">The demo gateway falls back to an unsigned request if signing fails. <i>Source states</i> <a href="https://github.com/HumanSecurity/human-verified-ai-agent/blob/810aae8a35030345ef6d1ea8529ba767b7a2b95d/showcases/utils/request_gateway.py">HumanSecurity/human-verified-ai-agent, showcases/utils/request_gateway.py</a>, RequestGateway._make_signed_request. <span class="chk">(quote verified against the source)</span><blockquote>“# Fallback to unsigned request if signing fails”</blockquote></div><div class="claim">Signing can be turned off with an environment setting. <i>Source states</i> <a href="https://github.com/HumanSecurity/human-verified-ai-agent/blob/810aae8a35030345ef6d1ea8529ba767b7a2b95d/showcases/utils/request_gateway.py">HumanSecurity/human-verified-ai-agent, showcases/utils/request_gateway.py</a>, RequestGateway.__init__. <span class="chk">(quote verified against the source)</span><blockquote>“self.signing_enabled = os.getenv(&quot;ENABLE_REQUEST_SIGNING&quot;, &quot;true&quot;).lower() == &quot;true&quot;”</blockquote></div></details></td></tr><tr><td class="prop">Credential lifetime<span class="q">How long is the credential valid? Is the limit a MUST, a SHOULD or unspecified? Is the verifier told to reject longer ones?</span></td><td class="yellow"><span class="badge">Partly addressed</span><br>Long, and set only on the signing side. The signing code sets each signature&#x27;s expires time one day after its created time. No rule for verifiers is published: the verifier is HUMAN&#x27;s hosted service, and the project does not say whether it rejects expired signatures, shorter or longer windows, or repeated nonces.<div class="meta">Part of the normal flow</div><div class="meta">Why this rating: A long limit (one day) set by the signer with no published verifier rule (same as Web Bot Auth&#x27;s 24-hour recommendation).</div><details><summary>Evidence (3)</summary><div class="claim">Default expiry interval is one day. <i>Source states</i> <a href="https://github.com/HumanSecurity/human-verified-ai-agent/blob/810aae8a35030345ef6d1ea8529ba767b7a2b95d/request_signer.py">HumanSecurity/human-verified-ai-agent, request_signer.py</a>, Module constants. <span class="chk">(quote verified against the source)</span><blockquote>“default_expiry_days_interval = 1”</blockquote></div><div class="claim">Expires is set to created plus that interval. <i>Source states</i> <a href="https://github.com/HumanSecurity/human-verified-ai-agent/blob/810aae8a35030345ef6d1ea8529ba767b7a2b95d/request_signer.py">HumanSecurity/human-verified-ai-agent, request_signer.py</a>, sign_request. <span class="chk">(quote verified against the source)</span><blockquote>“expiration_time = current_time + datetime.timedelta(days=default_expiry_days_interval)”</blockquote></div><div class="claim">Searched the README and code for verifier rules on expiry, maximum window or nonce replay. The verifier is a hosted service whose checks are not published. <i>Not found in</i> <a href="https://github.com/HumanSecurity/human-verified-ai-agent/blob/810aae8a35030345ef6d1ea8529ba767b7a2b95d/README.md">HumanSecurity/human-verified-ai-agent, README.md</a>, Whole README; request_signer.py; request_orchestrator.py.</div></details></td></tr><tr><td class="prop">Validity (credential validation)<span class="q">Can the service check that the credential is genuine, current and unaltered, without a prior relationship with the agent? What does it check, and against what?</span></td><td class="yellow"><span class="badge">Partly addressed</span><br>Partly. HUMAN&#x27;s hosted verifier looks up the agent&#x27;s public key and checks the signature; if it cannot find the key, verification does not succeed. The keys must be registered with HUMAN in advance, and the README also says the verifier pulls keys from the domain in the Signature-Agent header. The project publishes only the signing side, so which checks the verifier makes (expiry, nonce reuse, host) is not stated. Any other service could verify the standard RFC 9421 signature itself, but the project does not describe how.<div class="meta">Part of the normal flow</div><div class="meta">Why this rating: Verification depends on keys registered with HUMAN in advance and its checks are not published, unlike Web Bot Auth and TAP, where any verifier follows published steps against published keys.</div><details><summary>Evidence (4)</summary><div class="claim">Public keys are registered with HUMAN&#x27;s verification service. <i>Source states</i> <a href="https://github.com/HumanSecurity/human-verified-ai-agent/blob/810aae8a35030345ef6d1ea8529ba767b7a2b95d/README.md">HumanSecurity/human-verified-ai-agent, README.md</a>, Agent Keys. <span class="chk">(quote verified against the source)</span><blockquote>“The corresponding public keys are registered with HUMAN&#x27;s verification service using the same key_id for identification.”</blockquote></div><div class="claim">The verifier pulls keys from the configured domain. <i>Source states</i> <a href="https://github.com/HumanSecurity/human-verified-ai-agent/blob/810aae8a35030345ef6d1ea8529ba767b7a2b95d/README.md">HumanSecurity/human-verified-ai-agent, README.md</a>, Setup. <span class="chk">(quote verified against the source)</span><blockquote>“The domain from which the verifier will pull the public keys.”</blockquote></div><div class="claim">Verification does not succeed when the key cannot be found. <i>Source states</i> <a href="https://github.com/HumanSecurity/human-verified-ai-agent/blob/810aae8a35030345ef6d1ea8529ba767b7a2b95d/README.md">HumanSecurity/human-verified-ai-agent, README.md</a>, Simple Verification Failure (Error Demonstration). <span class="chk">(quote verified against the source)</span><blockquote>“Demonstrates how verification fails when the verifier cannot locate the public key”</blockquote></div><div class="claim">Searched the repository for verifier code or published verification steps. Only the signing side and calls to HUMAN&#x27;s hosted endpoints are included. <i>Not found in</i> <a href="https://github.com/HumanSecurity/human-verified-ai-agent/blob/810aae8a35030345ef6d1ea8529ba767b7a2b95d/README.md">HumanSecurity/human-verified-ai-agent, README.md</a>, Whole README; Project Structure.</div></details></td></tr><tr class="group"><td colspan="2">Authentication and authorization</td></tr><tr><td class="prop">Authentication of the agent or user<span class="q">Does the receiving service itself authenticate the party making the request (the individual agent or the user)? Who exactly is authenticated, and by whom?</span></td><td class="yellow"><span class="badge">Partly addressed</span><br>Partly. Unlike a provider-wide key, each agent in the demo signs with its own key, so a successful check shows which agent (e.g. the weather agent) sent the request. The check is done by HUMAN&#x27;s verifier in front of the service, not by the service itself. Per-agent keys are the demo&#x27;s design rather than a stated requirement, every running copy of an agent shares its key, and no user is authenticated.<div class="meta">Part of the normal flow</div><div class="meta">Why this rating: Per-agent keys go further than the provider-level keys of Web Bot Auth and TAP (red), but they are a demo convention, shared by all copies of an agent, and verified by an intermediary; the tie goes to the lower colour.</div><details><summary>Evidence (3)</summary><div class="claim">Each agent signs independently with its own key. <i>Source states</i> <a href="https://www.humansecurity.com/learn/blog/human-verified-ai-agent-open-source/">HUMAN blog, Introducing HUMAN Verified AI Agent: An Open-Source Foundation for Trustworthy Agent Identity</a>, What the Demo Shows. <span class="chk">(quote verified against the source)</span><blockquote>“Each agent possesses its own Ed25519 key pair and signs requests independently.”</blockquote></div><div class="claim">HUMAN describes the aim as proving that a specific agent sent a request. <i>Source states</i> <a href="https://www.humansecurity.com/learn/blog/human-verified-ai-agent-open-source/">HUMAN blog, Introducing HUMAN Verified AI Agent: An Open-Source Foundation for Trustworthy Agent Identity</a>, Why Agent Identity Matters. <span class="chk">(quote verified against the source)</span><blockquote>“These signatures are verified by a gateway service using a public key registry, allowing web services to cryptographically validate that a specific agent sent a given request.”</blockquote></div><div class="claim">In production, unique per-agent keys are described as an intention, not a rule. <i>Source states</i> <a href="https://github.com/HumanSecurity/human-verified-ai-agent/blob/810aae8a35030345ef6d1ea8529ba767b7a2b95d/README.md">HumanSecurity/human-verified-ai-agent, README.md</a>, What This Demo Shows. <span class="chk">(quote verified against the source)</span><blockquote>“In a production environment, each agent would have its own unique key pair issued through a proper certificate authority”</blockquote></div></details></td></tr><tr><td class="prop">Scoped authorization<span class="q">Does the protocol tell the service what the agent is allowed to do (scopes, per-action limits)? How fine-grained is it?</span></td><td class="red"><span class="badge">Not addressed</span><br>No. The signature says who signed the request, not what the agent may do; no scopes, permissions or limits are defined. HUMAN&#x27;s blog points to its separate commercial product, AgenticTrust, for setting permissions on agent traffic, which is outside this project.<div class="meta">Not addressed by the specification</div><div class="meta">Why this rating: No authorization is defined; permissions belong to a separate HUMAN product (same as Web Bot Auth).</div><details><summary>Evidence (2)</summary><div class="claim">Searched the README, signer and gateway code for scopes, permissions, roles or limits. None is defined. <i>Not found in</i> <a href="https://github.com/HumanSecurity/human-verified-ai-agent/blob/810aae8a35030345ef6d1ea8529ba767b7a2b95d/README.md">HumanSecurity/human-verified-ai-agent, README.md</a>, Whole README; request_signer.py; request_gateway.py.</div><div class="claim">Permissions are a feature of HUMAN&#x27;s separate AgenticTrust product. <i>Source states</i> <a href="https://www.humansecurity.com/learn/blog/human-verified-ai-agent-open-source/">HUMAN blog, Introducing HUMAN Verified AI Agent: An Open-Source Foundation for Trustworthy Agent Identity</a>, Manage AI Agent Traffic With Confidence. <span class="chk">(quote verified against the source)</span><blockquote>“AgenticTrust gives you visibility into every agent session, lets you set clear permissions”</blockquote></div></details></td></tr><tr><td class="prop">Human approval<span class="q">Does the protocol include a step where a person approves the agent&#x27;s access or action? Can the service ask for it?</span></td><td class="red"><span class="badge">Not addressed</span><br>No. The project has no step in which a person approves an agent&#x27;s access or an action, and the receiving service cannot ask for one.<div class="meta">Not addressed by the specification</div><div class="meta">Why this rating: No approval step is defined (same as Web Bot Auth).</div><details><summary>Evidence (1)</summary><div class="claim">Searched the README, blog and code for consent, approval, user interaction or step-up. None is defined. <i>Not found in</i> <a href="https://github.com/HumanSecurity/human-verified-ai-agent/blob/810aae8a35030345ef6d1ea8529ba767b7a2b95d/README.md">HumanSecurity/human-verified-ai-agent, README.md</a>, Whole README; request_gateway.py.</div></details></td></tr><tr class="group"><td colspan="2">Trust</td></tr><tr><td class="prop">Trust (who vouches for the agent)<span class="q">Once the credential is valid, why should the service rely on the party behind it? Who vouches for the agent (a central authority, the authorization server and the user&#x27;s consent, a registry, nobody)?</span></td><td class="yellow"><span class="badge">Partly addressed</span><br>HUMAN, for agents it has verified. Agent companies can ask HUMAN to verify their agents by submitting their public key, and HUMAN&#x27;s verifier recognises keys in its registry. HUMAN&#x27;s verification page says this raises the agent&#x27;s trust score and that unidentified agents are blocked by default. Registration is optional, the criteria are not published, and the README says the registry is simplified and that no production registry exists yet.<div class="meta">Optional in the specification</div><div class="meta">Why this rating: HUMAN acts as a vouching party, but registration is optional, its criteria are unpublished and the registry is described as simplified; TAP is green because Visa&#x27;s key store holds only onboarded providers by design.</div><details><summary>Evidence (4)</summary><div class="claim">Commercial agent companies can ask HUMAN to verify their agents. <i>Source states</i> <a href="https://github.com/HumanSecurity/human-verified-ai-agent/blob/810aae8a35030345ef6d1ea8529ba767b7a2b95d/README.md">HumanSecurity/human-verified-ai-agent, README.md</a>, For Commercial AI Agent Companies. <span class="chk">(quote verified against the source)</span><blockquote>“If you are a commercial AI agent company and would like your AI agents&#x27; messages to be verified cryptographically by HUMAN, please contact us to submit a verification request via this email”</blockquote></div><div class="claim">The verification form asks for identity, identification method and public key. <i>Source states</i> <a href="https://www.humansecurity.com/ai-agent-verification/">HUMAN, AI agent verification request page</a>, Request Verification for Your AI Agent. <span class="chk">(quote verified against the source)</span><blockquote>“show us how your agent identifies itself, and submit your public key”</blockquote></div><div class="claim">Verification raises the agent&#x27;s trust score at HUMAN. <i>Source states</i> <a href="https://www.humansecurity.com/ai-agent-verification/">HUMAN, AI agent verification request page</a>, Request Verification for Your AI Agent. <span class="chk">(quote verified against the source)</span><blockquote>“bump your trust score”</blockquote></div><div class="claim">The registry is simplified in the project. <i>Source states</i> <a href="https://github.com/HumanSecurity/human-verified-ai-agent/blob/810aae8a35030345ef6d1ea8529ba767b7a2b95d/README.md">HumanSecurity/human-verified-ai-agent, README.md</a>, What This Demo Shows (Important Note). <span class="chk">(quote verified against the source)</span><blockquote>“the key management and agent registry components are simplified for educational use.”</blockquote></div></details></td></tr><tr class="group"><td colspan="2">Response and accountability</td></tr><tr><td class="prop">Revocation<span class="q">Does the protocol define a way to revoke an agent&#x27;s access? Who can revoke what, how fast does it take effect at the service, and at what granularity (one instance, one user, a whole provider)?</span></td><td class="red"><span class="badge">Not addressed</span><br>None. The README states that the current implementation has no registry lifecycle and that revocation, together with registration and certificate renewal, is planned for the future. HUMAN could presumably remove a key from its own registry so its verifier stops recognising it, but the project does not describe this, how fast it would take effect, or how other verifiers would learn of it. Any removal would cover one agent type&#x27;s key, not one running instance.<div class="meta">Explicitly out of scope</div><div class="meta">Why this rating: The README states revocation is not part of the current implementation (same colour as Web Bot Auth, which defines none).</div><details><summary>Evidence (3)</summary><div class="claim">The current implementation leaves out registry, certificate management and domain validation. <i>Out of scope per</i> <a href="https://github.com/HumanSecurity/human-verified-ai-agent/blob/810aae8a35030345ef6d1ea8529ba767b7a2b95d/README.md">HumanSecurity/human-verified-ai-agent, README.md</a>, Agent Keys (Note on Current Implementation). <span class="chk">(quote verified against the source)</span><blockquote>“The current implementation is simplified and does not include an agent registry, certificate management, or domain validation features.”</blockquote></div><div class="claim">Revocation is named as part of a future complete registry. <i>Source states</i> <a href="https://github.com/HumanSecurity/human-verified-ai-agent/blob/810aae8a35030345ef6d1ea8529ba767b7a2b95d/README.md">HumanSecurity/human-verified-ai-agent, README.md</a>, Agent Keys (Note on Current Implementation). <span class="chk">(quote verified against the source)</span><blockquote>“A complete registry system would typically handle the entire agent lifecycle, including registration, certificate renewal, and revocation processes.”</blockquote></div><div class="claim">These features are planned, not present. <i>Source states</i> <a href="https://github.com/HumanSecurity/human-verified-ai-agent/blob/810aae8a35030345ef6d1ea8529ba767b7a2b95d/README.md">HumanSecurity/human-verified-ai-agent, README.md</a>, Agent Keys (Note on Current Implementation). <span class="chk">(quote verified against the source)</span><blockquote>“These enhanced security features are planned for future integration.”</blockquote></div></details></td></tr><tr><td class="prop">Contact and escalation<span class="q">Can the service contact whoever is responsible for the agent (agent provider, user, model provider) if something goes wrong? Is a contact field required, optional or absent?</span></td><td class="red"><span class="badge">Not addressed</span><br>No. Requests carry no contact or abuse field for the agent&#x27;s operator. The only address in the project is HUMAN&#x27;s own agent verification mailbox, which agent companies use to reach HUMAN, not a channel for a service to reach an agent&#x27;s operator.<div class="meta">Not addressed by the specification</div><div class="meta">Why this rating: No contact or escalation channel is defined (same as MCP Authorization, Web Bot Auth and TAP).</div><details><summary>Evidence (2)</summary><div class="claim">Searched the README, signer and gateway code for contact, abuse, support or security fields. None is defined for agents. <i>Not found in</i> <a href="https://github.com/HumanSecurity/human-verified-ai-agent/blob/810aae8a35030345ef6d1ea8529ba767b7a2b95d/README.md">HumanSecurity/human-verified-ai-agent, README.md</a>, Whole README; request_signer.py; request_gateway.py.</div><div class="claim">The only address is for agent companies to contact HUMAN. <i>Source states</i> <a href="https://github.com/HumanSecurity/human-verified-ai-agent/blob/810aae8a35030345ef6d1ea8529ba767b7a2b95d/README.md">HumanSecurity/human-verified-ai-agent, README.md</a>, For Commercial AI Agent Companies. <span class="chk">(quote verified against the source)</span><blockquote>“please contact us to submit a verification request via this email”</blockquote></div></details></td></tr><tr class="group"><td colspan="2">Monitoring and provenance</td></tr><tr><td class="prop">Cross-party signalling<span class="q">Can one service warn others about a misbehaving agent (shared signals, reputation, abuse reports)?</span></td><td class="red"><span class="badge">Not addressed</span><br>No. The project defines no way for one service to warn others about an agent. HUMAN keeps its own trust score for verified agents, but that is internal to HUMAN, not a signal the project defines between services.<div class="meta">Not addressed by the specification</div><div class="meta">Why this rating: Not addressed (same as MCP Authorization, Web Bot Auth and TAP).</div><details><summary>Evidence (2)</summary><div class="claim">Searched the README, blog and code for reputation sharing, shared signals or abuse reports. None is defined. <i>Not found in</i> <a href="https://github.com/HumanSecurity/human-verified-ai-agent/blob/810aae8a35030345ef6d1ea8529ba767b7a2b95d/README.md">HumanSecurity/human-verified-ai-agent, README.md</a>, Whole README.</div><div class="claim">HUMAN keeps a trust score of its own. <i>Source states</i> <a href="https://www.humansecurity.com/ai-agent-verification/">HUMAN, AI agent verification request page</a>, Request Verification for Your AI Agent. <span class="chk">(quote verified against the source)</span><blockquote>“bump your trust score”</blockquote></div></details></td></tr><tr><td class="prop">Model identity<span class="q">Does the service learn which AI model (and version) is behind the agent? Is it verifiable or self-asserted?</span></td><td class="red"><span class="badge">Not addressed</span><br>No. The agent name includes the agent&#x27;s own version (e.g. v1), but nothing identifies the AI model. The demo&#x27;s orchestrator runs on a Google model through a Google API key, and this is not sent to the services it calls.<div class="meta">Not addressed by the specification</div><div class="meta">Why this rating: Nothing identifies the model.</div><details><summary>Evidence (2)</summary><div class="claim">The orchestrator needs a Google API key for its language model. <i>Source states</i> <a href="https://github.com/HumanSecurity/human-verified-ai-agent/blob/810aae8a35030345ef6d1ea8529ba767b7a2b95d/README.md">HumanSecurity/human-verified-ai-agent, README.md</a>, Prerequisites. <span class="chk">(quote verified against the source)</span><blockquote>“Google API key (required for the LLM Agent orchestrator functionality)”</blockquote></div><div class="claim">Searched the signature parameters and headers for model, version or attestation fields. Only the agent name, key ID and signature parameters are sent. <i>Not found in</i> <a href="https://github.com/HumanSecurity/human-verified-ai-agent/blob/810aae8a35030345ef6d1ea8529ba767b7a2b95d/request_signer.py">HumanSecurity/human-verified-ai-agent, request_signer.py</a>, HTTPMessageSigner.sign.</div></details></td></tr></tbody></table></div><h2 id="sources">Sources</h2><ul class="plain"><li><a href="https://github.com/HumanSecurity/human-verified-ai-agent/blob/810aae8a35030345ef6d1ea8529ba767b7a2b95d/README.md">HumanSecurity/human-verified-ai-agent, README.md</a> (commit 810aae8, 2025-09-25)</li><li><a href="https://github.com/HumanSecurity/human-verified-ai-agent/blob/810aae8a35030345ef6d1ea8529ba767b7a2b95d/request_signer.py">HumanSecurity/human-verified-ai-agent, request_signer.py</a> (commit 810aae8, 2025-09-25)</li><li><a href="https://github.com/HumanSecurity/human-verified-ai-agent/blob/810aae8a35030345ef6d1ea8529ba767b7a2b95d/showcases/utils/request_gateway.py">HumanSecurity/human-verified-ai-agent, showcases/utils/request_gateway.py</a> (commit 810aae8, 2025-09-25)</li><li><a href="https://github.com/HumanSecurity/human-verified-ai-agent/blob/810aae8a35030345ef6d1ea8529ba767b7a2b95d/.env.example">HumanSecurity/human-verified-ai-agent, .env.example</a> (commit 810aae8, 2025-09-25)</li><li><a href="https://github.com/HumanSecurity/human-verified-ai-agent/blob/810aae8a35030345ef6d1ea8529ba767b7a2b95d/CHANGELOG.md">HumanSecurity/human-verified-ai-agent, CHANGELOG.md</a> (commit 810aae8, 2025-09-25)</li><li><a href="https://github.com/HumanSecurity/human-verified-ai-agent/blob/810aae8a35030345ef6d1ea8529ba767b7a2b95d/showcases/agents/weather_agent.py">HumanSecurity/human-verified-ai-agent, showcases/agents/weather_agent.py</a> (commit 810aae8, 2025-09-25)</li><li><a href="https://www.humansecurity.com/learn/blog/human-verified-ai-agent-open-source/">HUMAN blog, Introducing HUMAN Verified AI Agent: An Open-Source Foundation for Trustworthy Agent Identity</a> (2025-07-21)</li><li><a href="https://www.humansecurity.com/ai-agent-verification/">HUMAN, AI agent verification request page</a> (accessed 2026-11-30)</li></ul><h2>Notes</h2><ul class="plain"><li>There is no written specification. The README and code at commit 810aae8 stand in for one, so the analysis describes what the demo does, not rules a third party must follow. The project uses no RFC 2119 requirement words, so requirement levels are recorded as none.</li><li>Coverage &#x27;default&#x27; in this analysis means the behaviour of the demo&#x27;s normal flow, as the code implements it.</li><li>humansecurity.com blocks scripted downloads. Quotes from the blog post and the verification page were checked with a web tool (WEB-OK), which limits quotes to about 125 characters, so some are fragments.</li><li>The README cites draft-meunier-web-bot-auth-architecture, an individual draft. The IETF Web Bot Auth working group has since adopted its own draft (draft-ietf-webbotauth-httpsig-protocol), which the project does not reference.</li><li>The demo agents&#x27; ANS names use the domain human-security.com, while the configured key domain is www.humansecurity.com.</li><li>HUMAN AgenticTrust is a separate commercial product. A December 2025 HUMAN press release says AgenticTrust verifies signed traffic from Amazon Bedrock AgentCore Browser; that concerns AgenticTrust and Web Bot Auth signatures, not this project, so it is not counted as adoption.</li><li>No instructions aimed at AI tools were found on the pages and files read.</li></ul><h2>Open questions</h2><ul class="plain"><li>Where exactly does HUMAN&#x27;s verifier get public keys: its own registry, or the domain in the Signature-Agent header (the README says both)?</li><li>Does HUMAN&#x27;s verifier enforce the expires time, reject reused nonces, or check the covered host? Its steps are not published.</li><li>Is the hosted verifier at ai-agents.humansecurity.com still operated, and does AgenticTrust use the same registry of verified agents?</li><li>What criteria does HUMAN apply before verifying an agent company&#x27;s key, and can a verified key be withdrawn?</li><li>Is the project still maintained? The last commit is from September 2025.</li></ul><section class="about" id="about"><h2>About this analysis</h2><p>The protocol is assessed from the side of the service that receives an AI agent's request (e.g. a website, an API or a merchant), against three goals: access control, incident response and accountability. Each property is rated by what the protocol's own specification defines; features that other standards or parties could add are described but not counted. "Not addressed" does not mean the protocol is flawed: many protocols leave things out on purpose.</p><p>Every statement is backed by evidence from the sources (50 of 50 quotes verified word for word against the source). Ratings use rubric v2.1, analysed on 2026-11-30. This report was generated with the protocol-analyzer skill and should be reviewed by a person before it is relied on.</p></section></main><script type="application/json" id="protocol-analysis-data">{
+ "schema_version": "2.1",
+ "rubric_version": "2.1",
+ "analysed_on": "2026-11-30",
+ "protocol": {
+  "name": "HUMAN Verified AI Agent",
+  "full_name": "HUMAN Verified AI Agent (open-source showcase of HTTP Message Signatures for AI agents)",
+  "spec_version": "GitHub repository HumanSecurity/human-verified-ai-agent at commit 810aae8 (README and signing code; CHANGELOG release 1.0.0)",
+  "spec_date": "2025-09-25 (latest commit); 1.0.0 dated 2025-07-04; announced 2025-07-21",
+  "maintainer": "HUMAN Security (vendor), MIT-licensed open-source project",
+  "newer_version_note": "Commit 810aae8 (2025-09-25) was the latest commit on the main branch when checked on 2026-11-30. There is no separate specification document: the README and code are the only definition."
+ },
+ "profile": {
+  "id": "human-verified-ai-agent",
+  "category": "web-bot-identity",
+  "secondary_categories": [
+   "agent-communication"
+  ],
+  "mechanisms": [
+   "http-message-signature"
+  ],
+  "venue": "vendor",
+  "maturity": "proposal",
+  "openness": "open-specification",
+  "layers": [
+   "http-header"
+  ],
+  "building_blocks": [
+   "RFC 9421",
+   "RFC 7517",
+   "RFC 7638",
+   "Ed25519",
+   "Web Bot Auth architecture draft",
+   "Google A2A",
+   "OWASP ANS"
+  ],
+  "website": "https://github.com/HumanSecurity/human-verified-ai-agent",
+  "first_published": "2025-07"
+ },
+ "review": {
+  "status": "draft",
+  "reviewed_by": "",
+  "reviewed_on": ""
+ },
+ "summary": [
+  "HUMAN Verified AI Agent is an open-source demonstration by HUMAN Security, a bot-mitigation company, of how AI agents can prove their identity to the web services they call. Today most services recognise automated traffic by IP addresses or User-Agent strings, which are easy to fake. The project shows agents signing their requests with public-key cryptography instead, and invites commercial agent companies to register their keys with HUMAN. It is a showcase on GitHub (release 1.0.0, July 2025, MIT licence, last changed September 2025), not a written specification, and its README calls it a project for learning and evaluation.",
+  "Each agent in the demo has its own Ed25519 key pair, and its key ID is a thumbprint of the public key. When an agent calls an outside service, a small gateway in the agent signs the request with HTTP Message Signatures (RFC 9421), following the same pattern as the Web Bot Auth drafts: the signature covers the target host and a Signature-Agent header that says where to find the keys, and carries a timestamp, a one-day expiry, a random nonce and the tag web-bot-auth. HUMAN's hosted verifier checks the signature before passing the request on. The project defines no user identity, permissions, approval step, revocation or contact channel, and the README says the registry and key management are simplified."
+ ],
+ "how_it_works": [
+  "The agent developer generates an Ed25519 key pair for each agent (e.g. a weather agent and a trip-planning agent), stored in JWK format, and uses the JWK thumbprint of the public key as its key ID.",
+  "The public key is registered with HUMAN's verification service. The demo keys are already registered; a commercial agent company asks HUMAN to verify its agents by email or through a web form.",
+  "When an agent calls an outside service, its request gateway signs the request with an HTTP Message Signature covering the target host (@authority) and the Signature-Agent header, which names the domain where verifiers find the keys. The signature parameters include created and expires (one day later) times, the keyid, a random nonce and the tag web-bot-auth. An unsigned X-Agent-Name header carries the agent's name in Agent Name Service format.",
+  "The request goes to HUMAN's verifier service, which sits in front of the outside API. The verifier looks up the agent's public key and checks the signature; if it cannot find the key, verification does not succeed.",
+  "If the signature verifies, the verifier passes the request to the outside API and returns its answer. Calls between the demo's own agents use the Google A2A protocol and are not signed."
+ ],
+ "sources": [
+  {
+   "id": "readme",
+   "title": "HumanSecurity/human-verified-ai-agent, README.md",
+   "url": "https://github.com/HumanSecurity/human-verified-ai-agent/blob/810aae8a35030345ef6d1ea8529ba767b7a2b95d/README.md",
+   "fetch_url": "https://raw.githubusercontent.com/HumanSecurity/human-verified-ai-agent/810aae8a35030345ef6d1ea8529ba767b7a2b95d/README.md",
+   "version": "commit 810aae8",
+   "date": "2025-09-25",
+   "kind": "primary"
+  },
+  {
+   "id": "signer",
+   "title": "HumanSecurity/human-verified-ai-agent, request_signer.py",
+   "url": "https://github.com/HumanSecurity/human-verified-ai-agent/blob/810aae8a35030345ef6d1ea8529ba767b7a2b95d/request_signer.py",
+   "fetch_url": "https://raw.githubusercontent.com/HumanSecurity/human-verified-ai-agent/810aae8a35030345ef6d1ea8529ba767b7a2b95d/request_signer.py",
+   "version": "commit 810aae8",
+   "date": "2025-09-25",
+   "kind": "primary"
+  },
+  {
+   "id": "gateway",
+   "title": "HumanSecurity/human-verified-ai-agent, showcases/utils/request_gateway.py",
+   "url": "https://github.com/HumanSecurity/human-verified-ai-agent/blob/810aae8a35030345ef6d1ea8529ba767b7a2b95d/showcases/utils/request_gateway.py",
+   "fetch_url": "https://raw.githubusercontent.com/HumanSecurity/human-verified-ai-agent/810aae8a35030345ef6d1ea8529ba767b7a2b95d/showcases/utils/request_gateway.py",
+   "version": "commit 810aae8",
+   "date": "2025-09-25",
+   "kind": "primary"
+  },
+  {
+   "id": "env",
+   "title": "HumanSecurity/human-verified-ai-agent, .env.example",
+   "url": "https://github.com/HumanSecurity/human-verified-ai-agent/blob/810aae8a35030345ef6d1ea8529ba767b7a2b95d/.env.example",
+   "fetch_url": "https://raw.githubusercontent.com/HumanSecurity/human-verified-ai-agent/810aae8a35030345ef6d1ea8529ba767b7a2b95d/.env.example",
+   "version": "commit 810aae8",
+   "date": "2025-09-25",
+   "kind": "primary"
+  },
+  {
+   "id": "changelog",
+   "title": "HumanSecurity/human-verified-ai-agent, CHANGELOG.md",
+   "url": "https://github.com/HumanSecurity/human-verified-ai-agent/blob/810aae8a35030345ef6d1ea8529ba767b7a2b95d/CHANGELOG.md",
+   "fetch_url": "https://raw.githubusercontent.com/HumanSecurity/human-verified-ai-agent/810aae8a35030345ef6d1ea8529ba767b7a2b95d/CHANGELOG.md",
+   "version": "commit 810aae8",
+   "date": "2025-09-25",
+   "kind": "primary"
+  },
+  {
+   "id": "weather",
+   "title": "HumanSecurity/human-verified-ai-agent, showcases/agents/weather_agent.py",
+   "url": "https://github.com/HumanSecurity/human-verified-ai-agent/blob/810aae8a35030345ef6d1ea8529ba767b7a2b95d/showcases/agents/weather_agent.py",
+   "fetch_url": "https://raw.githubusercontent.com/HumanSecurity/human-verified-ai-agent/810aae8a35030345ef6d1ea8529ba767b7a2b95d/showcases/agents/weather_agent.py",
+   "version": "commit 810aae8",
+   "date": "2025-09-25",
+   "kind": "primary"
+  },
+  {
+   "id": "blog",
+   "title": "HUMAN blog, Introducing HUMAN Verified AI Agent: An Open-Source Foundation for Trustworthy Agent Identity",
+   "url": "https://www.humansecurity.com/learn/blog/human-verified-ai-agent-open-source/",
+   "version": "",
+   "date": "2025-07-21",
+   "kind": "primary"
+  },
+  {
+   "id": "verify-page",
+   "title": "HUMAN, AI agent verification request page",
+   "url": "https://www.humansecurity.com/ai-agent-verification/",
+   "version": "",
+   "date": "accessed 2026-11-30",
+   "kind": "primary"
+  }
+ ],
+ "rows": [
+  {
+   "id": "summary",
+   "group": "What is it?",
+   "property": "Summary",
+   "short": "Demo: each AI agent signs its requests, HUMAN verifies",
+   "answer": "An open-source demonstration by HUMAN Security in which each AI agent signs its HTTP requests with its own key (HTTP Message Signatures), and HUMAN's verifier service checks the signature before passing the request to the outside service.",
+   "rating": "n/a",
+   "coverage": "n/a",
+   "requirement": "none",
+   "claims": [
+    {
+     "text": "The repository is an open-source showcase of agents signing requests to outside services.",
+     "type": "fact",
+     "source": "readme",
+     "section": "HUMAN Verified AI Agent (introduction)",
+     "quote": "This repository is an open-source showcase of a multi-agent AI system that implements HTTP Message Signatures for authenticating agent requests to external services.",
+     "check": "OK",
+     "check_fp": "f73187615f"
+    },
+    {
+     "text": "A gateway service verifies the signatures before requests reach outside APIs.",
+     "type": "fact",
+     "source": "blog",
+     "section": "What the Demo Shows",
+     "quote": "A secure gateway service validates these signatures before passing requests to external APIs.",
+     "check": "WEB-OK",
+     "check_fp": "e1e19605fd"
+    }
+   ]
+  },
+  {
+   "id": "use_cases",
+   "group": "What is it?",
+   "property": "Use cases",
+   "short": "AI agents calling web APIs, verified by HUMAN",
+   "answer": "AI agents calling outside web services and APIs, shown with a trip-planning demo in which a weather agent and an attractions agent fetch data. The identity travels in signed HTTP headers. In the demo, verification is done by HUMAN's hosted verifier service, which sits in front of the outside APIs much as a CDN or bot-protection layer would. Calls between the demo's own agents use the Google A2A protocol and are not signed.",
+   "rating": "n/a",
+   "coverage": "n/a",
+   "requirement": "none",
+   "claims": [
+    {
+     "text": "Agents reach outside APIs through a verifier service, using HTTP Message Signatures.",
+     "type": "fact",
+     "source": "readme",
+     "section": "Multi-Agent Architecture",
+     "quote": "Weather and Attractions Agents communicate with external APIs through a verifier service using HTTP Message Signatures for authentication",
+     "check": "OK",
+     "check_fp": "a46e1f6dbd"
+    },
+    {
+     "text": "Agent-to-agent calls in the demo are not signed.",
+     "type": "fact",
+     "source": "readme",
+     "section": "Multi-Agent Architecture",
+     "quote": "LLM Agent → Weather Agent (A2A Protocol, no signatures)",
+     "check": "OK",
+     "check_fp": "8913311af8"
+    },
+    {
+     "text": "The verifier address is HUMAN's hosted service.",
+     "type": "fact",
+     "source": "env",
+     "section": ".env.example",
+     "quote": "AGENT_VERIFIER_ADDRESS=https://ai-agents.humansecurity.com",
+     "check": "OK",
+     "check_fp": "f4e46e0770"
+    }
+   ]
+  },
+  {
+   "id": "actors",
+   "group": "What is it?",
+   "property": "Parties involved",
+   "short": "Agents, request gateway, verifier service, external APIs",
+   "answer": "The README names these parts. Agents: an LLM orchestrator agent, a weather agent and an attractions agent, each with its own key. Request gateway: code inside each agent that signs its outgoing requests. Verifier service: HUMAN's hosted service that checks signatures and routes requests to outside APIs. External services: the APIs the agents call. HUMAN's registry: where the agents' public keys are registered. The README names no user or end customer as a party.",
+   "rating": "n/a",
+   "coverage": "n/a",
+   "requirement": "none",
+   "claims": [
+    {
+     "text": "The verifier service validates signatures and routes requests.",
+     "type": "fact",
+     "source": "readme",
+     "section": "What This Demo Shows",
+     "quote": "A gateway service validates signatures and routes requests to external APIs",
+     "check": "OK",
+     "check_fp": "76a71fd844"
+    },
+    {
+     "text": "Public keys for the demo agents are held in HUMAN's registry.",
+     "type": "fact",
+     "source": "readme",
+     "section": "What This Demo Shows (Demo Key Management)",
+     "quote": "with corresponding public keys pre-configured on HUMAN's registry.",
+     "check": "OK",
+     "check_fp": "68d6935e70"
+    },
+    {
+     "text": "The verifier is an address the agent is configured with, run by HUMAN.",
+     "type": "fact",
+     "source": "readme",
+     "section": "Setup",
+     "quote": "The network address (URL) of the verifier component. This value is populated for you, using HUMAN's existing service.",
+     "check": "OK",
+     "check_fp": "1a23af9aa5"
+    },
+    {
+     "text": "Each agent signs its own requests through a gateway.",
+     "type": "fact",
+     "source": "gateway",
+     "section": "class RequestGateway",
+     "quote": "Security gateway that ensures all outgoing HTTP requests from agents are cryptographically signed.",
+     "check": "OK",
+     "check_fp": "7be2cf8c68"
+    }
+   ]
+  },
+  {
+   "id": "status_adoption",
+   "group": "What is it?",
+   "property": "Status and adoption",
+   "short": "Open-source demo, no named deployments",
+   "answer": "Demonstration project. HUMAN published it on GitHub in July 2025 (CHANGELOG release 1.0.0, MIT licence), and the last change was in September 2025. The README calls it a project for learning and evaluation and says no agent registry or certificate authority exists in production for it. HUMAN runs a hosted verifier and invites agent companies to register, but no named service that verifies these signatures in production was found.",
+   "rating": "red",
+   "coverage": "n/a",
+   "requirement": "none",
+   "rating_reason": "Red: an exploration (a demo by the maintainer's own description) with no named production deployment from a primary source.",
+   "claims": [
+    {
+     "text": "The maintainer describes it as a demonstration project.",
+     "type": "fact",
+     "source": "readme",
+     "section": "What This Demo Shows (Important Note)",
+     "quote": "This is a demonstration project designed for learning and evaluation purposes.",
+     "check": "OK",
+     "check_fp": "e12040c073"
+    },
+    {
+     "text": "No production registry or certificate authority exists for it.",
+     "type": "fact",
+     "source": "readme",
+     "section": "What This Demo Shows (Why this approach is necessary for the demo)",
+     "quote": "No agent registry or certificate authority currently exists in production for this protocol",
+     "check": "OK",
+     "check_fp": "97270d057f"
+    },
+    {
+     "text": "Release 1.0.0 is dated July 2025.",
+     "type": "fact",
+     "source": "changelog",
+     "section": "[1.0.0] - 2025-07-04",
+     "quote": "Initial release with three showcases:",
+     "check": "OK",
+     "check_fp": "1f9b477a35"
+    },
+    {
+     "text": "HUMAN invites developers to have their agents verified.",
+     "type": "fact",
+     "source": "blog",
+     "section": "Introduction (before the first heading)",
+     "quote": "Developers interested in verifying their agent with HUMAN can do so here.",
+     "check": "WEB-OK",
+     "check_fp": "46c85ebe23"
+    }
+   ]
+  },
+  {
+   "id": "building_blocks",
+   "group": "What is it?",
+   "property": "Building blocks",
+   "short": "RFC 9421, Ed25519, JWK thumbprints, Web Bot Auth draft",
+   "answer": "HTTP Message Signatures (RFC 9421) for signing requests, with Ed25519 keys stored as JSON Web Keys (RFC 7517) and JWK thumbprints (RFC 7638) as key IDs. It follows the Web Bot Authentication architecture draft (draft-meunier-web-bot-auth-architecture, an individual draft later replaced by the IETF working group's draft) for the Signature-Agent header and the web-bot-auth tag. The demo agents use the Google A2A protocol between themselves and names in the OWASP Agent Name Service (ANS) format.",
+   "rating": "n/a",
+   "coverage": "n/a",
+   "requirement": "none",
+   "claims": [
+    {
+     "text": "Built on RFC 9421 and the Web Bot Authentication architecture draft.",
+     "type": "fact",
+     "source": "readme",
+     "section": "What are HTTP Message Signatures?",
+     "quote": "The system is built on this RFC standard, with additional architectural considerations from the Web Bot Authentication Architecture draft.",
+     "check": "OK",
+     "check_fp": "67ff7e2334"
+    },
+    {
+     "text": "Keys are Ed25519 in JWK format; key IDs are JWK thumbprints.",
+     "type": "fact",
+     "source": "readme",
+     "section": "Agent Keys",
+     "quote": "Each key file contains the private key in JWK format, with the filename being the key_id (JWK thumbprint).",
+     "check": "OK",
+     "check_fp": "3bdd75d6f4"
+    },
+    {
+     "text": "The signing code always uses the tag web-bot-auth.",
+     "type": "fact",
+     "source": "signer",
+     "section": "class HTTPMessageSigner",
+     "quote": "MANDATORY_TAG = \"web-bot-auth\"",
+     "check": "OK",
+     "check_fp": "a65f094790"
+    },
+    {
+     "text": "Agents use OWASP Agent Name Service names.",
+     "type": "fact",
+     "source": "readme",
+     "section": "What This Demo Shows (Key Features)",
+     "quote": "Each agent implements secure naming following the OWASP ANS v1.0 standard for structured agent identification.",
+     "check": "OK",
+     "check_fp": "a5c9c67bfc"
+    }
+   ]
+  },
+  {
+   "id": "identifier",
+   "group": "Who is being identified?",
+   "property": "Identifier",
+   "short": "Per-agent key ID plus unsigned agent name",
+   "answer": "Partly. Each signature carries a keyid, the JWK thumbprint of that agent's own public key, so in the demo each named agent (e.g. the weather agent) has its own identifier, not one shared by the whole provider. A Signature-Agent header names the domain where keys are found, and an X-Agent-Name header carries a name such as forecast.weather.v1.human-security.com, but that header is not covered by the signature by default. Every running copy of the same agent uses the same key.",
+   "rating": "yellow",
+   "coverage": "default",
+   "requirement": "none",
+   "rating_reason": "Yellow: the key ID names an agent type rather than the whole provider (finer than Web Bot Auth and TAP), but it is shared by every running copy of that agent and per-agent keys are a demo convention, not a requirement.",
+   "claims": [
+    {
+     "text": "Each agent has its own key pair.",
+     "type": "fact",
+     "source": "readme",
+     "section": "What This Demo Shows (Key Features)",
+     "quote": "Each agent has its own unique Ed25519 key pair in JWK format",
+     "check": "OK",
+     "check_fp": "6401291af3"
+    },
+    {
+     "text": "The key ID is the JWK thumbprint of the public key.",
+     "type": "fact",
+     "source": "readme",
+     "section": "Agent Keys",
+     "quote": "Each key file contains the private key in JWK format, with the filename being the key_id (JWK thumbprint).",
+     "check": "OK",
+     "check_fp": "3bdd75d6f4"
+    },
+    {
+     "text": "The agent's name is added as an X-Agent-Name header.",
+     "type": "fact",
+     "source": "signer",
+     "section": "HTTPMessageSigner.sign",
+     "quote": "message.headers[\"X-Agent-Name\"] = agent_name",
+     "check": "OK",
+     "check_fp": "52b95107bb"
+    },
+    {
+     "text": "The gateway loads the key from a fixed file per agent type, so every running copy of that agent signs with the same key (inference from the code).",
+     "type": "inference",
+     "source": "gateway",
+     "section": "RequestGateway.__init__",
+     "quote": "self.agent_key_path = f\"keys/private_ed25519_pem_{self.agent_key_name}\"",
+     "check": "OK",
+     "check_fp": "997b6d7e0d"
+    },
+    {
+     "text": "By default only the host and Signature-Agent header are covered, so X-Agent-Name is not signed (inference from the default component set).",
+     "type": "inference",
+     "source": "signer",
+     "section": "Standard HTTP signature components",
+     "quote": "BOT_AUTH_COMPONENTS = [\"@authority\", \"signature-agent\"]",
+     "check": "OK",
+     "check_fp": "8759b7da78"
+    },
+    {
+     "text": "Example agent name in ANS format.",
+     "type": "fact",
+     "source": "weather",
+     "section": "class WeatherAgent",
+     "quote": "name=\"forecast.weather.v1.human-security.com\",",
+     "check": "OK",
+     "check_fp": "04cdee6587"
+    }
+   ]
+  },
+  {
+   "id": "instance_identifier",
+   "group": "Who is being identified?",
+   "property": "Agent instance identifier",
+   "short": "No",
+   "answer": "No. Keys and names belong to an agent type (e.g. the weather agent, version v1), and the key is loaded from a file, so every running copy of that agent signs with the same key and sends the same name. The random nonce in each signature identifies one signature, not an agent instance. No session, process or deployment identifier is defined.",
+   "rating": "red",
+   "coverage": "none",
+   "requirement": "none",
+   "rating_reason": "Red: no per-instance identifier is defined (same as MCP Authorization, Web Bot Auth and TAP).",
+   "claims": [
+    {
+     "text": "The gateway maps an agent name to a key file, so all copies of that agent use the same key.",
+     "type": "fact",
+     "source": "gateway",
+     "section": "RequestGateway.__init__",
+     "quote": "# Map agent names to their key file names",
+     "check": "OK",
+     "check_fp": "b1ebf8b808"
+    },
+    {
+     "text": "The nonce is a fresh random value per signature.",
+     "type": "fact",
+     "source": "signer",
+     "section": "sign_request",
+     "quote": "nonce_bytes = os.urandom(32)",
+     "check": "OK",
+     "check_fp": "8ef0305777"
+    },
+    {
+     "text": "Searched the README, signer and gateway code for instance, session, deployment or process identifiers. None is defined.",
+     "type": "silent",
+     "source": "readme",
+     "section": "Whole README; request_signer.py; request_gateway.py",
+     "quote": ""
+    }
+   ]
+  },
+  {
+   "id": "acting_for",
+   "group": "Who is being identified?",
+   "property": "Acting for (authority)",
+   "short": "No",
+   "answer": "No. The signed request identifies only the agent's key and domain. The project defines no field that names the user, customer or organisation the agent works for. The demo's user types a destination into the orchestrator, but nothing about that person is passed to the outside service.",
+   "rating": "red",
+   "coverage": "none",
+   "requirement": "none",
+   "rating_reason": "Red: whom the agent acts for is not defined (same as Web Bot Auth).",
+   "claims": [
+    {
+     "text": "Searched the README, signer and gateway code for user, consumer, principal, on-behalf-of or delegation fields. None is defined; the signature parameters are created, expires, keyid, nonce, tag and alg.",
+     "type": "silent",
+     "source": "readme",
+     "section": "Whole README; request_signer.py; request_gateway.py",
+     "quote": ""
+    },
+    {
+     "text": "The signature metadata contains only these parameters.",
+     "type": "fact",
+     "source": "signer",
+     "section": "class HTTPSignatureHandler",
+     "quote": "signature_metadata_parameters = {\"alg\", \"created\", \"expires\", \"keyid\", \"nonce\", \"tag\"}",
+     "check": "OK",
+     "check_fp": "72abca1d4a"
+    }
+   ]
+  },
+  {
+   "id": "credential_type",
+   "group": "Credential and validity",
+   "property": "Credential type",
+   "short": "HTTP Message Signature (Ed25519)",
+   "answer": "An HTTP Message Signature (RFC 9421) made with the agent's Ed25519 key on each request the gateway sends. By default it covers the target host (@authority) and the Signature-Agent header, and its parameters include created and expires times, keyid, a random nonce, the tag web-bot-auth and the algorithm. Covering the method and path is an optional component set. If signing raises an error, the demo gateway sends the request unsigned, and signing can be switched off with a setting.",
+   "rating": "green",
+   "coverage": "default",
+   "requirement": "none",
+   "rating_reason": "Green: a signature on every request in the normal flow that the verifier can check (same as Web Bot Auth and TAP); the answer notes the unsigned fallback.",
+   "claims": [
+    {
+     "text": "The target host is always covered.",
+     "type": "fact",
+     "source": "signer",
+     "section": "HTTPSignatureHandler._build_signature_base",
+     "quote": "raise AssertionError(\"@authority must be in covered_component_ids\")",
+     "check": "OK",
+     "check_fp": "bc8d4f91ec"
+    },
+    {
+     "text": "Default component set when a Signature-Agent is used.",
+     "type": "fact",
+     "source": "signer",
+     "section": "Standard HTTP signature components",
+     "quote": "BOT_AUTH_COMPONENTS = [\"@authority\", \"signature-agent\"]",
+     "check": "OK",
+     "check_fp": "8759b7da78"
+    },
+    {
+     "text": "Method and path are only in an optional set.",
+     "type": "fact",
+     "source": "signer",
+     "section": "Standard HTTP signature components",
+     "quote": "ENHANCED_COMPONENTS = [\"@authority\", \"signature-agent\", \"@method\", \"@path\"]",
+     "check": "OK",
+     "check_fp": "055ef31b83"
+    },
+    {
+     "text": "The demo gateway falls back to an unsigned request if signing fails.",
+     "type": "fact",
+     "source": "gateway",
+     "section": "RequestGateway._make_signed_request",
+     "quote": "# Fallback to unsigned request if signing fails",
+     "check": "OK",
+     "check_fp": "380d786d82"
+    },
+    {
+     "text": "Signing can be turned off with an environment setting.",
+     "type": "fact",
+     "source": "gateway",
+     "section": "RequestGateway.__init__",
+     "quote": "self.signing_enabled = os.getenv(\"ENABLE_REQUEST_SIGNING\", \"true\").lower() == \"true\"",
+     "check": "OK",
+     "check_fp": "35557a3aa4"
+    }
+   ]
+  },
+  {
+   "id": "credential_lifetime",
+   "group": "Credential and validity",
+   "property": "Credential lifetime",
+   "short": "One day, set by the signer",
+   "answer": "Long, and set only on the signing side. The signing code sets each signature's expires time one day after its created time. No rule for verifiers is published: the verifier is HUMAN's hosted service, and the project does not say whether it rejects expired signatures, shorter or longer windows, or repeated nonces.",
+   "rating": "yellow",
+   "coverage": "default",
+   "requirement": "none",
+   "rating_reason": "Yellow: a long limit (one day) set by the signer with no published verifier rule (same as Web Bot Auth's 24-hour recommendation).",
+   "claims": [
+    {
+     "text": "Default expiry interval is one day.",
+     "type": "fact",
+     "source": "signer",
+     "section": "Module constants",
+     "quote": "default_expiry_days_interval = 1",
+     "check": "OK",
+     "check_fp": "d163893a89"
+    },
+    {
+     "text": "Expires is set to created plus that interval.",
+     "type": "fact",
+     "source": "signer",
+     "section": "sign_request",
+     "quote": "expiration_time = current_time + datetime.timedelta(days=default_expiry_days_interval)",
+     "check": "OK",
+     "check_fp": "51e16d98df"
+    },
+    {
+     "text": "Searched the README and code for verifier rules on expiry, maximum window or nonce replay. The verifier is a hosted service whose checks are not published.",
+     "type": "silent",
+     "source": "readme",
+     "section": "Whole README; request_signer.py; request_orchestrator.py",
+     "quote": ""
+    }
+   ]
+  },
+  {
+   "id": "validity",
+   "group": "Credential and validity",
+   "property": "Validity (credential validation)",
+   "short": "Yes, by HUMAN's verifier, steps unpublished",
+   "answer": "Partly. HUMAN's hosted verifier looks up the agent's public key and checks the signature; if it cannot find the key, verification does not succeed. The keys must be registered with HUMAN in advance, and the README also says the verifier pulls keys from the domain in the Signature-Agent header. The project publishes only the signing side, so which checks the verifier makes (expiry, nonce reuse, host) is not stated. Any other service could verify the standard RFC 9421 signature itself, but the project does not describe how.",
+   "rating": "yellow",
+   "coverage": "default",
+   "requirement": "none",
+   "rating_reason": "Yellow: verification depends on keys registered with HUMAN in advance and its checks are not published, unlike Web Bot Auth and TAP, where any verifier follows published steps against published keys.",
+   "claims": [
+    {
+     "text": "Public keys are registered with HUMAN's verification service.",
+     "type": "fact",
+     "source": "readme",
+     "section": "Agent Keys",
+     "quote": "The corresponding public keys are registered with HUMAN's verification service using the same key_id for identification.",
+     "check": "OK",
+     "check_fp": "0935e92b9a"
+    },
+    {
+     "text": "The verifier pulls keys from the configured domain.",
+     "type": "fact",
+     "source": "readme",
+     "section": "Setup",
+     "quote": "The domain from which the verifier will pull the public keys.",
+     "check": "OK",
+     "check_fp": "ac564db3b9"
+    },
+    {
+     "text": "Verification does not succeed when the key cannot be found.",
+     "type": "fact",
+     "source": "readme",
+     "section": "Simple Verification Failure (Error Demonstration)",
+     "quote": "Demonstrates how verification fails when the verifier cannot locate the public key",
+     "check": "OK",
+     "check_fp": "6534534cbe"
+    },
+    {
+     "text": "Searched the repository for verifier code or published verification steps. Only the signing side and calls to HUMAN's hosted endpoints are included.",
+     "type": "silent",
+     "source": "readme",
+     "section": "Whole README; Project Structure",
+     "quote": ""
+    }
+   ]
+  },
+  {
+   "id": "authentication",
+   "group": "Authentication and authorization",
+   "property": "Authentication of the agent or user",
+   "short": "Partly: per-agent-type key, checked by HUMAN",
+   "answer": "Partly. Unlike a provider-wide key, each agent in the demo signs with its own key, so a successful check shows which agent (e.g. the weather agent) sent the request. The check is done by HUMAN's verifier in front of the service, not by the service itself. Per-agent keys are the demo's design rather than a stated requirement, every running copy of an agent shares its key, and no user is authenticated.",
+   "rating": "yellow",
+   "coverage": "default",
+   "requirement": "none",
+   "rating_reason": "Yellow: per-agent keys go further than the provider-level keys of Web Bot Auth and TAP (red), but they are a demo convention, shared by all copies of an agent, and verified by an intermediary; the tie goes to the lower colour.",
+   "claims": [
+    {
+     "text": "Each agent signs independently with its own key.",
+     "type": "fact",
+     "source": "blog",
+     "section": "What the Demo Shows",
+     "quote": "Each agent possesses its own Ed25519 key pair and signs requests independently.",
+     "check": "WEB-OK",
+     "check_fp": "08f80ef4a8"
+    },
+    {
+     "text": "HUMAN describes the aim as proving that a specific agent sent a request.",
+     "type": "fact",
+     "source": "blog",
+     "section": "Why Agent Identity Matters",
+     "quote": "These signatures are verified by a gateway service using a public key registry, allowing web services to cryptographically validate that a specific agent sent a given request.",
+     "check": "WEB-OK",
+     "check_fp": "621c31a6bf"
+    },
+    {
+     "text": "In production, unique per-agent keys are described as an intention, not a rule.",
+     "type": "fact",
+     "source": "readme",
+     "section": "What This Demo Shows",
+     "quote": "In a production environment, each agent would have its own unique key pair issued through a proper certificate authority",
+     "check": "OK",
+     "check_fp": "742b8d44df"
+    }
+   ]
+  },
+  {
+   "id": "authorization",
+   "group": "Authentication and authorization",
+   "property": "Scoped authorization",
+   "short": "No",
+   "answer": "No. The signature says who signed the request, not what the agent may do; no scopes, permissions or limits are defined. HUMAN's blog points to its separate commercial product, AgenticTrust, for setting permissions on agent traffic, which is outside this project.",
+   "rating": "red",
+   "coverage": "none",
+   "requirement": "none",
+   "rating_reason": "Red: no authorization is defined; permissions belong to a separate HUMAN product (same as Web Bot Auth).",
+   "claims": [
+    {
+     "text": "Searched the README, signer and gateway code for scopes, permissions, roles or limits. None is defined.",
+     "type": "silent",
+     "source": "readme",
+     "section": "Whole README; request_signer.py; request_gateway.py",
+     "quote": ""
+    },
+    {
+     "text": "Permissions are a feature of HUMAN's separate AgenticTrust product.",
+     "type": "fact",
+     "source": "blog",
+     "section": "Manage AI Agent Traffic With Confidence",
+     "quote": "AgenticTrust gives you visibility into every agent session, lets you set clear permissions",
+     "check": "WEB-OK",
+     "check_fp": "584cff537c"
+    }
+   ]
+  },
+  {
+   "id": "human_approval",
+   "group": "Authentication and authorization",
+   "property": "Human approval",
+   "short": "No",
+   "answer": "No. The project has no step in which a person approves an agent's access or an action, and the receiving service cannot ask for one.",
+   "rating": "red",
+   "coverage": "none",
+   "requirement": "none",
+   "rating_reason": "Red: no approval step is defined (same as Web Bot Auth).",
+   "claims": [
+    {
+     "text": "Searched the README, blog and code for consent, approval, user interaction or step-up. None is defined.",
+     "type": "silent",
+     "source": "readme",
+     "section": "Whole README; request_gateway.py",
+     "quote": ""
+    }
+   ]
+  },
+  {
+   "id": "trust",
+   "group": "Trust",
+   "property": "Trust (who vouches for the agent)",
+   "short": "HUMAN, optionally, via a simplified registry",
+   "answer": "HUMAN, for agents it has verified. Agent companies can ask HUMAN to verify their agents by submitting their public key, and HUMAN's verifier recognises keys in its registry. HUMAN's verification page says this raises the agent's trust score and that unidentified agents are blocked by default. Registration is optional, the criteria are not published, and the README says the registry is simplified and that no production registry exists yet.",
+   "rating": "yellow",
+   "coverage": "optional",
+   "requirement": "none",
+   "rating_reason": "Yellow: HUMAN acts as a vouching party, but registration is optional, its criteria are unpublished and the registry is described as simplified; TAP is green because Visa's key store holds only onboarded providers by design.",
+   "claims": [
+    {
+     "text": "Commercial agent companies can ask HUMAN to verify their agents.",
+     "type": "fact",
+     "source": "readme",
+     "section": "For Commercial AI Agent Companies",
+     "quote": "If you are a commercial AI agent company and would like your AI agents' messages to be verified cryptographically by HUMAN, please contact us to submit a verification request via this email",
+     "check": "OK",
+     "check_fp": "589a943a5e"
+    },
+    {
+     "text": "The verification form asks for identity, identification method and public key.",
+     "type": "fact",
+     "source": "verify-page",
+     "section": "Request Verification for Your AI Agent",
+     "quote": "show us how your agent identifies itself, and submit your public key",
+     "check": "WEB-OK",
+     "check_fp": "5324a4b76b"
+    },
+    {
+     "text": "Verification raises the agent's trust score at HUMAN.",
+     "type": "fact",
+     "source": "verify-page",
+     "section": "Request Verification for Your AI Agent",
+     "quote": "bump your trust score",
+     "check": "WEB-OK",
+     "check_fp": "ce43a2e391"
+    },
+    {
+     "text": "The registry is simplified in the project.",
+     "type": "fact",
+     "source": "readme",
+     "section": "What This Demo Shows (Important Note)",
+     "quote": "the key management and agent registry components are simplified for educational use.",
+     "check": "OK",
+     "check_fp": "6ae04bc5c8"
+    }
+   ]
+  },
+  {
+   "id": "revocation",
+   "group": "Response and accountability",
+   "property": "Revocation",
+   "short": "None (planned, not included)",
+   "answer": "None. The README states that the current implementation has no registry lifecycle and that revocation, together with registration and certificate renewal, is planned for the future. HUMAN could presumably remove a key from its own registry so its verifier stops recognising it, but the project does not describe this, how fast it would take effect, or how other verifiers would learn of it. Any removal would cover one agent type's key, not one running instance.",
+   "rating": "red",
+   "coverage": "out_of_scope",
+   "requirement": "none",
+   "rating_reason": "Red: the README states revocation is not part of the current implementation (same colour as Web Bot Auth, which defines none).",
+   "claims": [
+    {
+     "text": "The current implementation leaves out registry, certificate management and domain validation.",
+     "type": "out_of_scope",
+     "source": "readme",
+     "section": "Agent Keys (Note on Current Implementation)",
+     "quote": "The current implementation is simplified and does not include an agent registry, certificate management, or domain validation features.",
+     "check": "OK",
+     "check_fp": "4f19378665"
+    },
+    {
+     "text": "Revocation is named as part of a future complete registry.",
+     "type": "fact",
+     "source": "readme",
+     "section": "Agent Keys (Note on Current Implementation)",
+     "quote": "A complete registry system would typically handle the entire agent lifecycle, including registration, certificate renewal, and revocation processes.",
+     "check": "OK",
+     "check_fp": "f072248fa0"
+    },
+    {
+     "text": "These features are planned, not present.",
+     "type": "fact",
+     "source": "readme",
+     "section": "Agent Keys (Note on Current Implementation)",
+     "quote": "These enhanced security features are planned for future integration.",
+     "check": "OK",
+     "check_fp": "741af489b9"
+    }
+   ]
+  },
+  {
+   "id": "contact_escalation",
+   "group": "Response and accountability",
+   "property": "Contact and escalation",
+   "short": "No",
+   "answer": "No. Requests carry no contact or abuse field for the agent's operator. The only address in the project is HUMAN's own agent verification mailbox, which agent companies use to reach HUMAN, not a channel for a service to reach an agent's operator.",
+   "rating": "red",
+   "coverage": "none",
+   "requirement": "none",
+   "rating_reason": "Red: no contact or escalation channel is defined (same as MCP Authorization, Web Bot Auth and TAP).",
+   "claims": [
+    {
+     "text": "Searched the README, signer and gateway code for contact, abuse, support or security fields. None is defined for agents.",
+     "type": "silent",
+     "source": "readme",
+     "section": "Whole README; request_signer.py; request_gateway.py",
+     "quote": ""
+    },
+    {
+     "text": "The only address is for agent companies to contact HUMAN.",
+     "type": "fact",
+     "source": "readme",
+     "section": "For Commercial AI Agent Companies",
+     "quote": "please contact us to submit a verification request via this email",
+     "check": "OK",
+     "check_fp": "95617821ce"
+    }
+   ]
+  },
+  {
+   "id": "cross_party_signalling",
+   "group": "Monitoring and provenance",
+   "property": "Cross-party signalling",
+   "short": "No",
+   "answer": "No. The project defines no way for one service to warn others about an agent. HUMAN keeps its own trust score for verified agents, but that is internal to HUMAN, not a signal the project defines between services.",
+   "rating": "red",
+   "coverage": "none",
+   "requirement": "none",
+   "rating_reason": "Red: not addressed (same as MCP Authorization, Web Bot Auth and TAP).",
+   "claims": [
+    {
+     "text": "Searched the README, blog and code for reputation sharing, shared signals or abuse reports. None is defined.",
+     "type": "silent",
+     "source": "readme",
+     "section": "Whole README",
+     "quote": ""
+    },
+    {
+     "text": "HUMAN keeps a trust score of its own.",
+     "type": "fact",
+     "source": "verify-page",
+     "section": "Request Verification for Your AI Agent",
+     "quote": "bump your trust score",
+     "check": "WEB-OK",
+     "check_fp": "ce43a2e391"
+    }
+   ]
+  },
+  {
+   "id": "model_identity",
+   "group": "Monitoring and provenance",
+   "property": "Model identity",
+   "short": "No",
+   "answer": "No. The agent name includes the agent's own version (e.g. v1), but nothing identifies the AI model. The demo's orchestrator runs on a Google model through a Google API key, and this is not sent to the services it calls.",
+   "rating": "red",
+   "coverage": "none",
+   "requirement": "none",
+   "rating_reason": "Red: nothing identifies the model.",
+   "claims": [
+    {
+     "text": "The orchestrator needs a Google API key for its language model.",
+     "type": "fact",
+     "source": "readme",
+     "section": "Prerequisites",
+     "quote": "Google API key (required for the LLM Agent orchestrator functionality)",
+     "check": "OK",
+     "check_fp": "ee94441214"
+    },
+    {
+     "text": "Searched the signature parameters and headers for model, version or attestation fields. Only the agent name, key ID and signature parameters are sent.",
+     "type": "silent",
+     "source": "signer",
+     "section": "HTTPMessageSigner.sign",
+     "quote": ""
+    }
+   ]
+  }
+ ],
+ "goals_reading": {
+  "access_control": "A service behind HUMAN's verifier learns which registered agent key signed a request and can allow or block that agent. It receives no permissions, scopes or user identity.",
+  "incident_response": "No revocation is defined. A service could block a particular agent's key ID, which is finer than blocking a whole provider, but every running copy of that agent shares the key.",
+  "accountability": "An action can be traced to the holder of one agent's key and, through HUMAN's registration, to the company that registered it. It cannot be traced to a user or a running instance."
+ },
+ "notes": [
+  "There is no written specification. The README and code at commit 810aae8 stand in for one, so the analysis describes what the demo does, not rules a third party must follow. The project uses no RFC 2119 requirement words, so requirement levels are recorded as none.",
+  "Coverage 'default' in this analysis means the behaviour of the demo's normal flow, as the code implements it.",
+  "humansecurity.com blocks scripted downloads. Quotes from the blog post and the verification page were checked with a web tool (WEB-OK), which limits quotes to about 125 characters, so some are fragments.",
+  "The README cites draft-meunier-web-bot-auth-architecture, an individual draft. The IETF Web Bot Auth working group has since adopted its own draft (draft-ietf-webbotauth-httpsig-protocol), which the project does not reference.",
+  "The demo agents' ANS names use the domain human-security.com, while the configured key domain is www.humansecurity.com.",
+  "HUMAN AgenticTrust is a separate commercial product. A December 2025 HUMAN press release says AgenticTrust verifies signed traffic from Amazon Bedrock AgentCore Browser; that concerns AgenticTrust and Web Bot Auth signatures, not this project, so it is not counted as adoption.",
+  "No instructions aimed at AI tools were found on the pages and files read."
+ ],
+ "open_questions": [
+  "Where exactly does HUMAN's verifier get public keys: its own registry, or the domain in the Signature-Agent header (the README says both)?",
+  "Does HUMAN's verifier enforce the expires time, reject reused nonces, or check the covered host? Its steps are not published.",
+  "Is the hosted verifier at ai-agents.humansecurity.com still operated, and does AgenticTrust use the same registry of verified agents?",
+  "What criteria does HUMAN apply before verifying an agent company's key, and can a verified key be withdrawn?",
+  "Is the project still maintained? The last commit is from September 2025."
+ ]
+}</script></body></html>

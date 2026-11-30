@@ -1,0 +1,1043 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AWS Bedrock AgentCore Identity: protocol analysis</title><style>
+:root{--bg:#ffffff;--fg:#1d2127;--muted:#5d6470;--line:#d5d9df;--soft:#f5f6f8;--head:#1f3a5f;--headfg:#ffffff;
+--group:#e3eaf4;--green:#cfe8c4;--yellow:#fbecb3;--red:#f6c9c4;--link:#1a5bb8;--accent:#1f3a5f}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#14171b;--fg:#e5e7ea;--muted:#a2a9b3;
+--line:#343a42;--soft:#1c2026;--head:#2a4a75;--group:#212b38;--green:#284a2b;--yellow:#55481a;--red:#5a2a27;
+--link:#8db8f5;--accent:#8db8f5}}
+:root[data-theme="dark"]{--bg:#14171b;--fg:#e5e7ea;--muted:#a2a9b3;--line:#343a42;--soft:#1c2026;--head:#2a4a75;
+--group:#212b38;--green:#284a2b;--yellow:#55481a;--red:#5a2a27;--link:#8db8f5;--accent:#8db8f5}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+main{max-width:1080px;margin:0 auto;padding:32px 16px 64px}
+header{border-bottom:1px solid var(--line);padding-bottom:18px;margin-bottom:8px}
+.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
+h1{font-size:30px;line-height:1.2;margin:0 0 6px}h1 small{display:block;font-size:17px;font-weight:400;color:var(--muted);margin-top:4px}
+h2{font-size:21px;margin:40px 0 12px;padding-top:4px}
+.facts{display:flex;flex-wrap:wrap;gap:8px 18px;margin:14px 0 0;padding:0;list-style:none;font-size:14px;color:var(--muted)}
+.facts b{color:var(--fg);font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0}.chip{font-size:12.5px;padding:2px 9px;border-radius:12px;
+border:1px solid var(--line);background:var(--soft)}.chip b{font-weight:600}
+.review{display:inline-block;font-size:12.5px;font-weight:600;padding:2px 9px;border-radius:12px;margin-top:10px}
+.review.draft{background:var(--yellow)}.review.reviewed{background:var(--green)}
+nav{font-size:14px;margin:14px 0 0;display:flex;flex-wrap:wrap;gap:6px 14px}nav a{color:var(--link);text-decoration:none}
+a{color:var(--link)}p{margin:0 0 12px;max-width:760px}
+ol.steps{padding-left:22px;max-width:780px}ol.steps li{margin:6px 0;padding-left:4px}
+.wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:15px}
+th,td{border:1px solid var(--line);padding:9px 11px;vertical-align:top;text-align:left}
+th{background:var(--head);color:var(--headfg);font-weight:600}
+tr.group td{background:var(--group);font-weight:700;font-size:14px;letter-spacing:.02em}
+td.prop{width:27%;font-weight:600}td.prop .q{display:block;font-weight:400;font-size:13px;color:var(--muted);margin-top:3px}
+td.green{background:var(--green)}td.yellow{background:var(--yellow)}td.red{background:var(--red)}
+.badge{display:inline-block;font-size:12px;font-weight:700;padding:1px 7px;border-radius:10px;margin-bottom:5px;
+border:1px solid currentColor;opacity:.85}
+.meta{font-size:13px;color:var(--fg);opacity:.8;margin-top:7px}
+details{margin-top:8px}summary{cursor:pointer;font-size:13px;color:var(--fg);opacity:.85}
+.claim{font-size:13px;margin:8px 0 0}.claim blockquote{margin:4px 0 0;padding:6px 9px;background:var(--soft);
+border-left:3px solid var(--line);color:var(--fg)}.claim .chk{font-size:11.5px;opacity:.75}.claim .bad{color:#b3261e;opacity:1;font-weight:700}
+.legend{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;margin:6px 0}.legend span{padding:2px 9px;border-radius:3px}
+.goals{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.goal{border:1px solid var(--line);border-radius:6px;padding:12px 14px;background:var(--soft)}
+.goal h3{margin:0 0 4px;font-size:16px}.goal .def{font-size:13px;color:var(--muted);margin-bottom:6px}
+ul.plain{padding-left:20px;max-width:820px}ul.plain li{margin:4px 0}
+.about{font-size:14px;color:var(--muted);border-top:1px solid var(--line);margin-top:44px;padding-top:16px}
+.about p{max-width:none}
+@media (max-width:640px){h1{font-size:25px}td.prop{width:auto}th,td{padding:7px 8px}table{font-size:14px}}
+@media print{nav,details summary{display:none}details{display:block}details>*{display:block}}
+</style></head><body><main><header><p class="kicker">Protocol analysis</p><h1>AWS Bedrock AgentCore Identity<small>Amazon Bedrock AgentCore Identity</small></h1><ul class="facts"><li><b>Specification:</b> AgentCore Developer Guide, Identity section (no version shown); API models bedrock-agentcore 2024-02-28 and bedrock-agentcore-control 2023-06-05 at botocore commit 8ccc694</li><li><b>Date:</b> accessed 2026-11-30; latest release notes November 2026</li><li><b>Maintainer:</b> Amazon Web Services (vendor service documentation)</li><li><b>Analysed:</b> 2026-11-30</li><li><b>Version note:</b> The Developer Guide has no version number and changes with each release; the latest release-note month was November 2026 when accessed.</li></ul><div class=chips><span class="chip"><b>Category:</b> Agent authorization</span><span class="chip"><b>Also:</b> Workload identity</span><span class="chip"><b>Mechanism:</b> Bearer token, API key</span><span class="chip"><b>Venue:</b> Vendor</span><span class="chip"><b>Maturity:</b> Stable</span><span class="chip"><b>Openness:</b> Vendor terms</span></div><span class="review draft">Draft: not yet reviewed by a person</span><nav><a href="#summary">Summary</a><a href="#how">How it works</a><a href="#glance">At a glance</a><a href="#goals">Against the goals</a><a href="#analysis">Full analysis</a><a href="#sources">Sources</a><a href="#about">About this analysis</a></nav></header><h2 id="summary">Summary</h2><p>Amazon Bedrock AgentCore Identity is an AWS service that manages identities and credentials for AI agents. Agents increasingly act for users across many outside services (e.g. Google Drive, Salesforce, GitHub), and developers otherwise end up embedding secrets in agent code. The service gives each agent a workload identity, keeps the OAuth tokens and API keys it needs in a protected vault, and checks incoming tokens for agents and tools hosted on AgentCore. It is part of Amazon Bedrock AgentCore, generally available since October 2025, and documented in the AgentCore Developer Guide, which carries no version number and is updated as features are added.</p><p>When an agent needs to call a service, it presents its workload access token (an opaque AWS token binding the agent and its user) to AgentCore, which returns a stored OAuth token or API key, runs an OAuth flow, or performs an On-Behalf-Of token exchange at the customer&#x27;s identity provider. The agent then calls the service with that ordinary credential. AgentCore Runtime and Gateway endpoints check incoming JWTs against the issuer&#x27;s published keys and configured audiences, clients, scopes and claims. The workload identity itself stays inside AWS: outside services see only a client ID or key, and AgentCore defines no token lifetime, revocation reaching them, contact channel, or model identity.</p><h2 id="how">How it works</h2><ol class="steps"><li>The developer creates a workload identity for the agent (AgentCore Runtime does this automatically) and configures credential providers: OAuth clients registered with outside services (e.g. Google) or API keys, stored in the token vault.</li><li>A user or application calls the agent through AgentCore Runtime or Gateway with a JWT from its identity provider. The inbound authorizer validates it against the provider&#x27;s published keys and the configured audiences, clients, scopes and claims (or the endpoint uses AWS SigV4 instead).</li><li>AgentCore issues a workload access token that binds the agent&#x27;s workload identity and the user (from the JWT&#x27;s issuer and subject) and hands it to the agent.</li><li>To call an outside service, the agent asks AgentCore for a credential with that token. AgentCore returns a stored token, runs a machine-to-machine flow, sends the user an authorization URL to consent (three-legged flow), or exchanges the user&#x27;s token at the identity provider (On-Behalf-Of).</li><li>The agent calls the outside service with the resulting OAuth access token or API key, and the service validates it as it would any credential it issued.</li></ol><h2 id="glance">At a glance</h2><div class="legend"><span style="background:var(--green)">Addressed</span><span style="background:var(--yellow)">Partly addressed</span><span style="background:var(--red)">Not addressed (may be out of scope by design)</span></div><div class="wrap"><table><thead><tr><th>Property</th><th>AWS Bedrock AgentCore Identity</th></tr></thead><tbody><tr class="group"><td colspan="2">What is it?</td></tr><tr><td class="prop">Summary</td><td class="">AWS broker that fetches agents&#x27; OAuth tokens and keys</td></tr><tr><td class="prop">Use cases</td><td class="">Agents calling AWS, SaaS and custom APIs</td></tr><tr><td class="prop">Parties involved</td><td class="">Agent, workload identity, vault, providers, IdP, resources</td></tr><tr><td class="prop">Status and adoption</td><td class="green">Generally available since October 2025</td></tr><tr><td class="prop">Building blocks</td><td class="">OAuth 2.0, OIDC discovery, JWT, RFC 8693, SigV4</td></tr><tr class="group"><td colspan="2">Who is being identified?</td></tr><tr><td class="prop">Identifier</td><td class="yellow">Workload ARN inside AWS; client ID outside</td></tr><tr><td class="prop">Agent instance identifier</td><td class="red">No</td></tr><tr><td class="prop">Acting for (authority)</td><td class="yellow">Optional: OBO token carries user; else outside</td></tr><tr class="group"><td colspan="2">Credential and validity</td></tr><tr><td class="prop">Credential type</td><td class="green">OAuth bearer token, API key or SigV4</td></tr><tr><td class="prop">Credential lifetime</td><td class="red">Set by outside providers, no limit</td></tr><tr><td class="prop">Validity (credential validation)</td><td class="green">Yes: inbound JWT checks; outside APIs check own</td></tr><tr class="group"><td colspan="2">Authentication and authorization</td></tr><tr><td class="prop">Authentication of the agent or user</td><td class="red">No, services check tokens issued elsewhere</td></tr><tr><td class="prop">Scoped authorization</td><td class="green">Yes: OAuth scopes and inbound rules</td></tr><tr><td class="prop">Human approval</td><td class="yellow">In three-legged flows only</td></tr><tr class="group"><td colspan="2">Trust</td></tr><tr><td class="prop">Trust (who vouches for the agent)</td><td class="green">The service&#x27;s own authorization server or IdP</td></tr><tr class="group"><td colspan="2">Response and accountability</td></tr><tr><td class="prop">Revocation</td><td class="red">Not defined; revoke at the provider</td></tr><tr><td class="prop">Contact and escalation</td><td class="red">No</td></tr><tr class="group"><td colspan="2">Monitoring and provenance</td></tr><tr><td class="prop">Cross-party signalling</td><td class="red">No</td></tr><tr><td class="prop">Model identity</td><td class="red">No</td></tr></tbody></table></div><h2 id="goals">Against the three goals</h2><div class="goals"><div class="goal"><h3>Access control</h3><div class="def">Goal: the agent can only reach the resources and perform the actions it is allowed to.</div>Outside services enforce the OAuth scopes in tokens their own authorization servers issued; AgentCore endpoints can require specific issuers, audiences, clients, scopes, claims and calling workloads. Inside AWS, IAM decides which agent may obtain which credential.</div><div class="goal"><h3>Incident response</h3><div class="def">Goal: if an agent causes harm, its access can be limited or stopped.</div>Access is cut at each outside provider; AgentCore cannot detect that revocation, but deleting a workload identity or credential provider, or forcing reauthentication, stops the agent from obtaining new credentials. Granularity is a whole workload identity, not an instance.</div><div class="goal"><h3>Accountability</h3><div class="def">Goal: an action can be traced back to the parties responsible for it.</div>Within the AWS account, operations are logged against the workload identity and user. An outside service can trace an action only to the OAuth client and, in user-delegated or On-Behalf-Of flows, the user, not to the specific agent or model.</div></div><h2>Not addressed</h2><ul class="plain"><li><b>Agent instance identifier:</b> No (not addressed by the specification)</li><li><b>Credential lifetime:</b> Set by outside providers, no limit (not addressed by the specification)</li><li><b>Authentication of the agent or user:</b> No, services check tokens issued elsewhere (handled outside the protocol)</li><li><b>Revocation:</b> Not defined; revoke at the provider (handled outside the protocol)</li><li><b>Contact and escalation:</b> No (not addressed by the specification)</li><li><b>Cross-party signalling:</b> No (not addressed by the specification)</li><li><b>Model identity:</b> No (not addressed by the specification)</li></ul><h2 id="analysis">Full analysis</h2><div class="legend"><span style="background:var(--green)">Addressed</span><span style="background:var(--yellow)">Partly addressed</span><span style="background:var(--red)">Not addressed (may be out of scope by design)</span></div><div class="wrap"><table><thead><tr><th>Property</th><th>AWS Bedrock AgentCore Identity</th></tr></thead><tbody><tr class="group"><td colspan="2">What is it?</td></tr><tr><td class="prop">Summary<span class="q">In one sentence, what does the protocol do, for whom, and what does the receiving service get from it?</span></td><td class="">An AWS service that gives each agent a workload identity, stores and fetches the OAuth tokens and API keys agents use to call other services for a user or for themselves, and checks incoming tokens at AgentCore Runtime and Gateway endpoints.<details><summary>Evidence (3)</summary><div class="claim">What the service is. <i>Source states</i> <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/identity.html">AgentCore Developer Guide, Provide identity and credential management for agent applications with AgentCore Identity</a>, Provide identity and credential management for agent applications with Amazon Bedrock AgentCore Identity. <span class="chk">(quote verified against the source)</span><blockquote>“Amazon Bedrock AgentCore Identity is an identity and credential management service designed specifically for AI agents and automated workloads.”</blockquote></div><div class="claim">Agents fetch tokens from the vault and present them to resource servers. <i>Source states</i> <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/identity-authentication.html">AgentCore Developer Guide, Obtain OAuth 2.0 access token</a>, Obtain OAuth 2.0 access token. <span class="chk">(quote verified against the source)</span><blockquote>“Once the token is available in the AgentCore Identity vault, authorized agents can retrieve it and use it to authorize calls to resource servers.”</blockquote></div><div class="claim">Inbound checks at Runtime and Gateway. <i>Source states</i> <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/inbound-jwt-authorizer.html">AgentCore Developer Guide, Configure inbound JWT authorizer</a>, Configure inbound JWT authorizer. <span class="chk">(quote verified against the source)</span><blockquote>“The inbound authorizer authenticates and authorizes incoming OAuth 2.0 API requests to AgentCore Runtime and AgentCore Gateway.”</blockquote></div></details></td></tr><tr><td class="prop">Use cases<span class="q">Where is it used and between whom? At which layer (HTTP header, token, message body)? Who can verify it (the service itself, a CDN, a gateway)?</span></td><td class="">AI agents (hosted on AgentCore Runtime or elsewhere, e.g. ECS, Lambda or on-premises) that call AWS services, third-party SaaS APIs (e.g. Google, GitHub, Slack, Salesforce) and MCP tools. Two kinds of receiving service are involved: an outside resource server receives an ordinary OAuth access token or API key in its request; an AgentCore Runtime or Gateway endpoint receives a JWT bearer token or an AWS SigV4-signed request and checks it with the inbound authorizer.<details><summary>Evidence (4)</summary><div class="claim">AWS SigV4, OAuth 2.0 and API keys. <i>Source states</i> <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/identity-overview.html">AgentCore Developer Guide, Overview of Amazon Bedrock AgentCore Identity</a>, Overview of Amazon Bedrock AgentCore Identity. <span class="chk">(quote verified against the source)</span><blockquote>“enabling seamless integration with AWS and third-party services through Sigv4, standardized OAuth 2.0 flows, and API keys.”</blockquote></div><div class="claim">Built-in providers for SaaS APIs. <i>Source states</i> <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/key-features-and-benefits.html">AgentCore Developer Guide, Features of AgentCore Identity</a>, OAuth 2.0 flow support. <span class="chk">(quote verified against the source)</span><blockquote>“The service also provides built-in OAuth 2.0 credential providers for popular services such as Google, GitHub, Slack, Salesforce, and Atlassian (Jira)”</blockquote></div><div class="claim">MCP servers as resource servers. <i>Source states</i> <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/identity-terminology.html">AgentCore Developer Guide, AgentCore Identity terminology</a>, AgentCore Identity terminology (MCP server). <span class="chk">(quote verified against the source)</span><blockquote>“MCP servers act as OAuth 2.0 resource servers when accessed by agents and as OAuth 2.0 clients when accessing downstream resources.”</blockquote></div><div class="claim">Inbound side. <i>Source states</i> <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/inbound-jwt-authorizer.html">AgentCore Developer Guide, Configure inbound JWT authorizer</a>, Configure inbound JWT authorizer. <span class="chk">(quote verified against the source)</span><blockquote>“The inbound authorizer authenticates and authorizes incoming OAuth 2.0 API requests to AgentCore Runtime and AgentCore Gateway.”</blockquote></div></details></td></tr><tr><td class="prop">Parties involved<span class="q">Which parties does the spec define, and what does each do? Use the spec&#x27;s own names and its &quot;Roles&quot;, &quot;Participants&quot; or &quot;Terminology&quot; section.</span></td><td class="">Agent: an AI application or automated workload acting for users. Agent (workload) identity: its entry in the agent identity directory. Token vault: stores OAuth tokens, client credentials and API keys. Resource credential providers: connections to outside identity providers and resource servers. The caller&#x27;s identity provider: issues the JWTs that the inbound authorizer checks. Resource servers and MCP servers: receive the agent&#x27;s requests. End users: consent in three-legged flows, optionally through a consent portal.<details><summary>Evidence (4)</summary><div class="claim">Agent identity directory. <i>Source states</i> <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/identity-terminology.html">AgentCore Developer Guide, AgentCore Identity terminology</a>, AgentCore Identity terminology (Agent identity directory). <span class="chk">(quote verified against the source)</span><blockquote>“A centralized registry that manages agent identities and their associated metadata and access policies.”</blockquote></div><div class="claim">Credential providers. <i>Source states</i> <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/identity-terminology.html">AgentCore Developer Guide, AgentCore Identity terminology</a>, AgentCore Identity terminology (Resource credential provider). <span class="chk">(quote verified against the source)</span><blockquote>“A component that manages connections to external identity providers and resource servers, handling OAuth 2.0 authorization flows and credential retrieval.”</blockquote></div><div class="claim">Token vault. <i>Source states</i> <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/key-features-and-benefits.html">AgentCore Developer Guide, Features of AgentCore Identity</a>, Secure credential storage. <span class="chk">(quote verified against the source)</span><blockquote>“The token vault provides security for storing OAuth 2.0 tokens, OAuth client credentials, and API keys with comprehensive encryption at rest and in transit.”</blockquote></div><div class="claim">Agent. <i>Source states</i> <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/identity-terminology.html">AgentCore Developer Guide, AgentCore Identity terminology</a>, AgentCore Identity terminology (Agent). <span class="chk">(quote verified against the source)</span><blockquote>“An AI-powered application or automated workload that performs tasks on behalf of users by accessing AWS resources and third-party services.”</blockquote></div></details></td></tr><tr><td class="prop">Status and adoption<span class="q">What is the formal status (RFC, current dated revision, working-group draft, individual draft, vendor specification)? Latest version and date? Who maintains it? Which named products send or verify it?</span></td><td class="green"><span class="badge">Addressed</span><br>Released. Amazon Bedrock AgentCore, including Identity, became generally available on 13 October 2025, and AWS documents it as a managed service with no version number; features keep being added (e.g. On-Behalf-Of token exchange in April 2026, a consent portal in September 2026). AgentCore Runtime creates a workload identity for every agent it hosts, so AWS&#x27;s own agent hosting is a named deployment.<div class="meta">Why this rating: A generally available vendor service with a named deployment (AgentCore Runtime).</div><details><summary>Evidence (4)</summary><div class="claim">GA on 13 October 2025. <i>Source states</i> <a href="https://aws.amazon.com/about-aws/whats-new/2025/10/amazon-bedrock-agentcore-available/">AWS What&#x27;s New, Amazon Bedrock AgentCore is now generally available</a>, Amazon Bedrock AgentCore is now generally available. <span class="chk">(quote verified against the source)</span><blockquote>“Amazon Bedrock AgentCore is now generally available”</blockquote></div><div class="claim">OBO added April 2026. <i>Source states</i> <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/release-notes.html">AgentCore Developer Guide, Release notes for Amazon Bedrock AgentCore</a>, April 2026. <span class="chk">(quote verified against the source)</span><blockquote>“AgentCore Identity now supports OBO token exchange, enabling agents to securely access protected resources on behalf of authenticated users without requiring multiple consent flows.”</blockquote></div><div class="claim">Consent portal added September 2026. <i>Source states</i> <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/release-notes.html">AgentCore Developer Guide, Release notes for Amazon Bedrock AgentCore</a>, September 2026. <span class="chk">(quote verified against the source)</span><blockquote>“Amazon Bedrock AgentCore Identity now offers a Consent Portal, a hosted portal that lets your end users grant consent for an agent to access resources on their behalf.”</blockquote></div><div class="claim">Used by AgentCore Runtime and Gateway. <i>Source states</i> <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/identity.html">AgentCore Developer Guide, Provide identity and credential management for agent applications with AgentCore Identity</a>, Provide identity and credential management for agent applications with Amazon Bedrock AgentCore Identity. <span class="chk">(quote verified against the source)</span><blockquote>“The service integrates natively with Amazon Bedrock AgentCore to provide identity and credential management for agent applications”</blockquote></div></details></td></tr><tr><td class="prop">Building blocks<span class="q">Which standards does it build on (with RFC numbers)? Note non-standard dependencies (vendor programmes) and deprecated parts.</span></td><td class="">OAuth 2.0 (RFC 6749) client credentials (two-legged, 2LO) and authorization code (three-legged, 3LO) grants; On-Behalf-Of exchange through OAuth 2.0 Token Exchange (RFC 8693) or the JWT authorization grant (RFC 7523); OpenID Connect and Authorization Server Metadata (RFC 8414) discovery for the inbound JWT authorizer; resource indicators (RFC 8707) through Cognito; AWS Signature Version 4 (SigV4) for AWS calls and IAM inbound auth; API keys; and IAM policies and KMS encryption around the vault.<details><summary>Evidence (4)</summary><div class="claim">2LO and 3LO. <i>Source states</i> <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/key-features-and-benefits.html">AgentCore Developer Guide, Features of AgentCore Identity</a>, OAuth 2.0 flow support. <span class="chk">(quote verified against the source)</span><blockquote>“Native support for both OAuth 2.0 client credentials grant (machine-to-machine) and OAuth 2.0 authorization code grant (user-delegated access) flows”</blockquote></div><div class="claim">RFC 8693. <i>Source states</i> <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/on-behalf-of-token-exchange.html">AgentCore Developer Guide, On-behalf-of token exchange with AgentCore Identity</a>, How on-behalf-of token exchange works. <span class="chk">(quote verified against the source)</span><blockquote>“Under RFC 8693 (OAuth 2.0 Token Exchange), the credential provider follows the standard token exchange grant type”</blockquote></div><div class="claim">OIDC/RFC 8414 discovery. <i>Source states</i> <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/inbound-jwt-authorizer.html">AgentCore Developer Guide, Configure inbound JWT authorizer</a>, Configure an Inbound Authorizer. <span class="chk">(quote verified against the source)</span><blockquote>“for OpenID Connect (OIDC) or OAuth 2.0 Authorization Server Metadata (RFC 8414) discovery URLs.”</blockquote></div><div class="claim">SigV4 and API keys. <i>Source states</i> <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/identity-overview.html">AgentCore Developer Guide, Overview of Amazon Bedrock AgentCore Identity</a>, Overview of Amazon Bedrock AgentCore Identity. <span class="chk">(quote verified against the source)</span><blockquote>“enabling seamless integration with AWS and third-party services through Sigv4, standardized OAuth 2.0 flows, and API keys.”</blockquote></div></details></td></tr><tr class="group"><td colspan="2">Who is being identified?</td></tr><tr><td class="prop">Identifier<span class="q">What does the agent identifier look like, and what does it actually name (client application, agent provider, the provider&#x27;s key or URL, a domain, the individual agent)?</span></td><td class="yellow"><span class="badge">Partly addressed</span><br>Partly. Each agent gets a workload identity with a unique name and ARN, but that identity is used inside AWS: the workload access token is opaque and only works with AgentCore services. An outside resource server sees the OAuth client ID registered with its own authorization server (or an API key), which the developer configures in a credential provider and which several workload identities can share. The inbound authorizer at Runtime or Gateway checks the caller&#x27;s client_id in its JWT.<div class="meta">Part of the normal flow</div><div class="meta">Why this rating: The receiving service sees a client application ID (same as MCP Authorization); the per-agent workload ARN stays inside AWS.</div><details><summary>Evidence (4)</summary><div class="claim">Unique workload identity per agent. <i>Source states</i> <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/key-features-and-benefits.html">AgentCore Developer Guide, Features of AgentCore Identity</a>, Centralized agent identity management. <span class="chk">(quote verified against the source)</span><blockquote>“Each agent receives a unique identity with associated metadata (such as name, ARN, OAuth return URLs, created time, last updated time) that can be managed centrally across your organization.”</blockquote></div><div class="claim">The agent identity token does not reach outside services. <i>Source states</i> <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/get-workload-access-token.html">AgentCore Developer Guide, Get workload access token</a>, What is a workload access token?. <span class="chk">(quote verified against the source)</span><blockquote>“Workload access tokens are exclusively for accessing AWS first-party AgentCore services and cannot be used for external services”</blockquote></div><div class="claim">Several workloads can use one credential provider. <i>Source states</i> <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/scope-credential-provider-access.html">AgentCore Developer Guide, Scope down access to credential providers by workload identity</a>, Scope down access to credential providers by workload identity. <span class="chk">(quote verified against the source)</span><blockquote>“The service does not enforce additional binding between workload identities and credential providers in the same account.”</blockquote></div><div class="claim">Inbound authorizer checks client IDs. <i>Source states</i> <a href="https://github.com/boto/botocore/blob/8ccc694fe16b6af56c26be49c388058a9a8c6448/botocore/data/bedrock-agentcore-control/2023-06-05/service-2.json">AgentCore control plane API model (bedrock-agentcore-control 2023-06-05), botocore service-2.json</a>, CustomJWTAuthorizerConfiguration (allowedClients). <span class="chk">(quote verified against the source)</span><blockquote>“Represents individual client IDs that are validated in the incoming JWT token validation process.”</blockquote></div></details></td></tr><tr><td class="prop">Agent instance identifier<span class="q">Can the service tell which specific agent instance sent the request, not just which application or provider?</span></td><td class="red"><span class="badge">Not addressed</span><br>No. A workload identity represents a logical application or workload, independent of the hardware or infrastructure it runs on, so every running copy of an agent shares it. Nothing in what an outside service or the inbound authorizer receives identifies a specific running instance or session of the agent.<div class="meta">Not addressed by the specification</div><div class="meta">Why this rating: No per-instance identifier (same as MCP Authorization, Web Bot Auth and TAP).</div><details><summary>Evidence (3)</summary><div class="claim">Workload identity is logical, not per instance. <i>Source states</i> <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/identity-terminology.html">AgentCore Developer Guide, AgentCore Identity terminology</a>, AgentCore Identity terminology (Workload identity). <span class="chk">(quote verified against the source)</span><blockquote>“The underlying technical implementation for agent identities, representing a logical application or workload that is independent of specific hardware or infrastructure.”</blockquote></div><div class="claim">Unique per account, not per running copy. <i>Source states</i> <a href="https://github.com/boto/botocore/blob/8ccc694fe16b6af56c26be49c388058a9a8c6448/botocore/data/bedrock-agentcore-control/2023-06-05/service-2.json">AgentCore control plane API model (bedrock-agentcore-control 2023-06-05), botocore service-2.json</a>, CreateWorkloadIdentityRequest (name). <span class="chk">(quote verified against the source)</span><blockquote>“The name of the workload identity. The name must be unique within your account.”</blockquote></div><div class="claim">Searched these pages and the API models for instance, session or replica identifiers sent to resource servers. None is defined. <i>Not found in</i> <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/key-features-and-benefits.html">AgentCore Developer Guide, Features of AgentCore Identity</a>, Features; Terminology; Get workload access token; Inbound JWT authorizer.</div></details></td></tr><tr><td class="prop">Acting for (authority)<span class="q">Does the service learn whom the agent is acting for (user, consumer, organisation)? Is this required, optional, or only possible through another party?</span></td><td class="yellow"><span class="badge">Partly addressed</span><br>Partly. In the On-Behalf-Of mode, AgentCore exchanges the user&#x27;s incoming token at the customer&#x27;s identity provider for a downstream token that, per AWS, carries both the agent&#x27;s and the user&#x27;s identity; the identity provider decides its contents. In three-legged flows the token belongs to the user at the resource&#x27;s own authorization server, and in machine-to-machine and API-key flows there is no user. Inside AWS, the workload access token binds agent and user (from a verified JWT, or an unverified userId string).<div class="meta">Optional in the specification</div><div class="meta">Why this rating: User identity reaches the service only in some modes, and its form is set by the outside identity provider (TAP&#x27;s optional consumer object is also yellow).</div><details><summary>Evidence (4)</summary><div class="claim">OBO tokens carry user and agent. <i>Source states</i> <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/on-behalf-of-token-exchange.html">AgentCore Developer Guide, On-behalf-of token exchange with AgentCore Identity</a>, On-behalf-of token exchange with AgentCore Identity. <span class="chk">(quote verified against the source)</span><blockquote>“The exchanged token carries both the agent&#x27;s own identity and the original caller&#x27;s identity, giving resource servers the signals they need to enforce fine-grained, zero-trust authorization at every hop.”</blockquote></div><div class="claim">The IdP decides. <i>Source states</i> <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/on-behalf-of-token-exchange.html">AgentCore Developer Guide, On-behalf-of token exchange with AgentCore Identity</a>, How on-behalf-of token exchange works. <span class="chk">(quote verified against the source)</span><blockquote>“The authorization server makes the final authorization decision, including whether to grant the requested scopes and whether to permit the delegation.”</blockquote></div><div class="claim">Agent and user bound inside AWS. <i>Source states</i> <a href="https://github.com/boto/botocore/blob/8ccc694fe16b6af56c26be49c388058a9a8c6448/botocore/data/bedrock-agentcore/2024-02-28/service-2.json">AgentCore data plane API model (bedrock-agentcore 2024-02-28), botocore service-2.json</a>, GetWorkloadAccessTokenForJWT (workloadAccessToken). <span class="chk">(quote verified against the source)</span><blockquote>“An opaque token representing the identity of both the workload and the user.”</blockquote></div><div class="claim">userId path is unverified. <i>Source states</i> <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/get-workload-access-token.html">AgentCore Developer Guide, Get workload access token</a>, Pattern 2: UserId-based identification. <span class="chk">(quote verified against the source)</span><blockquote>“The platform treats the userId as an opaque string and cannot verify it against an authenticated end-user identity.”</blockquote></div></details></td></tr><tr class="group"><td colspan="2">Credential and validity</td></tr><tr><td class="prop">Credential type<span class="q">What credential does the service receive on each request (bearer token, HTTP Message Signature, mTLS certificate, verifiable credential)? What exactly is signed or bound (host, path, time, nonce, body)? Is it proof of possession?</span></td><td class="green"><span class="badge">Addressed</span><br>Whatever the target expects, fetched by AgentCore: an OAuth 2.0 access token (normally a bearer token, usable by whoever holds it) or an API key for outside resource servers, and AWS SigV4 signatures for AWS services. AgentCore Runtime and Gateway accept either a JWT bearer token or SigV4 per endpoint, not both at once. AgentCore defines no proof-of-possession binding for the tokens it hands to agents, and API keys are shared secrets.<div class="meta">Part of the normal flow</div><div class="meta">Why this rating: A defined credential on every request that the receiving service can verify (same as MCP Authorization); the answer notes bearer tokens and API keys.</div><details><summary>Evidence (4)</summary><div class="claim">Agents present vault tokens. <i>Source states</i> <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/identity-authentication.html">AgentCore Developer Guide, Obtain OAuth 2.0 access token</a>, Obtain OAuth 2.0 access token. <span class="chk">(quote verified against the source)</span><blockquote>“Once the token is available in the AgentCore Identity vault, authorized agents can retrieve it and use it to authorize calls to resource servers.”</blockquote></div><div class="claim">API keys. <i>Source states</i> <a href="https://github.com/boto/botocore/blob/8ccc694fe16b6af56c26be49c388058a9a8c6448/botocore/data/bedrock-agentcore/2024-02-28/service-2.json">AgentCore data plane API model (bedrock-agentcore 2024-02-28), botocore service-2.json</a>, GetResourceApiKey (apiKey). <span class="chk">(quote verified against the source)</span><blockquote>“The API key associated with the resource requested.”</blockquote></div><div class="claim">Inbound JWT bearer tokens. <i>Source states</i> <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/inbound-jwt-authorizer.html">AgentCore Developer Guide, Configure inbound JWT authorizer</a>, Configure an Inbound Authorizer. <span class="chk">(quote verified against the source)</span><blockquote>“to accept JWT bearer tokens by providing an authorizer configuration during agent or gateway creation.”</blockquote></div><div class="claim">Searched these pages and the API models for proof of possession, DPoP, mTLS or sender-constrained tokens. None is described. <i>Not found in</i> <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/identity-authentication.html">AgentCore Developer Guide, Obtain OAuth 2.0 access token</a>, Obtain OAuth 2.0 access token; Features; OBO token exchange.</div></details></td></tr><tr><td class="prop">Credential lifetime<span class="q">How long is the credential valid? Is the limit a MUST, a SHOULD or unspecified? Is the verifier told to reject longer ones?</span></td><td class="red"><span class="badge">Not addressed</span><br>Not set by AgentCore. Outside providers decide how long their access tokens last (AWS notes they are often 1 to 2 hours, with refresh tokens of about 30 days), and AgentCore refreshes them automatically from the vault. The inbound authorizer checks expiry on JWTs it receives, but AgentCore sets no maximum lifetime for any credential.<div class="meta">Not addressed by the specification</div><div class="meta">Why this rating: No lifetime is specified by the service; the typical figures are a description of providers, not a rule (MCP Authorization is yellow because it at least recommends short-lived tokens).</div><details><summary>Evidence (3)</summary><div class="claim">Typical lifetimes, set by providers. <i>Source states</i> <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/identity-authentication.html">AgentCore Developer Guide, Obtain OAuth 2.0 access token</a>, Automatic refresh token storage and usage. <span class="chk">(quote verified against the source)</span><blockquote>“Refresh tokens typically have longer lifespans than access tokens, with a default validity period of approximately 30 days compared to the shorter lifespan of access tokens (often 1-2 hours).”</blockquote></div><div class="claim">Expiry is checked inbound. <i>Source states</i> <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/key-features-and-benefits.html">AgentCore Developer Guide, Features of AgentCore Identity</a>, Request verification security. <span class="chk">(quote verified against the source)</span><blockquote>“The service implements validation of all requests, including token signature verification, expiration checks, and scope validation.”</blockquote></div><div class="claim">Searched these pages and the API models for a maximum token lifetime. None is set by AgentCore. <i>Not found in</i> <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/identity-authentication.html">AgentCore Developer Guide, Obtain OAuth 2.0 access token</a>, Obtain OAuth 2.0 access token; Features; Inbound JWT authorizer.</div></details></td></tr><tr><td class="prop">Validity (credential validation)<span class="q">Can the service check that the credential is genuine, current and unaltered, without a prior relationship with the agent? What does it check, and against what?</span></td><td class="green"><span class="badge">Addressed</span><br>Yes. At AgentCore Runtime and Gateway, the inbound authorizer fetches the identity provider&#x27;s public keys through the configured discovery URL and validates the JWT&#x27;s signature, expiry and, as configured, audience, client ID, scopes and required claims; no prior onboarding of the caller is needed. An outside resource server validates the token or key it issued itself, as it would for any client.<div class="meta">Part of the normal flow</div><div class="meta">Why this rating: Validation against the identity provider&#x27;s published keys with expiry checks (same as MCP Authorization).</div><details><summary>Evidence (3)</summary><div class="claim">Keys from discovery URL. <i>Source states</i> <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/inbound-jwt-authorizer.html">AgentCore Developer Guide, Configure inbound JWT authorizer</a>, Configure inbound JWT authorizer. <span class="chk">(quote verified against the source)</span><blockquote>“When AgentCore Runtime or AgentCore Gateway receives an inbound request, the authorizer will use the configured discovery URL to fetch the public keys and authorization server endpoint to perform the JWT validation.”</blockquote></div><div class="claim">Signature, expiry, scope. <i>Source states</i> <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/key-features-and-benefits.html">AgentCore Developer Guide, Features of AgentCore Identity</a>, Request verification security. <span class="chk">(quote verified against the source)</span><blockquote>“The service implements validation of all requests, including token signature verification, expiration checks, and scope validation.”</blockquote></div><div class="claim">No prior onboarding. <i>Source states</i> <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/inbound-jwt-authorizer.html">AgentCore Developer Guide, Configure inbound JWT authorizer</a>, Configure an Inbound Authorizer. <span class="chk">(quote verified against the source)</span><blockquote>“It allows AgentCore Identity to dynamically accept tokens issued by your identity provider without explicit onboarding.”</blockquote></div></details></td></tr><tr class="group"><td colspan="2">Authentication and authorization</td></tr><tr><td class="prop">Authentication of the agent or user<span class="q">Does the receiving service itself authenticate the party making the request (the individual agent or the user)? Who exactly is authenticated, and by whom?</span></td><td class="red"><span class="badge">Not addressed</span><br>No. Outside resource servers check a token their own authorization server issued (or an API key), and the inbound authorizer checks a JWT issued by the caller&#x27;s identity provider; users sign in there, not at the service. With SigV4, AWS verifies the calling IAM principal, which all copies of an agent share. The agent&#x27;s own workload identity is proven only to AgentCore, through IAM and the workload access token.<div class="meta">Handled outside the protocol</div><div class="meta">Why this rating: The receiving service checks a token issued elsewhere or a shared IAM principal (same as MCP Authorization).</div><details><summary>Evidence (3)</summary><div class="claim">Inbound tokens come from an outside IdP. <i>Source states</i> <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/get-workload-access-token.html">AgentCore Developer Guide, Get workload access token</a>, How Runtime and Gateway automatically obtain tokens. <span class="chk">(quote verified against the source)</span><blockquote>“Runtime validates the inbound identity provider OAuth token (issuer, signature)”</blockquote></div><div class="claim">Agent proof stays inside AWS. <i>Source states</i> <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/get-workload-access-token.html">AgentCore Developer Guide, Get workload access token</a>, What is a workload access token?. <span class="chk">(quote verified against the source)</span><blockquote>“Workload access tokens are exclusively for accessing AWS first-party AgentCore services and cannot be used for external services”</blockquote></div><div class="claim">In the OAuth client credentials grant the agent authenticates with its client credentials to the provider&#x27;s authorization server, which then issues a token the resource server checks (inference from how the client credentials grant works; AgentCore describes this loosely as authenticating with resource servers). <i>Inferred from</i> <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/key-features-and-benefits.html">AgentCore Developer Guide, Features of AgentCore Identity</a>, OAuth 2.0 flow support. <span class="chk">(quote verified against the source)</span><blockquote>“For 2LO flows, agents can authenticate themselves directly with resource servers without user interaction”</blockquote></div></details></td></tr><tr><td class="prop">Scoped authorization<span class="q">Does the protocol tell the service what the agent is allowed to do (scopes, per-action limits)? How fine-grained is it?</span></td><td class="green"><span class="badge">Addressed</span><br>Yes. Agents request OAuth scopes for each downstream token, and the outside resource server enforces them. The inbound authorizer can require allowed scopes, clients, audiences and custom claim values, and can restrict which workloads in the request&#x27;s identity chain may call a Runtime target. Inside AWS, IAM policies decide which workload identities can use which credential providers. Per-action limits (e.g. amounts) are not defined.<div class="meta">Part of the normal flow</div><div class="meta">Why this rating: Scoped permissions the receiving service can enforce are part of the normal flow (same as MCP Authorization).</div><details><summary>Evidence (4)</summary><div class="claim">Scopes per token request. <i>Source states</i> <a href="https://github.com/boto/botocore/blob/8ccc694fe16b6af56c26be49c388058a9a8c6448/botocore/data/bedrock-agentcore/2024-02-28/service-2.json">AgentCore data plane API model (bedrock-agentcore 2024-02-28), botocore service-2.json</a>, GetResourceOauth2Token (scopes). <span class="chk">(quote verified against the source)</span><blockquote>“The OAuth scopes being requested.”</blockquote></div><div class="claim">Inbound scope rule. <i>Source states</i> <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/inbound-jwt-authorizer.html">AgentCore Developer Guide, Configure inbound JWT authorizer</a>, Configure an Inbound Authorizer. <span class="chk">(quote verified against the source)</span><blockquote>“If configured, at least one scope value in the incoming token must match one of the configured values.”</blockquote></div><div class="claim">Workload chain restriction. <i>Source states</i> <a href="https://github.com/boto/botocore/blob/8ccc694fe16b6af56c26be49c388058a9a8c6448/botocore/data/bedrock-agentcore-control/2023-06-05/service-2.json">AgentCore control plane API model (bedrock-agentcore-control 2023-06-05), botocore service-2.json</a>, CustomJWTAuthorizerConfiguration (allowedWorkloadConfiguration). <span class="chk">(quote verified against the source)</span><blockquote>“The configuration that restricts which workloads in the request&#x27;s identity chain are allowed to invoke the target, identified by their hosting environments and workload identities.”</blockquote></div><div class="claim">IAM controls credential access. <i>Source states</i> <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/scope-credential-provider-access.html">AgentCore Developer Guide, Scope down access to credential providers by workload identity</a>, Scope down access to credential providers by workload identity. <span class="chk">(quote verified against the source)</span><blockquote>“You can use IAM policies to control which workload identities have access to specific credential providers.”</blockquote></div></details></td></tr><tr><td class="prop">Human approval<span class="q">Does the protocol include a step where a person approves the agent&#x27;s access or action? Can the service ask for it?</span></td><td class="yellow"><span class="badge">Partly addressed</span><br>Partly. In the three-legged (3LO) authorization code flow, the user must open an authorization URL and consent at the outside provider before a token exists, and a hosted consent portal can gather this consent. Machine-to-machine flows, API keys and On-Behalf-Of exchange need no new consent, and stored refresh tokens let the agent continue without asking again.<div class="meta">Optional in the specification</div><div class="meta">Why this rating: User approval is defined only for one of several flows; MCP Authorization is green because user authorization is its main flow.</div><details><summary>Evidence (4)</summary><div class="claim">Consent in 3LO. <i>Source states</i> <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/identity-terminology.html">AgentCore Developer Guide, AgentCore Identity terminology</a>, AgentCore Identity terminology (3LO). <span class="chk">(quote verified against the source)</span><blockquote>“Agents use 3LO when they need explicit user permission to access user-specific data from external services like Google Calendar or Salesforce.”</blockquote></div><div class="claim">Consent portal. <i>Source states</i> <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/identity-consent-portal.html">AgentCore Developer Guide, Configure a consent portal</a>, Configure a consent portal. <span class="chk">(quote verified against the source)</span><blockquote>“A consent portal is a hosted, AWS-managed portal that authenticates your end users to an OpenID Connect (OIDC) identity provider (IdP) and gathers their consent before your agent accesses a downstream resource on their behalf.”</blockquote></div><div class="claim">No consent in OBO. <i>Source states</i> <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/on-behalf-of-token-exchange.html">AgentCore Developer Guide, On-behalf-of token exchange with AgentCore Identity</a>, On-behalf-of token exchange with AgentCore Identity. <span class="chk">(quote verified against the source)</span><blockquote>“your agents can access protected resources on behalf of authenticated users without triggering additional consent flows.”</blockquote></div><div class="claim">Refresh skips consent. <i>Source states</i> <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/identity-authentication.html">AgentCore Developer Guide, Obtain OAuth 2.0 access token</a>, Automatic refresh token storage and usage. <span class="chk">(quote verified against the source)</span><blockquote>“If a valid refresh token is stored, AgentCore skips the user federation flow and directly returns a new access token”</blockquote></div></details></td></tr><tr class="group"><td colspan="2">Trust</td></tr><tr><td class="prop">Trust (who vouches for the agent)<span class="q">Once the credential is valid, why should the service rely on the party behind it? Who vouches for the agent (a central authority, the authorization server and the user&#x27;s consent, a registry, nobody)?</span></td><td class="green"><span class="badge">Addressed</span><br>The receiving service&#x27;s own authorization server or chosen identity provider. An outside resource server trusts the token because its own authorization server issued it to a registered client, after user consent where needed. At AgentCore Runtime and Gateway, the owner names the identity provider through a discovery URL and can limit accepted clients and claims. AWS itself does not vouch for agents to outside services.<div class="meta">Part of the normal flow</div><div class="meta">Why this rating: A named party (the service&#x27;s authorization server or configured identity provider) stands behind every accepted token (same as MCP Authorization).</div><details><summary>Evidence (3)</summary><div class="claim">Owner names the IdP. <i>Source states</i> <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/inbound-jwt-authorizer.html">AgentCore Developer Guide, Configure inbound JWT authorizer</a>, Configure an Inbound Authorizer. <span class="chk">(quote verified against the source)</span><blockquote>“A discovery URL is a specific web address that AgentCore Identity can use to find information about the authentication endpoint details.”</blockquote></div><div class="claim">Allowed clients. <i>Source states</i> <a href="https://github.com/boto/botocore/blob/8ccc694fe16b6af56c26be49c388058a9a8c6448/botocore/data/bedrock-agentcore-control/2023-06-05/service-2.json">AgentCore control plane API model (bedrock-agentcore-control 2023-06-05), botocore service-2.json</a>, CustomJWTAuthorizerConfiguration (allowedClients). <span class="chk">(quote verified against the source)</span><blockquote>“Represents individual client IDs that are validated in the incoming JWT token validation process.”</blockquote></div><div class="claim">Outside AS decides. <i>Source states</i> <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/on-behalf-of-token-exchange.html">AgentCore Developer Guide, On-behalf-of token exchange with AgentCore Identity</a>, How on-behalf-of token exchange works. <span class="chk">(quote verified against the source)</span><blockquote>“The authorization server makes the final authorization decision, including whether to grant the requested scopes and whether to permit the delegation.”</blockquote></div></details></td></tr><tr class="group"><td colspan="2">Response and accountability</td></tr><tr><td class="prop">Revocation<span class="q">Does the protocol define a way to revoke an agent&#x27;s access? Who can revoke what, how fast does it take effect at the service, and at what granularity (one instance, one user, a whole provider)?</span></td><td class="red"><span class="badge">Not addressed</span><br>Not defined for receiving services. Tokens are revoked at the outside provider, and AWS states that AgentCore cannot detect such revocation; a token already handed to an agent keeps working until the provider rejects or expires it. Within AgentCore, an administrator can delete a workload identity or credential provider, or force reauthentication (which clears stored refresh tokens), so the agent cannot obtain new credentials.<div class="meta">Handled outside the protocol</div><div class="meta">Why this rating: Revocation happens outside the service at each provider (same as MCP Authorization relying on RFC 7009).</div><details><summary>Evidence (3)</summary><div class="claim">Revocation is at the provider. <i>Source states</i> <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/identity-authentication.html">AgentCore Developer Guide, Obtain OAuth 2.0 access token</a>, Automatic refresh token storage and usage. <span class="chk">(quote verified against the source)</span><blockquote>“Tokens can be revoked by customers on the federated provider side, which AgentCore cannot detect.”</blockquote></div><div class="claim">Clearing stored refresh tokens. <i>Source states</i> <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/identity-authentication.html">AgentCore Developer Guide, Obtain OAuth 2.0 access token</a>, Automatic refresh token storage and usage. <span class="chk">(quote verified against the source)</span><blockquote>“To clear stored refresh tokens and force users to reauthenticate, set forceAuthentication=true when calling GetResourceOauth2Token.”</blockquote></div><div class="claim">Workload identities can be deleted. <i>Source states</i> <a href="https://github.com/boto/botocore/blob/8ccc694fe16b6af56c26be49c388058a9a8c6448/botocore/data/bedrock-agentcore-control/2023-06-05/service-2.json">AgentCore control plane API model (bedrock-agentcore-control 2023-06-05), botocore service-2.json</a>, DeleteWorkloadIdentity. <span class="chk">(quote verified against the source)</span><blockquote>“Deletes a workload identity.”</blockquote></div></details></td></tr><tr><td class="prop">Contact and escalation<span class="q">Can the service contact whoever is responsible for the agent (agent provider, user, model provider) if something goes wrong? Is a contact field required, optional or absent?</span></td><td class="red"><span class="badge">Not addressed</span><br>No. Nothing that reaches a resource server names a contact for the agent&#x27;s operator. Workload identities carry a name, ARN, return URLs and optional tags, none of which is a contact field, and they are visible only inside the AWS account.<div class="meta">Not addressed by the specification</div><div class="meta">Why this rating: No contact or escalation channel (same as MCP Authorization, Web Bot Auth and TAP).</div><details><summary>Evidence (2)</summary><div class="claim">Metadata has no contact field. <i>Source states</i> <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/key-features-and-benefits.html">AgentCore Developer Guide, Features of AgentCore Identity</a>, Centralized agent identity management. <span class="chk">(quote verified against the source)</span><blockquote>“Each agent receives a unique identity with associated metadata (such as name, ARN, OAuth return URLs, created time, last updated time) that can be managed centrally across your organization.”</blockquote></div><div class="claim">Searched for contact, owner, abuse or security fields. None is defined. <i>Not found in</i> <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/key-features-and-benefits.html">AgentCore Developer Guide, Features of AgentCore Identity</a>, Features; Terminology; API models (CreateWorkloadIdentity, credential providers).</div></details></td></tr><tr class="group"><td colspan="2">Monitoring and provenance</td></tr><tr><td class="prop">Cross-party signalling<span class="q">Can one service warn others about a misbehaving agent (shared signals, reputation, abuse reports)?</span></td><td class="red"><span class="badge">Not addressed</span><br>No. AgentCore logs operations for the account owner&#x27;s monitoring, but defines no way for one resource server to warn others about a misbehaving agent.<div class="meta">Not addressed by the specification</div><div class="meta">Why this rating: Not addressed (same as the calibration examples).</div><details><summary>Evidence (2)</summary><div class="claim">Logging is for the account owner. <i>Source states</i> <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/key-features-and-benefits.html">AgentCore Developer Guide, Features of AgentCore Identity</a>, Request verification security. <span class="chk">(quote verified against the source)</span><blockquote>“All operations are logged with detailed context for security monitoring and compliance reporting, providing visibility into agent activities.”</blockquote></div><div class="claim">Searched for shared signals, reputation or abuse reporting between services. None is defined. <i>Not found in</i> <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/key-features-and-benefits.html">AgentCore Developer Guide, Features of AgentCore Identity</a>, Features; Terminology; Inbound JWT authorizer; release notes.</div></details></td></tr><tr><td class="prop">Model identity<span class="q">Does the service learn which AI model (and version) is behind the agent? Is it verifiable or self-asserted?</span></td><td class="red"><span class="badge">Not addressed</span><br>No. Workload identities and the tokens AgentCore fetches say nothing about which AI model an agent uses; AgentCore works with any model and framework.<div class="meta">Not addressed by the specification</div><div class="meta">Why this rating: Nothing identifies the model.</div><details><summary>Evidence (1)</summary><div class="claim">Searched for model, version or attestation fields in workload identities, workload access tokens and credential requests. None is defined. <i>Not found in</i> <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/identity-terminology.html">AgentCore Developer Guide, AgentCore Identity terminology</a>, Terminology; Features; API models.</div></details></td></tr></tbody></table></div><h2 id="sources">Sources</h2><ul class="plain"><li><a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/identity.html">AgentCore Developer Guide, Provide identity and credential management for agent applications with AgentCore Identity</a> (no version shown, accessed 2026-11-30)</li><li><a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/identity-overview.html">AgentCore Developer Guide, Overview of Amazon Bedrock AgentCore Identity</a> (no version shown, accessed 2026-11-30)</li><li><a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/key-features-and-benefits.html">AgentCore Developer Guide, Features of AgentCore Identity</a> (no version shown, accessed 2026-11-30)</li><li><a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/identity-terminology.html">AgentCore Developer Guide, AgentCore Identity terminology</a> (no version shown, accessed 2026-11-30)</li><li><a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/inbound-jwt-authorizer.html">AgentCore Developer Guide, Configure inbound JWT authorizer</a> (no version shown, accessed 2026-11-30)</li><li><a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/get-workload-access-token.html">AgentCore Developer Guide, Get workload access token</a> (no version shown, accessed 2026-11-30)</li><li><a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/identity-authentication.html">AgentCore Developer Guide, Obtain OAuth 2.0 access token</a> (no version shown, accessed 2026-11-30)</li><li><a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/on-behalf-of-token-exchange.html">AgentCore Developer Guide, On-behalf-of token exchange with AgentCore Identity</a> (no version shown, accessed 2026-11-30)</li><li><a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/scope-credential-provider-access.html">AgentCore Developer Guide, Scope down access to credential providers by workload identity</a> (no version shown, accessed 2026-11-30)</li><li><a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/identity-consent-portal.html">AgentCore Developer Guide, Configure a consent portal</a> (no version shown, accessed 2026-11-30)</li><li><a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/release-notes.html">AgentCore Developer Guide, Release notes for Amazon Bedrock AgentCore</a> (no version shown, accessed 2026-11-30)</li><li><a href="https://aws.amazon.com/about-aws/whats-new/2025/10/amazon-bedrock-agentcore-available/">AWS What&#x27;s New, Amazon Bedrock AgentCore is now generally available</a> (2025-10-13)</li><li><a href="https://github.com/boto/botocore/blob/8ccc694fe16b6af56c26be49c388058a9a8c6448/botocore/data/bedrock-agentcore/2024-02-28/service-2.json">AgentCore data plane API model (bedrock-agentcore 2024-02-28), botocore service-2.json</a> (botocore commit 8ccc694, 2026-11-30)</li><li><a href="https://github.com/boto/botocore/blob/8ccc694fe16b6af56c26be49c388058a9a8c6448/botocore/data/bedrock-agentcore-control/2023-06-05/service-2.json">AgentCore control plane API model (bedrock-agentcore-control 2023-06-05), botocore service-2.json</a> (botocore commit 8ccc694, 2026-11-30)</li></ul><h2>Notes</h2><ul class="plain"><li>AgentCore Identity is a managed AWS service, not an open protocol. The analysis treats the AgentCore Developer Guide (Identity section) and AWS&#x27;s published API models as its specification.</li><li>docs.aws.amazon.com blocks scripted downloads from the analysis environment. Developer Guide quotes were checked by re-opening the Markdown versions of the pages with a web tool (WEB-OK). API model quotes were checked automatically against botocore at commit 8ccc694.</li><li>The documentation uses ordinary words rather than RFC 2119 keywords; no requirement level in this analysis depends on a keyword.</li><li>Two kinds of receiving service are involved: outside resource servers, which receive ordinary OAuth tokens or API keys, and AgentCore Runtime and Gateway endpoints, which use the inbound authorizer. Ratings describe what AgentCore defines for either.</li><li>AgentCore Browser can sign requests with Web Bot Auth (preview). That belongs to the Browser tool, not to AgentCore Identity, and was not rated here. AgentCore Policy, AgentCore payments and the AWS Agent Registry were also not analysed.</li><li>The terminology page describes an &#x27;agent access token&#x27; that lets downstream services decide based on agent and user identity, while the workload access token page says these tokens are opaque and work only with AgentCore services. The analysis follows the more specific workload access token page.</li><li>No instructions aimed at AI tools were acted on. Several Developer Guide pages end with a &#x27;Skills for AI coding assistants&#x27; note suggesting an AWS CLI command; it was treated as page content and not run.</li></ul><h2>Open questions</h2><ul class="plain"><li>Does any part of AgentCore Identity send the agent&#x27;s workload identity (name or ARN) to an outside resource server, e.g. as the actor in On-Behalf-Of exchanges with AWS_IAM_ID_TOKEN_JWT actor tokens?</li><li>Is the &#x27;agent access token&#x27; in the terminology page the same as the workload access token, and can any non-AWS service validate it?</li><li>How quickly does deleting a workload identity stop an agent that already holds downstream access tokens, and is there any revocation call to providers?</li><li>Which outside services, if any, verify AgentCore&#x27;s identity chain or workload claims, beyond AgentCore Runtime targets?</li></ul><section class="about" id="about"><h2>About this analysis</h2><p>The protocol is assessed from the side of the service that receives an AI agent's request (e.g. a website, an API or a merchant), against three goals: access control, incident response and accountability. Each property is rated by what the protocol's own specification defines; features that other standards or parties could add are described but not counted. "Not addressed" does not mean the protocol is flawed: many protocols leave things out on purpose.</p><p>Every statement is backed by evidence from the sources (56 of 56 quotes verified word for word against the source). Ratings use rubric v2.1, analysed on 2026-11-30. This report was generated with the protocol-analyzer skill and should be reviewed by a person before it is relied on.</p></section></main><script type="application/json" id="protocol-analysis-data">{
+ "schema_version": "2.1",
+ "rubric_version": "2.1",
+ "analysed_on": "2026-11-30",
+ "protocol": {
+  "name": "AWS Bedrock AgentCore Identity",
+  "full_name": "Amazon Bedrock AgentCore Identity",
+  "spec_version": "AgentCore Developer Guide, Identity section (no version shown); API models bedrock-agentcore 2024-02-28 and bedrock-agentcore-control 2023-06-05 at botocore commit 8ccc694",
+  "spec_date": "accessed 2026-11-30; latest release notes November 2026",
+  "maintainer": "Amazon Web Services (vendor service documentation)",
+  "newer_version_note": "The Developer Guide has no version number and changes with each release; the latest release-note month was November 2026 when accessed."
+ },
+ "profile": {
+  "id": "aws-bedrock-agentcore-identity",
+  "category": "agent-authorization",
+  "secondary_categories": [
+   "workload-identity"
+  ],
+  "mechanisms": [
+   "bearer-token",
+   "api-key"
+  ],
+  "venue": "vendor",
+  "maturity": "stable",
+  "openness": "vendor-terms",
+  "layers": [
+   "http-header",
+   "token"
+  ],
+  "building_blocks": [
+   "OAuth 2.0",
+   "OpenID Connect",
+   "JWT",
+   "RFC 8693",
+   "RFC 7523",
+   "RFC 8414",
+   "RFC 8707",
+   "AWS SigV4"
+  ],
+  "website": "https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/identity.html",
+  "first_published": ""
+ },
+ "review": {
+  "status": "draft",
+  "reviewed_by": "",
+  "reviewed_on": ""
+ },
+ "summary": [
+  "Amazon Bedrock AgentCore Identity is an AWS service that manages identities and credentials for AI agents. Agents increasingly act for users across many outside services (e.g. Google Drive, Salesforce, GitHub), and developers otherwise end up embedding secrets in agent code. The service gives each agent a workload identity, keeps the OAuth tokens and API keys it needs in a protected vault, and checks incoming tokens for agents and tools hosted on AgentCore. It is part of Amazon Bedrock AgentCore, generally available since October 2025, and documented in the AgentCore Developer Guide, which carries no version number and is updated as features are added.",
+  "When an agent needs to call a service, it presents its workload access token (an opaque AWS token binding the agent and its user) to AgentCore, which returns a stored OAuth token or API key, runs an OAuth flow, or performs an On-Behalf-Of token exchange at the customer's identity provider. The agent then calls the service with that ordinary credential. AgentCore Runtime and Gateway endpoints check incoming JWTs against the issuer's published keys and configured audiences, clients, scopes and claims. The workload identity itself stays inside AWS: outside services see only a client ID or key, and AgentCore defines no token lifetime, revocation reaching them, contact channel, or model identity."
+ ],
+ "how_it_works": [
+  "The developer creates a workload identity for the agent (AgentCore Runtime does this automatically) and configures credential providers: OAuth clients registered with outside services (e.g. Google) or API keys, stored in the token vault.",
+  "A user or application calls the agent through AgentCore Runtime or Gateway with a JWT from its identity provider. The inbound authorizer validates it against the provider's published keys and the configured audiences, clients, scopes and claims (or the endpoint uses AWS SigV4 instead).",
+  "AgentCore issues a workload access token that binds the agent's workload identity and the user (from the JWT's issuer and subject) and hands it to the agent.",
+  "To call an outside service, the agent asks AgentCore for a credential with that token. AgentCore returns a stored token, runs a machine-to-machine flow, sends the user an authorization URL to consent (three-legged flow), or exchanges the user's token at the identity provider (On-Behalf-Of).",
+  "The agent calls the outside service with the resulting OAuth access token or API key, and the service validates it as it would any credential it issued."
+ ],
+ "sources": [
+  {
+   "id": "dg-identity",
+   "title": "AgentCore Developer Guide, Provide identity and credential management for agent applications with AgentCore Identity",
+   "url": "https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/identity.html",
+   "fetch_url": "https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/identity.md",
+   "version": "no version shown",
+   "date": "accessed 2026-11-30",
+   "kind": "primary"
+  },
+  {
+   "id": "dg-overview",
+   "title": "AgentCore Developer Guide, Overview of Amazon Bedrock AgentCore Identity",
+   "url": "https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/identity-overview.html",
+   "fetch_url": "https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/identity-overview.md",
+   "version": "no version shown",
+   "date": "accessed 2026-11-30",
+   "kind": "primary"
+  },
+  {
+   "id": "dg-features",
+   "title": "AgentCore Developer Guide, Features of AgentCore Identity",
+   "url": "https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/key-features-and-benefits.html",
+   "fetch_url": "https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/key-features-and-benefits.md",
+   "version": "no version shown",
+   "date": "accessed 2026-11-30",
+   "kind": "primary"
+  },
+  {
+   "id": "dg-terms",
+   "title": "AgentCore Developer Guide, AgentCore Identity terminology",
+   "url": "https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/identity-terminology.html",
+   "fetch_url": "https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/identity-terminology.md",
+   "version": "no version shown",
+   "date": "accessed 2026-11-30",
+   "kind": "primary"
+  },
+  {
+   "id": "dg-inbound",
+   "title": "AgentCore Developer Guide, Configure inbound JWT authorizer",
+   "url": "https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/inbound-jwt-authorizer.html",
+   "fetch_url": "https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/inbound-jwt-authorizer.md",
+   "version": "no version shown",
+   "date": "accessed 2026-11-30",
+   "kind": "primary"
+  },
+  {
+   "id": "dg-wat",
+   "title": "AgentCore Developer Guide, Get workload access token",
+   "url": "https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/get-workload-access-token.html",
+   "fetch_url": "https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/get-workload-access-token.md",
+   "version": "no version shown",
+   "date": "accessed 2026-11-30",
+   "kind": "primary"
+  },
+  {
+   "id": "dg-oauth",
+   "title": "AgentCore Developer Guide, Obtain OAuth 2.0 access token",
+   "url": "https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/identity-authentication.html",
+   "fetch_url": "https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/identity-authentication.md",
+   "version": "no version shown",
+   "date": "accessed 2026-11-30",
+   "kind": "primary"
+  },
+  {
+   "id": "dg-obo",
+   "title": "AgentCore Developer Guide, On-behalf-of token exchange with AgentCore Identity",
+   "url": "https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/on-behalf-of-token-exchange.html",
+   "fetch_url": "https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/on-behalf-of-token-exchange.md",
+   "version": "no version shown",
+   "date": "accessed 2026-11-30",
+   "kind": "primary"
+  },
+  {
+   "id": "dg-scope",
+   "title": "AgentCore Developer Guide, Scope down access to credential providers by workload identity",
+   "url": "https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/scope-credential-provider-access.html",
+   "fetch_url": "https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/scope-credential-provider-access.md",
+   "version": "no version shown",
+   "date": "accessed 2026-11-30",
+   "kind": "primary"
+  },
+  {
+   "id": "dg-consent",
+   "title": "AgentCore Developer Guide, Configure a consent portal",
+   "url": "https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/identity-consent-portal.html",
+   "fetch_url": "https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/identity-consent-portal.md",
+   "version": "no version shown",
+   "date": "accessed 2026-11-30",
+   "kind": "primary"
+  },
+  {
+   "id": "dg-release",
+   "title": "AgentCore Developer Guide, Release notes for Amazon Bedrock AgentCore",
+   "url": "https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/release-notes.html",
+   "fetch_url": "https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/release-notes.md",
+   "version": "no version shown",
+   "date": "accessed 2026-11-30",
+   "kind": "primary"
+  },
+  {
+   "id": "aws-ga",
+   "title": "AWS What's New, Amazon Bedrock AgentCore is now generally available",
+   "url": "https://aws.amazon.com/about-aws/whats-new/2025/10/amazon-bedrock-agentcore-available/",
+   "version": "",
+   "date": "2025-10-13",
+   "kind": "primary"
+  },
+  {
+   "id": "api-data",
+   "title": "AgentCore data plane API model (bedrock-agentcore 2024-02-28), botocore service-2.json",
+   "url": "https://github.com/boto/botocore/blob/8ccc694fe16b6af56c26be49c388058a9a8c6448/botocore/data/bedrock-agentcore/2024-02-28/service-2.json",
+   "fetch_url": "https://raw.githubusercontent.com/boto/botocore/8ccc694fe16b6af56c26be49c388058a9a8c6448/botocore/data/bedrock-agentcore/2024-02-28/service-2.json",
+   "version": "botocore commit 8ccc694",
+   "date": "2026-11-30",
+   "kind": "primary"
+  },
+  {
+   "id": "api-control",
+   "title": "AgentCore control plane API model (bedrock-agentcore-control 2023-06-05), botocore service-2.json",
+   "url": "https://github.com/boto/botocore/blob/8ccc694fe16b6af56c26be49c388058a9a8c6448/botocore/data/bedrock-agentcore-control/2023-06-05/service-2.json",
+   "fetch_url": "https://raw.githubusercontent.com/boto/botocore/8ccc694fe16b6af56c26be49c388058a9a8c6448/botocore/data/bedrock-agentcore-control/2023-06-05/service-2.json",
+   "version": "botocore commit 8ccc694",
+   "date": "2026-11-30",
+   "kind": "primary"
+  }
+ ],
+ "rows": [
+  {
+   "id": "summary",
+   "group": "What is it?",
+   "property": "Summary",
+   "short": "AWS broker that fetches agents' OAuth tokens and keys",
+   "answer": "An AWS service that gives each agent a workload identity, stores and fetches the OAuth tokens and API keys agents use to call other services for a user or for themselves, and checks incoming tokens at AgentCore Runtime and Gateway endpoints.",
+   "rating": "n/a",
+   "coverage": "n/a",
+   "requirement": "none",
+   "claims": [
+    {
+     "text": "What the service is.",
+     "type": "fact",
+     "source": "dg-identity",
+     "section": "Provide identity and credential management for agent applications with Amazon Bedrock AgentCore Identity",
+     "quote": "Amazon Bedrock AgentCore Identity is an identity and credential management service designed specifically for AI agents and automated workloads.",
+     "check": "WEB-OK",
+     "check_fp": "fbb35fd994"
+    },
+    {
+     "text": "Agents fetch tokens from the vault and present them to resource servers.",
+     "type": "fact",
+     "source": "dg-oauth",
+     "section": "Obtain OAuth 2.0 access token",
+     "quote": "Once the token is available in the AgentCore Identity vault, authorized agents can retrieve it and use it to authorize calls to resource servers.",
+     "check": "WEB-OK",
+     "check_fp": "668ac9d845"
+    },
+    {
+     "text": "Inbound checks at Runtime and Gateway.",
+     "type": "fact",
+     "source": "dg-inbound",
+     "section": "Configure inbound JWT authorizer",
+     "quote": "The inbound authorizer authenticates and authorizes incoming OAuth 2.0 API requests to AgentCore Runtime and AgentCore Gateway.",
+     "check": "WEB-OK",
+     "check_fp": "3d73eeb15c"
+    }
+   ]
+  },
+  {
+   "id": "use_cases",
+   "group": "What is it?",
+   "property": "Use cases",
+   "short": "Agents calling AWS, SaaS and custom APIs",
+   "answer": "AI agents (hosted on AgentCore Runtime or elsewhere, e.g. ECS, Lambda or on-premises) that call AWS services, third-party SaaS APIs (e.g. Google, GitHub, Slack, Salesforce) and MCP tools. Two kinds of receiving service are involved: an outside resource server receives an ordinary OAuth access token or API key in its request; an AgentCore Runtime or Gateway endpoint receives a JWT bearer token or an AWS SigV4-signed request and checks it with the inbound authorizer.",
+   "rating": "n/a",
+   "coverage": "n/a",
+   "requirement": "none",
+   "claims": [
+    {
+     "text": "AWS SigV4, OAuth 2.0 and API keys.",
+     "type": "fact",
+     "source": "dg-overview",
+     "section": "Overview of Amazon Bedrock AgentCore Identity",
+     "quote": "enabling seamless integration with AWS and third-party services through Sigv4, standardized OAuth 2.0 flows, and API keys.",
+     "check": "WEB-OK",
+     "check_fp": "adf2ce91b1"
+    },
+    {
+     "text": "Built-in providers for SaaS APIs.",
+     "type": "fact",
+     "source": "dg-features",
+     "section": "OAuth 2.0 flow support",
+     "quote": "The service also provides built-in OAuth 2.0 credential providers for popular services such as Google, GitHub, Slack, Salesforce, and Atlassian (Jira)",
+     "check": "WEB-OK",
+     "check_fp": "6ea26066e5"
+    },
+    {
+     "text": "MCP servers as resource servers.",
+     "type": "fact",
+     "source": "dg-terms",
+     "section": "AgentCore Identity terminology (MCP server)",
+     "quote": "MCP servers act as OAuth 2.0 resource servers when accessed by agents and as OAuth 2.0 clients when accessing downstream resources.",
+     "check": "WEB-OK",
+     "check_fp": "7cf3a778b2"
+    },
+    {
+     "text": "Inbound side.",
+     "type": "fact",
+     "source": "dg-inbound",
+     "section": "Configure inbound JWT authorizer",
+     "quote": "The inbound authorizer authenticates and authorizes incoming OAuth 2.0 API requests to AgentCore Runtime and AgentCore Gateway.",
+     "check": "WEB-OK",
+     "check_fp": "3d73eeb15c"
+    }
+   ]
+  },
+  {
+   "id": "actors",
+   "group": "What is it?",
+   "property": "Parties involved",
+   "short": "Agent, workload identity, vault, providers, IdP, resources",
+   "answer": "Agent: an AI application or automated workload acting for users. Agent (workload) identity: its entry in the agent identity directory. Token vault: stores OAuth tokens, client credentials and API keys. Resource credential providers: connections to outside identity providers and resource servers. The caller's identity provider: issues the JWTs that the inbound authorizer checks. Resource servers and MCP servers: receive the agent's requests. End users: consent in three-legged flows, optionally through a consent portal.",
+   "rating": "n/a",
+   "coverage": "n/a",
+   "requirement": "none",
+   "claims": [
+    {
+     "text": "Agent identity directory.",
+     "type": "fact",
+     "source": "dg-terms",
+     "section": "AgentCore Identity terminology (Agent identity directory)",
+     "quote": "A centralized registry that manages agent identities and their associated metadata and access policies.",
+     "check": "WEB-OK",
+     "check_fp": "145997dd29"
+    },
+    {
+     "text": "Credential providers.",
+     "type": "fact",
+     "source": "dg-terms",
+     "section": "AgentCore Identity terminology (Resource credential provider)",
+     "quote": "A component that manages connections to external identity providers and resource servers, handling OAuth 2.0 authorization flows and credential retrieval.",
+     "check": "WEB-OK",
+     "check_fp": "b709a88863"
+    },
+    {
+     "text": "Token vault.",
+     "type": "fact",
+     "source": "dg-features",
+     "section": "Secure credential storage",
+     "quote": "The token vault provides security for storing OAuth 2.0 tokens, OAuth client credentials, and API keys with comprehensive encryption at rest and in transit.",
+     "check": "WEB-OK",
+     "check_fp": "b33bcf914e"
+    },
+    {
+     "text": "Agent.",
+     "type": "fact",
+     "source": "dg-terms",
+     "section": "AgentCore Identity terminology (Agent)",
+     "quote": "An AI-powered application or automated workload that performs tasks on behalf of users by accessing AWS resources and third-party services.",
+     "check": "WEB-OK",
+     "check_fp": "f2ba7a3b15"
+    }
+   ]
+  },
+  {
+   "id": "status_adoption",
+   "group": "What is it?",
+   "property": "Status and adoption",
+   "short": "Generally available since October 2025",
+   "answer": "Released. Amazon Bedrock AgentCore, including Identity, became generally available on 13 October 2025, and AWS documents it as a managed service with no version number; features keep being added (e.g. On-Behalf-Of token exchange in April 2026, a consent portal in September 2026). AgentCore Runtime creates a workload identity for every agent it hosts, so AWS's own agent hosting is a named deployment.",
+   "rating": "green",
+   "coverage": "n/a",
+   "requirement": "none",
+   "rating_reason": "Green: a generally available vendor service with a named deployment (AgentCore Runtime).",
+   "claims": [
+    {
+     "text": "GA on 13 October 2025.",
+     "type": "fact",
+     "source": "aws-ga",
+     "section": "Amazon Bedrock AgentCore is now generally available",
+     "quote": "Amazon Bedrock AgentCore is now generally available",
+     "check": "WEB-OK",
+     "check_fp": "b63be0614c"
+    },
+    {
+     "text": "OBO added April 2026.",
+     "type": "fact",
+     "source": "dg-release",
+     "section": "April 2026",
+     "quote": "AgentCore Identity now supports OBO token exchange, enabling agents to securely access protected resources on behalf of authenticated users without requiring multiple consent flows.",
+     "check": "WEB-OK",
+     "check_fp": "10617429fc"
+    },
+    {
+     "text": "Consent portal added September 2026.",
+     "type": "fact",
+     "source": "dg-release",
+     "section": "September 2026",
+     "quote": "Amazon Bedrock AgentCore Identity now offers a Consent Portal, a hosted portal that lets your end users grant consent for an agent to access resources on their behalf.",
+     "check": "WEB-OK",
+     "check_fp": "b071db68a7"
+    },
+    {
+     "text": "Used by AgentCore Runtime and Gateway.",
+     "type": "fact",
+     "source": "dg-identity",
+     "section": "Provide identity and credential management for agent applications with Amazon Bedrock AgentCore Identity",
+     "quote": "The service integrates natively with Amazon Bedrock AgentCore to provide identity and credential management for agent applications",
+     "check": "WEB-OK",
+     "check_fp": "588745b9f4"
+    }
+   ]
+  },
+  {
+   "id": "building_blocks",
+   "group": "What is it?",
+   "property": "Building blocks",
+   "short": "OAuth 2.0, OIDC discovery, JWT, RFC 8693, SigV4",
+   "answer": "OAuth 2.0 (RFC 6749) client credentials (two-legged, 2LO) and authorization code (three-legged, 3LO) grants; On-Behalf-Of exchange through OAuth 2.0 Token Exchange (RFC 8693) or the JWT authorization grant (RFC 7523); OpenID Connect and Authorization Server Metadata (RFC 8414) discovery for the inbound JWT authorizer; resource indicators (RFC 8707) through Cognito; AWS Signature Version 4 (SigV4) for AWS calls and IAM inbound auth; API keys; and IAM policies and KMS encryption around the vault.",
+   "rating": "n/a",
+   "coverage": "n/a",
+   "requirement": "none",
+   "claims": [
+    {
+     "text": "2LO and 3LO.",
+     "type": "fact",
+     "source": "dg-features",
+     "section": "OAuth 2.0 flow support",
+     "quote": "Native support for both OAuth 2.0 client credentials grant (machine-to-machine) and OAuth 2.0 authorization code grant (user-delegated access) flows",
+     "check": "WEB-OK",
+     "check_fp": "085f3be2eb"
+    },
+    {
+     "text": "RFC 8693.",
+     "type": "fact",
+     "source": "dg-obo",
+     "section": "How on-behalf-of token exchange works",
+     "quote": "Under RFC 8693 (OAuth 2.0 Token Exchange), the credential provider follows the standard token exchange grant type",
+     "check": "WEB-OK",
+     "check_fp": "6516e4f08f"
+    },
+    {
+     "text": "OIDC/RFC 8414 discovery.",
+     "type": "fact",
+     "source": "dg-inbound",
+     "section": "Configure an Inbound Authorizer",
+     "quote": "for OpenID Connect (OIDC) or OAuth 2.0 Authorization Server Metadata (RFC 8414) discovery URLs.",
+     "check": "WEB-OK",
+     "check_fp": "09a48a7598"
+    },
+    {
+     "text": "SigV4 and API keys.",
+     "type": "fact",
+     "source": "dg-overview",
+     "section": "Overview of Amazon Bedrock AgentCore Identity",
+     "quote": "enabling seamless integration with AWS and third-party services through Sigv4, standardized OAuth 2.0 flows, and API keys.",
+     "check": "WEB-OK",
+     "check_fp": "adf2ce91b1"
+    }
+   ]
+  },
+  {
+   "id": "identifier",
+   "group": "Who is being identified?",
+   "property": "Identifier",
+   "short": "Workload ARN inside AWS; client ID outside",
+   "answer": "Partly. Each agent gets a workload identity with a unique name and ARN, but that identity is used inside AWS: the workload access token is opaque and only works with AgentCore services. An outside resource server sees the OAuth client ID registered with its own authorization server (or an API key), which the developer configures in a credential provider and which several workload identities can share. The inbound authorizer at Runtime or Gateway checks the caller's client_id in its JWT.",
+   "rating": "yellow",
+   "coverage": "default",
+   "requirement": "none",
+   "rating_reason": "Yellow: the receiving service sees a client application ID (same as MCP Authorization); the per-agent workload ARN stays inside AWS.",
+   "claims": [
+    {
+     "text": "Unique workload identity per agent.",
+     "type": "fact",
+     "source": "dg-features",
+     "section": "Centralized agent identity management",
+     "quote": "Each agent receives a unique identity with associated metadata (such as name, ARN, OAuth return URLs, created time, last updated time) that can be managed centrally across your organization.",
+     "check": "WEB-OK",
+     "check_fp": "2374a581f6"
+    },
+    {
+     "text": "The agent identity token does not reach outside services.",
+     "type": "fact",
+     "source": "dg-wat",
+     "section": "What is a workload access token?",
+     "quote": "Workload access tokens are exclusively for accessing AWS first-party AgentCore services and cannot be used for external services",
+     "check": "WEB-OK",
+     "check_fp": "c11911327d"
+    },
+    {
+     "text": "Several workloads can use one credential provider.",
+     "type": "fact",
+     "source": "dg-scope",
+     "section": "Scope down access to credential providers by workload identity",
+     "quote": "The service does not enforce additional binding between workload identities and credential providers in the same account.",
+     "check": "WEB-OK",
+     "check_fp": "95c48fb1a2"
+    },
+    {
+     "text": "Inbound authorizer checks client IDs.",
+     "type": "fact",
+     "source": "api-control",
+     "section": "CustomJWTAuthorizerConfiguration (allowedClients)",
+     "quote": "Represents individual client IDs that are validated in the incoming JWT token validation process.",
+     "check": "OK",
+     "check_fp": "85bc76c059"
+    }
+   ]
+  },
+  {
+   "id": "instance_identifier",
+   "group": "Who is being identified?",
+   "property": "Agent instance identifier",
+   "short": "No",
+   "answer": "No. A workload identity represents a logical application or workload, independent of the hardware or infrastructure it runs on, so every running copy of an agent shares it. Nothing in what an outside service or the inbound authorizer receives identifies a specific running instance or session of the agent.",
+   "rating": "red",
+   "coverage": "none",
+   "requirement": "none",
+   "rating_reason": "Red: no per-instance identifier (same as MCP Authorization, Web Bot Auth and TAP).",
+   "claims": [
+    {
+     "text": "Workload identity is logical, not per instance.",
+     "type": "fact",
+     "source": "dg-terms",
+     "section": "AgentCore Identity terminology (Workload identity)",
+     "quote": "The underlying technical implementation for agent identities, representing a logical application or workload that is independent of specific hardware or infrastructure.",
+     "check": "WEB-OK",
+     "check_fp": "f285abcb8b"
+    },
+    {
+     "text": "Unique per account, not per running copy.",
+     "type": "fact",
+     "source": "api-control",
+     "section": "CreateWorkloadIdentityRequest (name)",
+     "quote": "The name of the workload identity. The name must be unique within your account.",
+     "check": "OK",
+     "check_fp": "9a4be8d006"
+    },
+    {
+     "text": "Searched these pages and the API models for instance, session or replica identifiers sent to resource servers. None is defined.",
+     "type": "silent",
+     "source": "dg-features",
+     "section": "Features; Terminology; Get workload access token; Inbound JWT authorizer",
+     "quote": ""
+    }
+   ]
+  },
+  {
+   "id": "acting_for",
+   "group": "Who is being identified?",
+   "property": "Acting for (authority)",
+   "short": "Optional: OBO token carries user; else outside",
+   "answer": "Partly. In the On-Behalf-Of mode, AgentCore exchanges the user's incoming token at the customer's identity provider for a downstream token that, per AWS, carries both the agent's and the user's identity; the identity provider decides its contents. In three-legged flows the token belongs to the user at the resource's own authorization server, and in machine-to-machine and API-key flows there is no user. Inside AWS, the workload access token binds agent and user (from a verified JWT, or an unverified userId string).",
+   "rating": "yellow",
+   "coverage": "optional",
+   "requirement": "none",
+   "rating_reason": "Yellow: user identity reaches the service only in some modes, and its form is set by the outside identity provider (TAP's optional consumer object is also yellow).",
+   "claims": [
+    {
+     "text": "OBO tokens carry user and agent.",
+     "type": "fact",
+     "source": "dg-obo",
+     "section": "On-behalf-of token exchange with AgentCore Identity",
+     "quote": "The exchanged token carries both the agent's own identity and the original caller's identity, giving resource servers the signals they need to enforce fine-grained, zero-trust authorization at every hop.",
+     "check": "WEB-OK",
+     "check_fp": "a664a5009a"
+    },
+    {
+     "text": "The IdP decides.",
+     "type": "fact",
+     "source": "dg-obo",
+     "section": "How on-behalf-of token exchange works",
+     "quote": "The authorization server makes the final authorization decision, including whether to grant the requested scopes and whether to permit the delegation.",
+     "check": "WEB-OK",
+     "check_fp": "9ba7ca6fca"
+    },
+    {
+     "text": "Agent and user bound inside AWS.",
+     "type": "fact",
+     "source": "api-data",
+     "section": "GetWorkloadAccessTokenForJWT (workloadAccessToken)",
+     "quote": "An opaque token representing the identity of both the workload and the user.",
+     "check": "OK",
+     "check_fp": "c338171c48"
+    },
+    {
+     "text": "userId path is unverified.",
+     "type": "fact",
+     "source": "dg-wat",
+     "section": "Pattern 2: UserId-based identification",
+     "quote": "The platform treats the userId as an opaque string and cannot verify it against an authenticated end-user identity.",
+     "check": "WEB-OK",
+     "check_fp": "42b9fecd15"
+    }
+   ]
+  },
+  {
+   "id": "credential_type",
+   "group": "Credential and validity",
+   "property": "Credential type",
+   "short": "OAuth bearer token, API key or SigV4",
+   "answer": "Whatever the target expects, fetched by AgentCore: an OAuth 2.0 access token (normally a bearer token, usable by whoever holds it) or an API key for outside resource servers, and AWS SigV4 signatures for AWS services. AgentCore Runtime and Gateway accept either a JWT bearer token or SigV4 per endpoint, not both at once. AgentCore defines no proof-of-possession binding for the tokens it hands to agents, and API keys are shared secrets.",
+   "rating": "green",
+   "coverage": "default",
+   "requirement": "none",
+   "rating_reason": "Green: a defined credential on every request that the receiving service can verify (same as MCP Authorization); the answer notes bearer tokens and API keys.",
+   "claims": [
+    {
+     "text": "Agents present vault tokens.",
+     "type": "fact",
+     "source": "dg-oauth",
+     "section": "Obtain OAuth 2.0 access token",
+     "quote": "Once the token is available in the AgentCore Identity vault, authorized agents can retrieve it and use it to authorize calls to resource servers.",
+     "check": "WEB-OK",
+     "check_fp": "668ac9d845"
+    },
+    {
+     "text": "API keys.",
+     "type": "fact",
+     "source": "api-data",
+     "section": "GetResourceApiKey (apiKey)",
+     "quote": "The API key associated with the resource requested.",
+     "check": "OK",
+     "check_fp": "a16ad9eb23"
+    },
+    {
+     "text": "Inbound JWT bearer tokens.",
+     "type": "fact",
+     "source": "dg-inbound",
+     "section": "Configure an Inbound Authorizer",
+     "quote": "to accept JWT bearer tokens by providing an authorizer configuration during agent or gateway creation.",
+     "check": "WEB-OK",
+     "check_fp": "43d0afc8b5"
+    },
+    {
+     "text": "Searched these pages and the API models for proof of possession, DPoP, mTLS or sender-constrained tokens. None is described.",
+     "type": "silent",
+     "source": "dg-oauth",
+     "section": "Obtain OAuth 2.0 access token; Features; OBO token exchange",
+     "quote": ""
+    }
+   ]
+  },
+  {
+   "id": "credential_lifetime",
+   "group": "Credential and validity",
+   "property": "Credential lifetime",
+   "short": "Set by outside providers, no limit",
+   "answer": "Not set by AgentCore. Outside providers decide how long their access tokens last (AWS notes they are often 1 to 2 hours, with refresh tokens of about 30 days), and AgentCore refreshes them automatically from the vault. The inbound authorizer checks expiry on JWTs it receives, but AgentCore sets no maximum lifetime for any credential.",
+   "rating": "red",
+   "coverage": "none",
+   "requirement": "none",
+   "rating_reason": "Red: no lifetime is specified by the service; the typical figures are a description of providers, not a rule (MCP Authorization is yellow because it at least recommends short-lived tokens).",
+   "claims": [
+    {
+     "text": "Typical lifetimes, set by providers.",
+     "type": "fact",
+     "source": "dg-oauth",
+     "section": "Automatic refresh token storage and usage",
+     "quote": "Refresh tokens typically have longer lifespans than access tokens, with a default validity period of approximately 30 days compared to the shorter lifespan of access tokens (often 1-2 hours).",
+     "check": "WEB-OK",
+     "check_fp": "ff05be10b1"
+    },
+    {
+     "text": "Expiry is checked inbound.",
+     "type": "fact",
+     "source": "dg-features",
+     "section": "Request verification security",
+     "quote": "The service implements validation of all requests, including token signature verification, expiration checks, and scope validation.",
+     "check": "WEB-OK",
+     "check_fp": "dc6a24b483"
+    },
+    {
+     "text": "Searched these pages and the API models for a maximum token lifetime. None is set by AgentCore.",
+     "type": "silent",
+     "source": "dg-oauth",
+     "section": "Obtain OAuth 2.0 access token; Features; Inbound JWT authorizer",
+     "quote": ""
+    }
+   ]
+  },
+  {
+   "id": "validity",
+   "group": "Credential and validity",
+   "property": "Validity (credential validation)",
+   "short": "Yes: inbound JWT checks; outside APIs check own",
+   "answer": "Yes. At AgentCore Runtime and Gateway, the inbound authorizer fetches the identity provider's public keys through the configured discovery URL and validates the JWT's signature, expiry and, as configured, audience, client ID, scopes and required claims; no prior onboarding of the caller is needed. An outside resource server validates the token or key it issued itself, as it would for any client.",
+   "rating": "green",
+   "coverage": "default",
+   "requirement": "none",
+   "rating_reason": "Green: validation against the identity provider's published keys with expiry checks (same as MCP Authorization).",
+   "claims": [
+    {
+     "text": "Keys from discovery URL.",
+     "type": "fact",
+     "source": "dg-inbound",
+     "section": "Configure inbound JWT authorizer",
+     "quote": "When AgentCore Runtime or AgentCore Gateway receives an inbound request, the authorizer will use the configured discovery URL to fetch the public keys and authorization server endpoint to perform the JWT validation.",
+     "check": "WEB-OK",
+     "check_fp": "3de11cb7d1"
+    },
+    {
+     "text": "Signature, expiry, scope.",
+     "type": "fact",
+     "source": "dg-features",
+     "section": "Request verification security",
+     "quote": "The service implements validation of all requests, including token signature verification, expiration checks, and scope validation.",
+     "check": "WEB-OK",
+     "check_fp": "dc6a24b483"
+    },
+    {
+     "text": "No prior onboarding.",
+     "type": "fact",
+     "source": "dg-inbound",
+     "section": "Configure an Inbound Authorizer",
+     "quote": "It allows AgentCore Identity to dynamically accept tokens issued by your identity provider without explicit onboarding.",
+     "check": "WEB-OK",
+     "check_fp": "7a1df57fc3"
+    }
+   ]
+  },
+  {
+   "id": "authentication",
+   "group": "Authentication and authorization",
+   "property": "Authentication of the agent or user",
+   "short": "No, services check tokens issued elsewhere",
+   "answer": "No. Outside resource servers check a token their own authorization server issued (or an API key), and the inbound authorizer checks a JWT issued by the caller's identity provider; users sign in there, not at the service. With SigV4, AWS verifies the calling IAM principal, which all copies of an agent share. The agent's own workload identity is proven only to AgentCore, through IAM and the workload access token.",
+   "rating": "red",
+   "coverage": "outside",
+   "requirement": "none",
+   "rating_reason": "Red: the receiving service checks a token issued elsewhere or a shared IAM principal (same as MCP Authorization).",
+   "claims": [
+    {
+     "text": "Inbound tokens come from an outside IdP.",
+     "type": "fact",
+     "source": "dg-wat",
+     "section": "How Runtime and Gateway automatically obtain tokens",
+     "quote": "Runtime validates the inbound identity provider OAuth token (issuer, signature)",
+     "check": "WEB-OK",
+     "check_fp": "17e5ae1f0c"
+    },
+    {
+     "text": "Agent proof stays inside AWS.",
+     "type": "fact",
+     "source": "dg-wat",
+     "section": "What is a workload access token?",
+     "quote": "Workload access tokens are exclusively for accessing AWS first-party AgentCore services and cannot be used for external services",
+     "check": "WEB-OK",
+     "check_fp": "c11911327d"
+    },
+    {
+     "text": "In the OAuth client credentials grant the agent authenticates with its client credentials to the provider's authorization server, which then issues a token the resource server checks (inference from how the client credentials grant works; AgentCore describes this loosely as authenticating with resource servers).",
+     "type": "inference",
+     "source": "dg-features",
+     "section": "OAuth 2.0 flow support",
+     "quote": "For 2LO flows, agents can authenticate themselves directly with resource servers without user interaction",
+     "check": "WEB-OK",
+     "check_fp": "72cef5237d"
+    }
+   ]
+  },
+  {
+   "id": "authorization",
+   "group": "Authentication and authorization",
+   "property": "Scoped authorization",
+   "short": "Yes: OAuth scopes and inbound rules",
+   "answer": "Yes. Agents request OAuth scopes for each downstream token, and the outside resource server enforces them. The inbound authorizer can require allowed scopes, clients, audiences and custom claim values, and can restrict which workloads in the request's identity chain may call a Runtime target. Inside AWS, IAM policies decide which workload identities can use which credential providers. Per-action limits (e.g. amounts) are not defined.",
+   "rating": "green",
+   "coverage": "default",
+   "requirement": "none",
+   "rating_reason": "Green: scoped permissions the receiving service can enforce are part of the normal flow (same as MCP Authorization).",
+   "claims": [
+    {
+     "text": "Scopes per token request.",
+     "type": "fact",
+     "source": "api-data",
+     "section": "GetResourceOauth2Token (scopes)",
+     "quote": "The OAuth scopes being requested.",
+     "check": "OK",
+     "check_fp": "4aed77b063"
+    },
+    {
+     "text": "Inbound scope rule.",
+     "type": "fact",
+     "source": "dg-inbound",
+     "section": "Configure an Inbound Authorizer",
+     "quote": "If configured, at least one scope value in the incoming token must match one of the configured values.",
+     "check": "WEB-OK",
+     "check_fp": "f3badd2a67"
+    },
+    {
+     "text": "Workload chain restriction.",
+     "type": "fact",
+     "source": "api-control",
+     "section": "CustomJWTAuthorizerConfiguration (allowedWorkloadConfiguration)",
+     "quote": "The configuration that restricts which workloads in the request's identity chain are allowed to invoke the target, identified by their hosting environments and workload identities.",
+     "check": "OK",
+     "check_fp": "ac714c7860"
+    },
+    {
+     "text": "IAM controls credential access.",
+     "type": "fact",
+     "source": "dg-scope",
+     "section": "Scope down access to credential providers by workload identity",
+     "quote": "You can use IAM policies to control which workload identities have access to specific credential providers.",
+     "check": "WEB-OK",
+     "check_fp": "901c3a3935"
+    }
+   ]
+  },
+  {
+   "id": "human_approval",
+   "group": "Authentication and authorization",
+   "property": "Human approval",
+   "short": "In three-legged flows only",
+   "answer": "Partly. In the three-legged (3LO) authorization code flow, the user must open an authorization URL and consent at the outside provider before a token exists, and a hosted consent portal can gather this consent. Machine-to-machine flows, API keys and On-Behalf-Of exchange need no new consent, and stored refresh tokens let the agent continue without asking again.",
+   "rating": "yellow",
+   "coverage": "optional",
+   "requirement": "none",
+   "rating_reason": "Yellow: user approval is defined only for one of several flows; MCP Authorization is green because user authorization is its main flow.",
+   "claims": [
+    {
+     "text": "Consent in 3LO.",
+     "type": "fact",
+     "source": "dg-terms",
+     "section": "AgentCore Identity terminology (3LO)",
+     "quote": "Agents use 3LO when they need explicit user permission to access user-specific data from external services like Google Calendar or Salesforce.",
+     "check": "WEB-OK",
+     "check_fp": "41d2194c7e"
+    },
+    {
+     "text": "Consent portal.",
+     "type": "fact",
+     "source": "dg-consent",
+     "section": "Configure a consent portal",
+     "quote": "A consent portal is a hosted, AWS-managed portal that authenticates your end users to an OpenID Connect (OIDC) identity provider (IdP) and gathers their consent before your agent accesses a downstream resource on their behalf.",
+     "check": "WEB-OK",
+     "check_fp": "b5bb4567b6"
+    },
+    {
+     "text": "No consent in OBO.",
+     "type": "fact",
+     "source": "dg-obo",
+     "section": "On-behalf-of token exchange with AgentCore Identity",
+     "quote": "your agents can access protected resources on behalf of authenticated users without triggering additional consent flows.",
+     "check": "WEB-OK",
+     "check_fp": "c88292c098"
+    },
+    {
+     "text": "Refresh skips consent.",
+     "type": "fact",
+     "source": "dg-oauth",
+     "section": "Automatic refresh token storage and usage",
+     "quote": "If a valid refresh token is stored, AgentCore skips the user federation flow and directly returns a new access token",
+     "check": "WEB-OK",
+     "check_fp": "d65ec25b00"
+    }
+   ]
+  },
+  {
+   "id": "trust",
+   "group": "Trust",
+   "property": "Trust (who vouches for the agent)",
+   "short": "The service's own authorization server or IdP",
+   "answer": "The receiving service's own authorization server or chosen identity provider. An outside resource server trusts the token because its own authorization server issued it to a registered client, after user consent where needed. At AgentCore Runtime and Gateway, the owner names the identity provider through a discovery URL and can limit accepted clients and claims. AWS itself does not vouch for agents to outside services.",
+   "rating": "green",
+   "coverage": "default",
+   "requirement": "none",
+   "rating_reason": "Green: a named party (the service's authorization server or configured identity provider) stands behind every accepted token (same as MCP Authorization).",
+   "claims": [
+    {
+     "text": "Owner names the IdP.",
+     "type": "fact",
+     "source": "dg-inbound",
+     "section": "Configure an Inbound Authorizer",
+     "quote": "A discovery URL is a specific web address that AgentCore Identity can use to find information about the authentication endpoint details.",
+     "check": "WEB-OK",
+     "check_fp": "541ae78d8f"
+    },
+    {
+     "text": "Allowed clients.",
+     "type": "fact",
+     "source": "api-control",
+     "section": "CustomJWTAuthorizerConfiguration (allowedClients)",
+     "quote": "Represents individual client IDs that are validated in the incoming JWT token validation process.",
+     "check": "OK",
+     "check_fp": "85bc76c059"
+    },
+    {
+     "text": "Outside AS decides.",
+     "type": "fact",
+     "source": "dg-obo",
+     "section": "How on-behalf-of token exchange works",
+     "quote": "The authorization server makes the final authorization decision, including whether to grant the requested scopes and whether to permit the delegation.",
+     "check": "WEB-OK",
+     "check_fp": "9ba7ca6fca"
+    }
+   ]
+  },
+  {
+   "id": "revocation",
+   "group": "Response and accountability",
+   "property": "Revocation",
+   "short": "Not defined; revoke at the provider",
+   "answer": "Not defined for receiving services. Tokens are revoked at the outside provider, and AWS states that AgentCore cannot detect such revocation; a token already handed to an agent keeps working until the provider rejects or expires it. Within AgentCore, an administrator can delete a workload identity or credential provider, or force reauthentication (which clears stored refresh tokens), so the agent cannot obtain new credentials.",
+   "rating": "red",
+   "coverage": "outside",
+   "requirement": "none",
+   "rating_reason": "Red: revocation happens outside the service at each provider (same as MCP Authorization relying on RFC 7009).",
+   "claims": [
+    {
+     "text": "Revocation is at the provider.",
+     "type": "fact",
+     "source": "dg-oauth",
+     "section": "Automatic refresh token storage and usage",
+     "quote": "Tokens can be revoked by customers on the federated provider side, which AgentCore cannot detect.",
+     "check": "WEB-OK",
+     "check_fp": "8fe578c666"
+    },
+    {
+     "text": "Clearing stored refresh tokens.",
+     "type": "fact",
+     "source": "dg-oauth",
+     "section": "Automatic refresh token storage and usage",
+     "quote": "To clear stored refresh tokens and force users to reauthenticate, set forceAuthentication=true when calling GetResourceOauth2Token.",
+     "check": "WEB-OK",
+     "check_fp": "898f91c6a4"
+    },
+    {
+     "text": "Workload identities can be deleted.",
+     "type": "fact",
+     "source": "api-control",
+     "section": "DeleteWorkloadIdentity",
+     "quote": "Deletes a workload identity.",
+     "check": "OK",
+     "check_fp": "f97aad6f0e"
+    }
+   ]
+  },
+  {
+   "id": "contact_escalation",
+   "group": "Response and accountability",
+   "property": "Contact and escalation",
+   "short": "No",
+   "answer": "No. Nothing that reaches a resource server names a contact for the agent's operator. Workload identities carry a name, ARN, return URLs and optional tags, none of which is a contact field, and they are visible only inside the AWS account.",
+   "rating": "red",
+   "coverage": "none",
+   "requirement": "none",
+   "rating_reason": "Red: no contact or escalation channel (same as MCP Authorization, Web Bot Auth and TAP).",
+   "claims": [
+    {
+     "text": "Metadata has no contact field.",
+     "type": "fact",
+     "source": "dg-features",
+     "section": "Centralized agent identity management",
+     "quote": "Each agent receives a unique identity with associated metadata (such as name, ARN, OAuth return URLs, created time, last updated time) that can be managed centrally across your organization.",
+     "check": "WEB-OK",
+     "check_fp": "2374a581f6"
+    },
+    {
+     "text": "Searched for contact, owner, abuse or security fields. None is defined.",
+     "type": "silent",
+     "source": "dg-features",
+     "section": "Features; Terminology; API models (CreateWorkloadIdentity, credential providers)",
+     "quote": ""
+    }
+   ]
+  },
+  {
+   "id": "cross_party_signalling",
+   "group": "Monitoring and provenance",
+   "property": "Cross-party signalling",
+   "short": "No",
+   "answer": "No. AgentCore logs operations for the account owner's monitoring, but defines no way for one resource server to warn others about a misbehaving agent.",
+   "rating": "red",
+   "coverage": "none",
+   "requirement": "none",
+   "rating_reason": "Red: not addressed (same as the calibration examples).",
+   "claims": [
+    {
+     "text": "Logging is for the account owner.",
+     "type": "fact",
+     "source": "dg-features",
+     "section": "Request verification security",
+     "quote": "All operations are logged with detailed context for security monitoring and compliance reporting, providing visibility into agent activities.",
+     "check": "WEB-OK",
+     "check_fp": "798a6b4938"
+    },
+    {
+     "text": "Searched for shared signals, reputation or abuse reporting between services. None is defined.",
+     "type": "silent",
+     "source": "dg-features",
+     "section": "Features; Terminology; Inbound JWT authorizer; release notes",
+     "quote": ""
+    }
+   ]
+  },
+  {
+   "id": "model_identity",
+   "group": "Monitoring and provenance",
+   "property": "Model identity",
+   "short": "No",
+   "answer": "No. Workload identities and the tokens AgentCore fetches say nothing about which AI model an agent uses; AgentCore works with any model and framework.",
+   "rating": "red",
+   "coverage": "none",
+   "requirement": "none",
+   "rating_reason": "Red: nothing identifies the model.",
+   "claims": [
+    {
+     "text": "Searched for model, version or attestation fields in workload identities, workload access tokens and credential requests. None is defined.",
+     "type": "silent",
+     "source": "dg-terms",
+     "section": "Terminology; Features; API models",
+     "quote": ""
+    }
+   ]
+  }
+ ],
+ "goals_reading": {
+  "access_control": "Outside services enforce the OAuth scopes in tokens their own authorization servers issued; AgentCore endpoints can require specific issuers, audiences, clients, scopes, claims and calling workloads. Inside AWS, IAM decides which agent may obtain which credential.",
+  "incident_response": "Access is cut at each outside provider; AgentCore cannot detect that revocation, but deleting a workload identity or credential provider, or forcing reauthentication, stops the agent from obtaining new credentials. Granularity is a whole workload identity, not an instance.",
+  "accountability": "Within the AWS account, operations are logged against the workload identity and user. An outside service can trace an action only to the OAuth client and, in user-delegated or On-Behalf-Of flows, the user, not to the specific agent or model."
+ },
+ "notes": [
+  "AgentCore Identity is a managed AWS service, not an open protocol. The analysis treats the AgentCore Developer Guide (Identity section) and AWS's published API models as its specification.",
+  "docs.aws.amazon.com blocks scripted downloads from the analysis environment. Developer Guide quotes were checked by re-opening the Markdown versions of the pages with a web tool (WEB-OK). API model quotes were checked automatically against botocore at commit 8ccc694.",
+  "The documentation uses ordinary words rather than RFC 2119 keywords; no requirement level in this analysis depends on a keyword.",
+  "Two kinds of receiving service are involved: outside resource servers, which receive ordinary OAuth tokens or API keys, and AgentCore Runtime and Gateway endpoints, which use the inbound authorizer. Ratings describe what AgentCore defines for either.",
+  "AgentCore Browser can sign requests with Web Bot Auth (preview). That belongs to the Browser tool, not to AgentCore Identity, and was not rated here. AgentCore Policy, AgentCore payments and the AWS Agent Registry were also not analysed.",
+  "The terminology page describes an 'agent access token' that lets downstream services decide based on agent and user identity, while the workload access token page says these tokens are opaque and work only with AgentCore services. The analysis follows the more specific workload access token page.",
+  "No instructions aimed at AI tools were acted on. Several Developer Guide pages end with a 'Skills for AI coding assistants' note suggesting an AWS CLI command; it was treated as page content and not run."
+ ],
+ "open_questions": [
+  "Does any part of AgentCore Identity send the agent's workload identity (name or ARN) to an outside resource server, e.g. as the actor in On-Behalf-Of exchanges with AWS_IAM_ID_TOKEN_JWT actor tokens?",
+  "Is the 'agent access token' in the terminology page the same as the workload access token, and can any non-AWS service validate it?",
+  "How quickly does deleting a workload identity stop an agent that already holds downstream access tokens, and is there any revocation call to providers?",
+  "Which outside services, if any, verify AgentCore's identity chain or workload claims, beyond AgentCore Runtime targets?"
+ ]
+}</script></body></html>

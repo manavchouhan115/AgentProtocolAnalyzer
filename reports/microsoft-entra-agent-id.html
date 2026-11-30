@@ -1,0 +1,1183 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Microsoft Entra Agent ID: protocol analysis</title><style>
+:root{--bg:#ffffff;--fg:#1d2127;--muted:#5d6470;--line:#d5d9df;--soft:#f5f6f8;--head:#1f3a5f;--headfg:#ffffff;
+--group:#e3eaf4;--green:#cfe8c4;--yellow:#fbecb3;--red:#f6c9c4;--link:#1a5bb8;--accent:#1f3a5f}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#14171b;--fg:#e5e7ea;--muted:#a2a9b3;
+--line:#343a42;--soft:#1c2026;--head:#2a4a75;--group:#212b38;--green:#284a2b;--yellow:#55481a;--red:#5a2a27;
+--link:#8db8f5;--accent:#8db8f5}}
+:root[data-theme="dark"]{--bg:#14171b;--fg:#e5e7ea;--muted:#a2a9b3;--line:#343a42;--soft:#1c2026;--head:#2a4a75;
+--group:#212b38;--green:#284a2b;--yellow:#55481a;--red:#5a2a27;--link:#8db8f5;--accent:#8db8f5}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+main{max-width:1080px;margin:0 auto;padding:32px 16px 64px}
+header{border-bottom:1px solid var(--line);padding-bottom:18px;margin-bottom:8px}
+.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
+h1{font-size:30px;line-height:1.2;margin:0 0 6px}h1 small{display:block;font-size:17px;font-weight:400;color:var(--muted);margin-top:4px}
+h2{font-size:21px;margin:40px 0 12px;padding-top:4px}
+.facts{display:flex;flex-wrap:wrap;gap:8px 18px;margin:14px 0 0;padding:0;list-style:none;font-size:14px;color:var(--muted)}
+.facts b{color:var(--fg);font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0}.chip{font-size:12.5px;padding:2px 9px;border-radius:12px;
+border:1px solid var(--line);background:var(--soft)}.chip b{font-weight:600}
+.review{display:inline-block;font-size:12.5px;font-weight:600;padding:2px 9px;border-radius:12px;margin-top:10px}
+.review.draft{background:var(--yellow)}.review.reviewed{background:var(--green)}
+nav{font-size:14px;margin:14px 0 0;display:flex;flex-wrap:wrap;gap:6px 14px}nav a{color:var(--link);text-decoration:none}
+a{color:var(--link)}p{margin:0 0 12px;max-width:760px}
+ol.steps{padding-left:22px;max-width:780px}ol.steps li{margin:6px 0;padding-left:4px}
+.wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:15px}
+th,td{border:1px solid var(--line);padding:9px 11px;vertical-align:top;text-align:left}
+th{background:var(--head);color:var(--headfg);font-weight:600}
+tr.group td{background:var(--group);font-weight:700;font-size:14px;letter-spacing:.02em}
+td.prop{width:27%;font-weight:600}td.prop .q{display:block;font-weight:400;font-size:13px;color:var(--muted);margin-top:3px}
+td.green{background:var(--green)}td.yellow{background:var(--yellow)}td.red{background:var(--red)}
+.badge{display:inline-block;font-size:12px;font-weight:700;padding:1px 7px;border-radius:10px;margin-bottom:5px;
+border:1px solid currentColor;opacity:.85}
+.meta{font-size:13px;color:var(--fg);opacity:.8;margin-top:7px}
+details{margin-top:8px}summary{cursor:pointer;font-size:13px;color:var(--fg);opacity:.85}
+.claim{font-size:13px;margin:8px 0 0}.claim blockquote{margin:4px 0 0;padding:6px 9px;background:var(--soft);
+border-left:3px solid var(--line);color:var(--fg)}.claim .chk{font-size:11.5px;opacity:.75}.claim .bad{color:#b3261e;opacity:1;font-weight:700}
+.legend{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;margin:6px 0}.legend span{padding:2px 9px;border-radius:3px}
+.goals{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.goal{border:1px solid var(--line);border-radius:6px;padding:12px 14px;background:var(--soft)}
+.goal h3{margin:0 0 4px;font-size:16px}.goal .def{font-size:13px;color:var(--muted);margin-bottom:6px}
+ul.plain{padding-left:20px;max-width:820px}ul.plain li{margin:4px 0}
+.about{font-size:14px;color:var(--muted);border-top:1px solid var(--line);margin-top:44px;padding-top:16px}
+.about p{max-width:none}
+@media (max-width:640px){h1{font-size:25px}td.prop{width:auto}th,td{padding:7px 8px}table{font-size:14px}}
+@media print{nav,details summary{display:none}details{display:block}details>*{display:block}}
+</style></head><body><main><header><p class="kicker">Protocol analysis</p><h1>Microsoft Entra Agent ID<small>Microsoft Entra Agent ID (Microsoft agent identity platform)</small></h1><ul class="facts"><li><b>Specification:</b> Microsoft Learn Agent ID documentation, MicrosoftDocs/entra-docs commit 9a99e0c</li><li><b>Date:</b> 2026-11-29 (commit); pages dated 2026-04 to 2026-11</li><li><b>Maintainer:</b> Microsoft (vendor product documentation)</li><li><b>Analysed:</b> 2026-11-30</li><li><b>Version note:</b> Commit 9a99e0c (2026-11-29) was the latest commit when checked on 2026-11-30. The documentation changes often and has no version number; several features are marked preview.</li></ul><div class=chips><span class="chip"><b>Category:</b> Agent authorization</span><span class="chip"><b>Also:</b> Workload identity</span><span class="chip"><b>Also:</b> Discovery registry</span><span class="chip"><b>Mechanism:</b> Bearer token</span><span class="chip"><b>Venue:</b> Vendor</span><span class="chip"><b>Maturity:</b> Stable</span><span class="chip"><b>Openness:</b> Vendor terms</span></div><span class="review draft">Draft: not yet reviewed by a person</span><nav><a href="#summary">Summary</a><a href="#how">How it works</a><a href="#glance">At a glance</a><a href="#goals">Against the goals</a><a href="#analysis">Full analysis</a><a href="#sources">Sources</a><a href="#about">About this analysis</a></nav></header><h2 id="summary">Summary</h2><p>Microsoft Entra Agent ID extends Microsoft&#x27;s identity service, Entra ID, to AI agents. Organisations deploying agents need each one to have its own account that can be granted access, monitored, disabled and tied to a responsible person, instead of reusing a user&#x27;s account or a generic application identity. It is aimed at enterprises running agents on Microsoft platforms (e.g. Copilot Studio, Foundry) or elsewhere (e.g. AWS Bedrock, n8n). It is a Microsoft product, documented on Microsoft Learn and generally available, with some parts still in preview and its security features licensed through Microsoft Agent 365.</p><p>Each agent gets an agent identity, created from a blueprint that holds its credentials and settings. The agent proves itself to Entra, which issues standard OAuth access tokens: for a signed-in user (the user is the token&#x27;s subject and the agent its actor) or for the agent acting on its own. The API receiving a request validates the token as it would any Entra token and sees the agent&#x27;s ID, the user, the tenant and the granted scopes or roles. Administrators can disable a single agent, apply Conditional Access and see risk reports. The token is a bearer token, the API does not authenticate the agent itself, revocation stops new tokens rather than existing ones, and nothing identifies the AI model.</p><h2 id="how">How it works</h2><ol class="steps"><li>An administrator or a platform creates an agent identity blueprint in the organisation&#x27;s Entra tenant (with credentials such as a federated identity credential or certificate), and from it one or more agent identities, each with at least one sponsor.</li><li>Permissions are granted: a user consents (or an administrator approves) delegated permissions after seeing a consent page, or an administrator grants application permissions for autonomous work.</li><li>At run time the agent obtains a token from Entra ID: with the On-Behalf-Of flow for a signed-in user, with authorization code and PKCE for a local agent, or with client credentials (through blueprint impersonation) when acting on its own.</li><li>Entra issues an access token for the target API. It names the agent identity (azp), the subject (the user or the agent), the tenant, the scopes or roles, and agent-specific claims.</li><li>The agent sends the token as a bearer token. The API validates signature, issuer, audience, lifetime, tenant and permissions, and can log the agent and blueprint IDs.</li><li>If something goes wrong, an administrator, owner or sponsor can disable the agent identity or blueprint, or Conditional Access can block it, so it receives no new tokens.</li></ol><h2 id="glance">At a glance</h2><div class="legend"><span style="background:var(--green)">Addressed</span><span style="background:var(--yellow)">Partly addressed</span><span style="background:var(--red)">Not addressed (may be out of scope by design)</span></div><div class="wrap"><table><thead><tr><th>Property</th><th>Microsoft Entra Agent ID</th></tr></thead><tbody><tr class="group"><td colspan="2">What is it?</td></tr><tr><td class="prop">Summary</td><td class="">Entra-issued OAuth tokens that name each AI agent</td></tr><tr><td class="prop">Use cases</td><td class="">Enterprise agents calling Microsoft and custom APIs</td></tr><tr><td class="prop">Parties involved</td><td class="">Agent identity, blueprint, Entra ID, resource API, people</td></tr><tr><td class="prop">Status and adoption</td><td class="green">Generally available; some modes in preview</td></tr><tr><td class="prop">Building blocks</td><td class="">OAuth 2.0, OIDC, JWT, OBO, PKCE, CIMD</td></tr><tr class="group"><td colspan="2">Who is being identified?</td></tr><tr><td class="prop">Identifier</td><td class="green">Per-agent Entra client ID and object ID</td></tr><tr><td class="prop">Agent instance identifier</td><td class="yellow">Per deployed agent in multi-instance mode</td></tr><tr><td class="prop">Acting for (authority)</td><td class="green">Yes: user in delegated tokens, tenant always</td></tr><tr class="group"><td colspan="2">Credential and validity</td></tr><tr><td class="prop">Credential type</td><td class="green">Entra OAuth access token (bearer JWT)</td></tr><tr><td class="prop">Credential lifetime</td><td class="yellow">60-90 minutes by default, longer possible</td></tr><tr><td class="prop">Validity (credential validation)</td><td class="green">Yes, against Entra signing keys</td></tr><tr class="group"><td colspan="2">Authentication and authorization</td></tr><tr><td class="prop">Authentication of the agent or user</td><td class="red">No, the API checks an Entra token</td></tr><tr><td class="prop">Scoped authorization</td><td class="green">Yes: scopes and app roles in the token</td></tr><tr><td class="prop">Human approval</td><td class="green">Yes, consent before access</td></tr><tr class="group"><td colspan="2">Trust</td></tr><tr><td class="prop">Trust (who vouches for the agent)</td><td class="green">The organisation&#x27;s Entra tenant and its admins</td></tr><tr class="group"><td colspan="2">Response and accountability</td></tr><tr><td class="prop">Revocation</td><td class="yellow">Disable per agent; stops new tokens</td></tr><tr><td class="prop">Contact and escalation</td><td class="yellow">Required sponsor, but not in the token</td></tr><tr class="group"><td colspan="2">Monitoring and provenance</td></tr><tr><td class="prop">Cross-party signalling</td><td class="yellow">Tenant-wide risk signals (licensed add-on)</td></tr><tr><td class="prop">Model identity</td><td class="red">No</td></tr></tbody></table></div><h2 id="goals">Against the three goals</h2><div class="goals"><div class="goal"><h3>Access control</h3><div class="def">Goal: the agent can only reach the resources and perform the actions it is allowed to.</div>The API sees which agent identity is calling, for which user and tenant, with which scopes or roles, and can allow or refuse on that basis. Entra also blocks agents from high-privilege grants.</div><div class="goal"><h3>Incident response</h3><div class="def">Goal: if an agent causes harm, its access can be limited or stopped.</div>A single agent, or all agents from one blueprint, can be disabled or blocked by Conditional Access, which stops new tokens; tokens already issued keep working until they expire unless the API supports Continuous Access Evaluation. Risk detection is available as a licensed add-on.</div><div class="goal"><h3>Accountability</h3><div class="def">Goal: an action can be traced back to the parties responsible for it.</div>Each action can be traced to an individual agent identity, its blueprint, the user in delegated flows and the tenant, and every agent has a required sponsor recorded in the directory. The AI model is not identified.</div></div><h2>Not addressed</h2><ul class="plain"><li><b>Authentication of the agent or user:</b> No, the API checks an Entra token (handled outside the protocol)</li><li><b>Model identity:</b> No (not addressed by the specification)</li></ul><h2 id="analysis">Full analysis</h2><div class="legend"><span style="background:var(--green)">Addressed</span><span style="background:var(--yellow)">Partly addressed</span><span style="background:var(--red)">Not addressed (may be out of scope by design)</span></div><div class="wrap"><table><thead><tr><th>Property</th><th>Microsoft Entra Agent ID</th></tr></thead><tbody><tr class="group"><td colspan="2">What is it?</td></tr><tr><td class="prop">Summary<span class="q">In one sentence, what does the protocol do, for whom, and what does the receiving service get from it?</span></td><td class="">Microsoft&#x27;s extension of Entra ID that gives each AI agent its own directory identity, so an API receives an Entra-issued OAuth access token naming the agent, and in delegated flows the user it acts for, with the permissions granted to it.<details><summary>Evidence (3)</summary><div class="claim">What the product is. <i>Source states</i> <a href="https://learn.microsoft.com/en-us/entra/agent-id/what-is-microsoft-entra-agent-id">Microsoft Learn, What is Microsoft Entra Agent ID?</a>, What is Microsoft Entra Agent ID?. <span class="chk">(quote verified against the source)</span><blockquote>“Microsoft Entra Agent ID is an identity and security framework that extends Microsoft Entra capabilities to AI agents.”</blockquote></div><div class="claim">Agent identities obtain tokens from Entra ID. <i>Source states</i> <a href="https://learn.microsoft.com/en-us/entra/agent-id/agent-identities">Microsoft Learn, Agent identities in Microsoft Entra Agent ID</a>, Agent identities in Microsoft Entra Agent ID. <span class="chk">(quote verified against the source)</span><blockquote>“Request agent tokens from Microsoft Entra ID. The subject of the access token is the agent identity.”</blockquote></div><div class="claim">In delegated flows the token names the user and the agent. <i>Source states</i> <a href="https://learn.microsoft.com/en-us/entra/agent-id/agent-tokens">Microsoft Learn, Tokens in Microsoft agent identity platform</a>, Tokens in user delegation scenarios. <span class="chk">(quote verified against the source)</span><blockquote>“A downstream access token preserves the user&#x27;s identity as the subject and identifies the agent identity as the actor.”</blockquote></div></details></td></tr><tr><td class="prop">Use cases<span class="q">Where is it used and between whom? At which layer (HTTP header, token, message body)? Who can verify it (the service itself, a CDN, a gateway)?</span></td><td class="">Enterprise AI agents calling APIs inside an organisation: Microsoft Graph and Microsoft 365, Azure resources, custom APIs and MCP servers protected by Entra. Agents can run in the cloud or on a user&#x27;s device, act for a signed-in user or on their own, and can be built on Microsoft or other platforms (e.g. AWS Bedrock, n8n). The identity travels inside an OAuth access token in the HTTP Authorization header, and the receiving API validates it itself or with Microsoft libraries.<details><summary>Evidence (3)</summary><div class="claim">Works for agents from several platforms. <i>Source states</i> <a href="https://learn.microsoft.com/en-us/entra/agent-id/what-is-microsoft-entra-agent-id">Microsoft Learn, What is Microsoft Entra Agent ID?</a>, Agent identity platform. <span class="chk">(quote verified against the source)</span><blockquote>“Microsoft Entra Agent ID works with agents built on Microsoft and non-Microsoft platforms.”</blockquote></div><div class="claim">Local or hosted, for a user or as itself. <i>Source states</i> <a href="https://learn.microsoft.com/en-us/entra/agent-id/agent-oauth-protocols">Microsoft Learn, Choose an authentication protocol for an agent</a>, Choose an authentication protocol for an agent. <span class="chk">(quote verified against the source)</span><blockquote>“The right authentication protocol depends on where the agent runs and whose identity it uses to access a resource.”</blockquote></div><div class="claim">The receiving API validates the token and reads its claims. <i>Source states</i> <a href="https://learn.microsoft.com/en-us/entra/agent-id/agent-tokens">Microsoft Learn, Tokens in Microsoft agent identity platform</a>, Token validation. <span class="chk">(quote verified against the source)</span><blockquote>“resource servers that receive access tokens issued to agents need to parse the tokens to validate them and extract claims for authorization purposes.”</blockquote></div></details></td></tr><tr><td class="prop">Parties involved<span class="q">Which parties does the spec define, and what does each do? Use the spec&#x27;s own names and its &quot;Roles&quot;, &quot;Participants&quot; or &quot;Terminology&quot; section.</span></td><td class="">Agent identity: the agent&#x27;s own directory account, a special service principal. Agent identity blueprint: a template that holds the credentials and settings for one or more agent identities. Agent&#x27;s user account: an optional user account paired 1:1 with an agent identity. Microsoft Entra ID: the OAuth 2.0 and OpenID Connect service that issues tokens. Resource servers (APIs) that validate the tokens. People: the signed-in user in delegated flows, plus owners (technical), sponsors (business accountability) and managers.<details><summary>Evidence (5)</summary><div class="claim">Agent identity. <i>Source states</i> <a href="https://learn.microsoft.com/en-us/entra/agent-id/key-concepts">Microsoft Learn, Microsoft Entra Agent ID key concepts</a>, Agent identity. <span class="chk">(quote verified against the source)</span><blockquote>“An agent identity is the primary identity an AI agent uses to authenticate to systems and access resources.”</blockquote></div><div class="claim">Blueprint. <i>Source states</i> <a href="https://learn.microsoft.com/en-us/entra/agent-id/key-concepts">Microsoft Learn, Microsoft Entra Agent ID key concepts</a>, Agent identity blueprint. <span class="chk">(quote verified against the source)</span><blockquote>“An agent identity blueprint is an object in Microsoft Entra ID that defines authentication settings and other configuration for one or more agent identities.”</blockquote></div><div class="claim">Optional agent&#x27;s user account. <i>Source states</i> <a href="https://github.com/MicrosoftDocs/entra-docs/blob/9a99e0c8699aa7913780db0f7539be84c3bd2af6/docs/agent-id/includes/agent-type-definitions.md">Agent operation patterns (include file agent-type-definitions)</a>, Agent&#x27;s user account. <span class="chk">(quote verified against the source)</span><blockquote>“An agent&#x27;s user account is an optional account that pairs 1:1 with an agent identity.”</blockquote></div><div class="claim">Entra ID as the token issuer. <i>Source states</i> <a href="https://learn.microsoft.com/en-us/entra/agent-id/what-is-agent-id-platform">Microsoft Learn, What is the Microsoft agent identity platform</a>, Platform architecture overview. <span class="chk">(quote verified against the source)</span><blockquote>“An OAuth 2.0 and OpenID Connect (OIDC) standard-compliant authentication service that enables secure, standards-based authentication for agents.”</blockquote></div><div class="claim">Sponsors. <i>Source states</i> <a href="https://learn.microsoft.com/en-us/entra/agent-id/agent-owners-sponsors-managers">Microsoft Learn, Administrative relationships in Microsoft Entra Agent ID</a>, Administrative relationships in Microsoft Entra Agent ID (Owners, sponsors, and managers). <span class="chk">(quote verified against the source)</span><blockquote>“Sponsors: Business representatives accountable for the agent&#x27;s purpose and lifecycle decisions, including access reviews and agent retention, without technical administrative access.”</blockquote></div></details></td></tr><tr><td class="prop">Status and adoption<span class="q">What is the formal status (RFC, current dated revision, working-group draft, individual draft, vendor specification)? Latest version and date? Who maintains it? Which named products send or verify it?</span></td><td class="green"><span class="badge">Addressed</span><br>Released. Microsoft&#x27;s documentation says Entra Agent ID is generally available and available to all Microsoft Entra customers, while extending Entra security features to agents requires a Microsoft Agent 365 licence. Several parts are still preview, including blueprint instance modes, single-instance Agent IDs and Client ID Metadata Document support. Microsoft&#x27;s own products (e.g. Copilot Studio, Azure AI Foundry, Security Copilot) create agents with agent identities.<div class="meta">Why this rating: A generally available vendor product with named deployments in Microsoft&#x27;s own agent platforms.</div><details><summary>Evidence (4)</summary><div class="claim">General availability. <i>Source states</i> <a href="https://learn.microsoft.com/en-us/entra/agent-id/whats-new-agent-id">Microsoft Learn, What&#x27;s new in Microsoft Entra Agent ID</a>, What&#x27;s new in Microsoft Entra Agent ID. <span class="chk">(quote verified against the source)</span><blockquote>“Microsoft Entra Agent ID is now generally available.”</blockquote></div><div class="claim">Security features need an Agent 365 licence. <i>Source states</i> <a href="https://github.com/MicrosoftDocs/entra-docs/blob/9a99e0c8699aa7913780db0f7539be84c3bd2af6/docs/includes/licensing-agent-id.md">Microsoft Entra Agent ID licensing (include file)</a>, Microsoft Entra Agent ID licensing. <span class="chk">(quote verified against the source)</span><blockquote>“Extending Microsoft Entra security features to agents requires Microsoft Agent 365.”</blockquote></div><div class="claim">Instance modes are preview. <i>Source states</i> <a href="https://learn.microsoft.com/en-us/entra/agent-id/agent-blueprint">Microsoft Learn, Agent identity blueprints in Microsoft Entra Agent ID</a>, Instance modes (preview). <span class="chk">(quote verified against the source)</span><blockquote>“Agent identity blueprint instance modes are in preview.”</blockquote></div><div class="claim">Named deployments in Microsoft products. <i>Source states</i> <a href="https://learn.microsoft.com/en-us/entra/agent-id/disable-agent-identities">Microsoft Learn, Disable agent identities in your tenant</a>, Types of identities used by AI agents. <span class="chk">(quote verified against the source)</span><blockquote>“Agents created in Microsoft Entra Agent ID or using the latest iterations of systems like Microsoft Copilot Studio, Azure AI Foundry, and Security Copilot are created with agent identities.”</blockquote></div></details></td></tr><tr><td class="prop">Building blocks<span class="q">Which standards does it build on (with RFC numbers)? Note non-standard dependencies (vendor programmes) and deprecated parts.</span></td><td class="">OAuth 2.0 for access tokens and OpenID Connect for sign-in, with Entra-issued JWT access tokens carrying extra agent claims. Flows used: authorization code with PKCE for local agents, the On-Behalf-Of (OBO) token exchange for hosted agents acting for a user, client credentials for autonomous agents (with a Microsoft-specific blueprint impersonation step), and federated identity credentials or managed identities instead of secrets. Client ID Metadata Documents (CIMD) are supported in preview. The platform also names MCP and A2A as supported protocols.<details><summary>Evidence (4)</summary><div class="claim">OAuth and OIDC. <i>Source states</i> <a href="https://learn.microsoft.com/en-us/entra/agent-id/what-is-agent-id-platform">Microsoft Learn, What is the Microsoft agent identity platform</a>, Authentication and authorization. <span class="chk">(quote verified against the source)</span><blockquote>“The Microsoft agent identity platform uses OAuth for authorization and OpenID Connect (OIDC) for authentication.”</blockquote></div><div class="claim">Blueprint impersonation step for autonomous agents. <i>Source states</i> <a href="https://learn.microsoft.com/en-us/entra/agent-id/agent-oauth-protocols">Microsoft Learn, Choose an authentication protocol for an agent</a>, Hosted agent that acts as itself. <span class="chk">(quote verified against the source)</span><blockquote>“For a multi-instance Agent ID, the blueprint first authenticates and obtains a token-exchange token for its child Agent ID.”</blockquote></div><div class="claim">CIMD support. <i>Source states</i> <a href="https://learn.microsoft.com/en-us/entra/agent-id/whats-new-agent-id">Microsoft Learn, What&#x27;s new in Microsoft Entra Agent ID</a>, Client ID Metadata Document support (preview). <span class="chk">(quote verified against the source)</span><blockquote>“CIMD lets an OAuth client use a public HTTPS metadata URL as its client ID.”</blockquote></div><div class="claim">Supported protocols. <i>Source states</i> <a href="https://learn.microsoft.com/en-us/entra/agent-id/what-is-microsoft-entra-agent-id">Microsoft Learn, What is Microsoft Entra Agent ID?</a>, Agent identity platform. <span class="chk">(quote verified against the source)</span><blockquote>“The platform supports standard protocols such as OAuth 2.0, Model Context Protocol (MCP), and agent-to-agent (A2A) for authentication and agent-to-agent communication.”</blockquote></div></details></td></tr><tr class="group"><td colspan="2">Who is being identified?</td></tr><tr><td class="prop">Identifier<span class="q">What does the agent identifier look like, and what does it actually name (client application, agent provider, the provider&#x27;s key or URL, a domain, the individual agent)?</span></td><td class="green"><span class="badge">Addressed</span><br>Yes, per agent. Each agent identity is its own directory object with an object ID, and the access token&#x27;s azp (or appid) claim carries the application ID of that agent identity. A separate optional claim, xms_par_app_azp, names the blueprint (the agent&#x27;s kind), so an API can tell the individual agent from its type. In single-instance mode (preview), the blueprint and its one Agent ID share a client ID, and every installation of a local agent uses that same ID.<div class="meta">Required by the specification</div><div class="meta">Why this rating: The token names the individual agent identity, not only the client application or provider (unlike MCP Authorization, Web Bot Auth and TAP); in single-instance mode the ID is shared by every installation.</div><details><summary>Evidence (4)</summary><div class="claim">Each agent identity has an object ID. <i>Source states</i> <a href="https://learn.microsoft.com/en-us/entra/agent-id/agent-identities">Microsoft Learn, Agent identities in Microsoft Entra Agent ID</a>, Anatomy of an agent identity. <span class="chk">(quote verified against the source)</span><blockquote>“Each agent identity has an id (also known as object ID)”</blockquote></div><div class="claim">azp/appid in the token names the agent identity. <i>Source states</i> <a href="https://learn.microsoft.com/en-us/entra/agent-id/agent-token-claims">Microsoft Learn, Token claims reference for agents</a>, Core token claim types. <span class="chk">(quote verified against the source)</span><blockquote>“They both refer to the application ID of the agent identity.”</blockquote></div><div class="claim">Optional blueprint claim. <i>Source states</i> <a href="https://learn.microsoft.com/en-us/entra/agent-id/agent-token-claims">Microsoft Learn, Token claims reference for agents</a>, xms_par_app_azp. <span class="chk">(quote verified against the source)</span><blockquote>“When included, its GUID identifies the agent identity blueprint associated with the acting agent identity.”</blockquote></div><div class="claim">Single-instance mode shares one ID. <i>Source states</i> <a href="https://learn.microsoft.com/en-us/entra/agent-id/agent-blueprint">Microsoft Learn, Agent identity blueprints in Microsoft Entra Agent ID</a>, When to use single-instance mode. <span class="chk">(quote verified against the source)</span><blockquote>“Every installation uses the same client ID; installing the agent on another device doesn&#x27;t create another Agent ID.”</blockquote></div></details></td></tr><tr><td class="prop">Agent instance identifier<span class="q">Can the service tell which specific agent instance sent the request, not just which application or provider?</span></td><td class="yellow"><span class="badge">Partly addressed</span><br>Partly. A multi-instance blueprint can create a fleet of Agent IDs, each with its own client ID, so the API can tell apart separately deployed agents of the same kind (e.g. one sales agent per region). The documentation is explicit that this does not track running processes, replicas or user sessions, and in single-instance mode every installation shares one ID.<div class="meta">Optional in the specification</div><div class="meta">Why this rating: Separate identities per deployed agent exist only in multi-instance mode and do not identify processes or sessions; calibration examples define no instance identifier at all (red).</div><details><summary>Evidence (3)</summary><div class="claim">Fleet of Agent IDs with distinct client IDs. <i>Source states</i> <a href="https://learn.microsoft.com/en-us/entra/agent-id/whats-new-agent-id">Microsoft Learn, What&#x27;s new in Microsoft Entra Agent ID</a>, Agent identity blueprint instance modes (preview). <span class="chk">(quote verified against the source)</span><blockquote>“A multi-instance blueprint can create a fleet of Agent IDs with distinct client IDs.”</blockquote></div><div class="claim">Each deployed agent gets its own identity. <i>Source states</i> <a href="https://learn.microsoft.com/en-us/entra/agent-id/agent-identities">Microsoft Learn, Agent identities in Microsoft Entra Agent ID</a>, Blueprints: Consistent security for agent identities. <span class="chk">(quote verified against the source)</span><blockquote>“Upon creation, each of these agents is given an agent identity.”</blockquote></div><div class="claim">Not per process or session. <i>Source states</i> <a href="https://learn.microsoft.com/en-us/entra/agent-id/agent-blueprint">Microsoft Learn, Agent identity blueprints in Microsoft Entra Agent ID</a>, When to use single-instance mode. <span class="chk">(quote verified against the source)</span><blockquote>“The mode doesn&#x27;t count running processes, replicas, or user sessions.”</blockquote></div></details></td></tr><tr><td class="prop">Acting for (authority)<span class="q">Does the service learn whom the agent is acting for (user, consumer, organisation)? Is this required, optional, or only possible through another party?</span></td><td class="green"><span class="badge">Addressed</span><br>Yes, in delegated flows. When an agent acts for a signed-in user, the access token keeps the user as the subject (oid is the user&#x27;s object ID) and names the agent identity as the actor. Every token also carries the tenant ID of the organisation. In autonomous flows there is no user: the agent identity is both actor and subject. A claim (xms_sub_fct) distinguishes a human user from an agent&#x27;s own user account.<div class="meta">Part of the normal flow</div><div class="meta">Why this rating: The token carries the user in delegated flows and the organisation in every flow, as part of the normal token format (stronger than MCP Authorization, where this depends on the authorization server).</div><details><summary>Evidence (5)</summary><div class="claim">User as subject, agent as actor. <i>Source states</i> <a href="https://learn.microsoft.com/en-us/entra/agent-id/agent-tokens">Microsoft Learn, Tokens in Microsoft agent identity platform</a>, Tokens in user delegation scenarios. <span class="chk">(quote verified against the source)</span><blockquote>“A downstream access token preserves the user&#x27;s identity as the subject and identifies the agent identity as the actor.”</blockquote></div><div class="claim">oid holds the user&#x27;s object ID. <i>Source states</i> <a href="https://learn.microsoft.com/en-us/entra/agent-id/agent-token-claims">Microsoft Learn, Token claims reference for agents</a>, Core token claim types. <span class="chk">(quote verified against the source)</span><blockquote>“User object ID for user delegation scenarios.”</blockquote></div><div class="claim">Tenant always present. <i>Source states</i> <a href="https://learn.microsoft.com/en-us/entra/agent-id/agent-tokens">Microsoft Learn, Tokens in Microsoft agent identity platform</a>, Tenancy models and token behavior. <span class="chk">(quote verified against the source)</span><blockquote>“All tokens contain a tenant ID (tid) representing the organization&#x27;s tenant.”</blockquote></div><div class="claim">No user in app-only tokens. <i>Source states</i> <a href="https://learn.microsoft.com/en-us/entra/agent-id/agent-tokens">Microsoft Learn, Tokens in Microsoft agent identity platform</a>, Tokens in application-only scenarios. <span class="chk">(quote verified against the source)</span><blockquote>“Represent the agent identity as both actor and subject.”</blockquote></div><div class="claim">Distinguishes agent&#x27;s user account from a human. <i>Source states</i> <a href="https://learn.microsoft.com/en-us/entra/agent-id/agent-token-claims">Microsoft Learn, Token claims reference for agents</a>, idtyp claim values by scenario. <span class="chk">(quote verified against the source)</span><blockquote>“Use the xms_sub_fct claim (value 13 = agent&#x27;s user account) to differentiate these scenarios.”</blockquote></div></details></td></tr><tr class="group"><td colspan="2">Credential and validity</td></tr><tr><td class="prop">Credential type<span class="q">What credential does the service receive on each request (bearer token, HTTP Message Signature, mTLS certificate, verifiable credential)? What exactly is signed or bound (host, path, time, nonce, body)? Is it proof of possession?</span></td><td class="green"><span class="badge">Addressed</span><br>An OAuth access token issued by Microsoft Entra ID, sent as a bearer token (whoever holds the token can use it) in the Authorization header. Resource servers parse it as a signed JWT and must check its signature, issuer, audience and lifetime; clients treat it as opaque. The agent proves itself to Entra, not to the API, using credentials on its blueprint (federated identity credentials, certificates or secrets). The Agent ID documentation does not describe proof-of-possession tokens.<div class="meta">Required by the specification · requirement level: MUST*</div><div class="meta">Why this rating: A defined, verifiable credential on every request (same as MCP Authorization); the answer notes it is a bearer token.</div><details><summary>Evidence (5)</summary><div class="claim">Tokens are bearer tokens. <i>Source states</i> <a href="https://learn.microsoft.com/en-us/entra/agent-id/agent-authorization-code-oauth-flow">Microsoft Learn, OAuth 2.0 authorization code grant (Agent ID)</a>, Token response. <span class="chk">(quote verified against the source)</span><blockquote>“&quot;token_type&quot;: &quot;Bearer&quot;”</blockquote></div><div class="claim">Resource servers must validate the token. <i>Source states</i> <a href="https://learn.microsoft.com/en-us/entra/agent-id/agent-token-claims">Microsoft Learn, Token claims reference for agents</a>, Token claims reference for agents. <span class="chk">(quote verified against the source)</span><blockquote>“Resource servers must validate the signature, issuer, audience, and lifetime before using any claims.”</blockquote></div><div class="claim">Opaque to clients, parsed by resource servers. <i>Source states</i> <a href="https://learn.microsoft.com/en-us/entra/agent-id/agent-tokens">Microsoft Learn, Tokens in Microsoft agent identity platform</a>, Token validation. <span class="chk">(quote verified against the source)</span><blockquote>“Clients using agent identities are expected to treat the access tokens issued to them to use at resource servers as opaque, and not try to parse them.”</blockquote></div><div class="claim">Agent credentials live on the blueprint. <i>Source states</i> <a href="https://learn.microsoft.com/en-us/entra/agent-id/agent-identities">Microsoft Learn, Agent identities in Microsoft Entra Agent ID</a>, Authorizing agent identities. <span class="chk">(quote verified against the source)</span><blockquote>“Credentials reside on the blueprint, not the agent identity.”</blockquote></div><div class="claim">Searched the Agent ID documentation for proof of possession, PoP, mTLS, token binding and DPoP. None is described for agent tokens. <i>Not found in</i> <a href="https://learn.microsoft.com/en-us/entra/agent-id/agent-tokens">Microsoft Learn, Tokens in Microsoft agent identity platform</a>, Agent ID documentation (whole folder).</div></details></td></tr><tr><td class="prop">Credential lifetime<span class="q">How long is the credential valid? Is the limit a MUST, a SHOULD or unspecified? Is the verifier told to reject longer ones?</span></td><td class="yellow"><span class="badge">Partly addressed</span><br>Short by default, but not capped. Entra assigns access tokens a random default lifetime of 60 to 90 minutes; tenants can override it with configurable token lifetime policies, and with Continuous Access Evaluation long-lived tokens last 20 to 28 hours. Resource servers must check that the token is within its valid time window. The Agent ID documentation sets no agent-specific maximum.<div class="meta">Part of the normal flow · requirement level: MUST*</div><div class="meta">Why this rating: A short default with verifier enforcement of expiry, but no fixed maximum, and CAE tokens can last up to 28 hours (closer to MCP Authorization than to TAP&#x27;s 8-minute cap).</div><details><summary>Evidence (4)</summary><div class="claim">Default lifetime. <i>Source states</i> <a href="https://learn.microsoft.com/en-us/entra/identity-platform/access-tokens">Microsoft Learn, Access tokens in the Microsoft identity platform</a>, Token lifetime. <span class="chk">(quote verified against the source)</span><blockquote>“the Microsoft identity platform assigns a random value ranging between 60-90 minutes (75 minutes on average) as the default lifetime of an access token.”</blockquote></div><div class="claim">CAE long-lived tokens. <i>Source states</i> <a href="https://learn.microsoft.com/en-us/entra/identity-platform/access-tokens">Microsoft Learn, Access tokens in the Microsoft identity platform</a>, Token lifetime. <span class="chk">(quote verified against the source)</span><blockquote>“The default token lifetime for long lived token lifetime ranges from 20 to 28 hours.”</blockquote></div><div class="claim">Lifetime is configurable. <i>Source states</i> <a href="https://learn.microsoft.com/en-us/entra/identity-platform/access-tokens">Microsoft Learn, Access tokens in the Microsoft identity platform</a>, Token lifetime. <span class="chk">(quote verified against the source)</span><blockquote>“To override the default access token lifetime variation, use Configurable token lifetime (CTL).”</blockquote></div><div class="claim">Verifier checks lifetime. <i>Source states</i> <a href="https://learn.microsoft.com/en-us/entra/agent-id/how-to-validate-agent-tokens-downstream-api">Microsoft Learn, Secure a web API with Microsoft Entra ID (validate agent tokens)</a>, Validate the token. <span class="chk">(quote verified against the source)</span><blockquote>“Lifetime: The token is within its valid time window.”</blockquote></div></details></td></tr><tr><td class="prop">Validity (credential validation)<span class="q">Can the service check that the credential is genuine, current and unaltered, without a prior relationship with the agent? What does it check, and against what?</span></td><td class="green"><span class="badge">Addressed</span><br>Yes. The documentation tells the API to reject a request unless the token is signed by a trusted Microsoft Entra signing key, comes from an accepted issuer, names this API as its audience, is within its lifetime, comes from an allowed tenant and, where the API restricts callers, from an allowed client. Microsoft libraries do this. No prior relationship with the agent is needed, only with the Entra tenant that issues the tokens.<div class="meta">Required by the specification · requirement level: MUST*</div><div class="meta">Why this rating: Validation against the issuer&#x27;s published keys, with expiry checks (same as MCP Authorization).</div><details><summary>Evidence (4)</summary><div class="claim">All checks must pass. <i>Source states</i> <a href="https://learn.microsoft.com/en-us/entra/agent-id/how-to-validate-agent-tokens-downstream-api">Microsoft Learn, Secure a web API with Microsoft Entra ID (validate agent tokens)</a>, Validate the token. <span class="chk">(quote verified against the source)</span><blockquote>“Reject the request unless all of these checks succeed:”</blockquote></div><div class="claim">Signature check. <i>Source states</i> <a href="https://learn.microsoft.com/en-us/entra/agent-id/how-to-validate-agent-tokens-downstream-api">Microsoft Learn, Secure a web API with Microsoft Entra ID (validate agent tokens)</a>, Validate the token. <span class="chk">(quote verified against the source)</span><blockquote>“Signature: The token is signed by a trusted Microsoft Entra signing key.”</blockquote></div><div class="claim">Audience check. <i>Source states</i> <a href="https://learn.microsoft.com/en-us/entra/agent-id/how-to-validate-agent-tokens-downstream-api">Microsoft Learn, Secure a web API with Microsoft Entra ID (validate agent tokens)</a>, Validate the token. <span class="chk">(quote verified against the source)</span><blockquote>“Audience: The aud claim identifies this API.”</blockquote></div><div class="claim">Required checks. <i>Source states</i> <a href="https://learn.microsoft.com/en-us/entra/agent-id/agent-token-claims">Microsoft Learn, Token claims reference for agents</a>, Token claims reference for agents. <span class="chk">(quote verified against the source)</span><blockquote>“Resource servers must validate the signature, issuer, audience, and lifetime before using any claims.”</blockquote></div></details></td></tr><tr class="group"><td colspan="2">Authentication and authorization</td></tr><tr><td class="prop">Authentication of the agent or user<span class="q">Does the receiving service itself authenticate the party making the request (the individual agent or the user)? Who exactly is authenticated, and by whom?</span></td><td class="red"><span class="badge">Not addressed</span><br>No. The agent authenticates to Microsoft Entra ID, using credentials held on its blueprint (in multi-instance mode, through an impersonation token used as a client assertion), and users sign in at Entra. The receiving API only validates the resulting token. Because it is a bearer token, a valid token shows that Entra issued it for that agent, not that the agent itself is the sender.<div class="meta">Handled outside the protocol</div><div class="meta">Why this rating: The API checks a token issued elsewhere; authentication of the agent and user happens at Entra (same as MCP Authorization).</div><details><summary>Evidence (3)</summary><div class="claim">The agent authenticates to Entra via its blueprint. <i>Source states</i> <a href="https://learn.microsoft.com/en-us/entra/agent-id/agent-identities">Microsoft Learn, Agent identities in Microsoft Entra Agent ID</a>, Authorizing agent identities. <span class="chk">(quote verified against the source)</span><blockquote>“For multi-instance Agent IDs, the blueprint authenticates and provides an impersonation token that the Agent ID uses as a client assertion.”</blockquote></div><div class="claim">Entra issues tokens; the API receives them. <i>Source states</i> <a href="https://learn.microsoft.com/en-us/entra/agent-id/what-is-agent-id-platform">Microsoft Learn, What is the Microsoft agent identity platform</a>, Platform architecture overview. <span class="chk">(quote verified against the source)</span><blockquote>“This service issues tokens that agents use to authenticate to resources and APIs, supporting both application-only and delegated access scenarios.”</blockquote></div><div class="claim">The API&#x27;s job is token validation and authorization. <i>Source states</i> <a href="https://learn.microsoft.com/en-us/entra/agent-id/how-to-validate-agent-tokens-downstream-api">Microsoft Learn, Secure a web API with Microsoft Entra ID (validate agent tokens)</a>, Validate the token. <span class="chk">(quote verified against the source)</span><blockquote>“Don&#x27;t authorize a request based only on the presence of an Agent ID claim.”</blockquote></div></details></td></tr><tr><td class="prop">Scoped authorization<span class="q">Does the protocol tell the service what the agent is allowed to do (scopes, per-action limits)? How fine-grained is it?</span></td><td class="green"><span class="badge">Addressed</span><br>Yes. Delegated tokens carry the scopes granted to the agent (scp), and app-only tokens carry the application roles granted by an administrator (roles), which the API must check. Entra also blocks agents from being granted many high-privilege directory roles and Microsoft Graph permissions. Limits on individual actions (e.g. amounts) are not defined; each API defines its own scopes and roles.<div class="meta">Required by the specification · requirement level: MUST*</div><div class="meta">Why this rating: Scoped permissions in the token that the API enforces (same as MCP Authorization).</div><details><summary>Evidence (3)</summary><div class="claim">Scopes and roles are checked. <i>Source states</i> <a href="https://learn.microsoft.com/en-us/entra/agent-id/how-to-validate-agent-tokens-downstream-api">Microsoft Learn, Secure a web API with Microsoft Entra ID (validate agent tokens)</a>, Validate the token. <span class="chk">(quote verified against the source)</span><blockquote>“Permission: Delegated requests contain the required scp value; app-only requests contain the required roles value.”</blockquote></div><div class="claim">Permissions are separate from identity claims. <i>Source states</i> <a href="https://learn.microsoft.com/en-us/entra/agent-id/agent-token-claims">Microsoft Learn, Token claims reference for agents</a>, Token claims reference for agents. <span class="chk">(quote verified against the source)</span><blockquote>“Agent identity claims describe the caller and its relationships; they don&#x27;t replace the delegated scope or application role required by an operation.”</blockquote></div><div class="claim">High-privilege grants are blocked. <i>Source states</i> <a href="https://learn.microsoft.com/en-us/entra/agent-id/authorization-agent-id">Microsoft Learn, Authorization in Microsoft Entra Agent ID</a>, Why agent identity authorization is important. <span class="chk">(quote verified against the source)</span><blockquote>“For example, Microsoft Entra blocks agents from being granted many high privilege roles or permissions.”</blockquote></div></details></td></tr><tr><td class="prop">Human approval<span class="q">Does the protocol include a step where a person approves the agent&#x27;s access or action? Can the service ask for it?</span></td><td class="green"><span class="badge">Addressed</span><br>Yes. Before an agent gets delegated access, a person sees a consent page listing the agent, its publisher and the permissions requested, and can allow or deny; an organisation may require administrator approval, and an agent must be added to the organisation by a member. For autonomous agents, an administrator grants the application permissions. Approval covers a set of permissions, not each action: the agent can then use them without asking again.<div class="meta">Part of the normal flow</div><div class="meta">Why this rating: A defined approval step before access (same as MCP Authorization); approval is per permission set, not per action.</div><details><summary>Evidence (4)</summary><div class="claim">Consent page. <i>Source states</i> <a href="https://learn.microsoft.com/en-us/entra/agent-id/sign-in-process">Microsoft Learn, Microsoft Entra Agent ID sign-in process</a>, Microsoft Entra Agent ID sign-in process. <span class="chk">(quote verified against the source)</span><blockquote>“When you sign in to an AI agent that uses Microsoft Entra Agent ID, a consent page explains the permissions the agent requests.”</blockquote></div><div class="claim">Agents must be approved into the organisation. <i>Source states</i> <a href="https://learn.microsoft.com/en-us/entra/agent-id/sign-in-process">Microsoft Learn, Microsoft Entra Agent ID sign-in process</a>, Add agent to your organization. <span class="chk">(quote verified against the source)</span><blockquote>“AI agents can&#x27;t participate in your organization unless a member approves them.”</blockquote></div><div class="claim">Approval is not per action. <i>Source states</i> <a href="https://learn.microsoft.com/en-us/entra/agent-id/sign-in-process">Microsoft Learn, Microsoft Entra Agent ID sign-in process</a>, Allow an agent to access data. <span class="chk">(quote verified against the source)</span><blockquote>“The agent can use the listed permissions without asking again each time.”</blockquote></div><div class="claim">Admin grants for autonomous agents. <i>Source states</i> <a href="https://learn.microsoft.com/en-us/entra/agent-id/agent-oauth-protocols">Microsoft Learn, Choose an authentication protocol for an agent</a>, Hosted agent that acts as itself. <span class="chk">(quote verified against the source)</span><blockquote>“The resource token contains application permissions granted by an administrator and identifies the Agent ID as the actor.”</blockquote></div></details></td></tr><tr class="group"><td colspan="2">Trust</td></tr><tr><td class="prop">Trust (who vouches for the agent)<span class="q">Once the credential is valid, why should the service rely on the party behind it? Who vouches for the agent (a central authority, the authorization server and the user&#x27;s consent, a registry, nobody)?</span></td><td class="green"><span class="badge">Addressed</span><br>The organisation&#x27;s Microsoft Entra tenant. The API accepts only tokens signed by Entra from issuers and tenants it allows, and agent identities only get tokens in the tenant where they were created, after a member or administrator has added the agent and granted permissions. The consent page also shows whether the publisher completed Microsoft&#x27;s publisher verification. Microsoft does not vouch for agent behaviour beyond that.<div class="meta">Part of the normal flow · requirement level: MUST*</div><div class="meta">Why this rating: A named party (the issuing Entra tenant, with its admins&#x27; approval) stands behind every token the API accepts (same as MCP Authorization&#x27;s authorization server).</div><details><summary>Evidence (4)</summary><div class="claim">The API accepts chosen issuers. <i>Source states</i> <a href="https://learn.microsoft.com/en-us/entra/agent-id/how-to-validate-agent-tokens-downstream-api">Microsoft Learn, Secure a web API with Microsoft Entra ID (validate agent tokens)</a>, Validate the token. <span class="chk">(quote verified against the source)</span><blockquote>“Issuer: The iss claim matches an issuer accepted by the API.”</blockquote></div><div class="claim">Tokens are tenant-bound. <i>Source states</i> <a href="https://learn.microsoft.com/en-us/entra/agent-id/agent-identities">Microsoft Learn, Agent identities in Microsoft Entra Agent ID</a>, Authorizing agent identities. <span class="chk">(quote verified against the source)</span><blockquote>“Agent identities can only be issued tokens in the Microsoft Entra tenant where they&#x27;re created.”</blockquote></div><div class="claim">Approval into the tenant. <i>Source states</i> <a href="https://learn.microsoft.com/en-us/entra/agent-id/sign-in-process">Microsoft Learn, Microsoft Entra Agent ID sign-in process</a>, Add agent to your organization. <span class="chk">(quote verified against the source)</span><blockquote>“AI agents can&#x27;t participate in your organization unless a member approves them.”</blockquote></div><div class="claim">Publisher verification shown at consent. <i>Source states</i> <a href="https://learn.microsoft.com/en-us/entra/agent-id/sign-in-process">Microsoft Learn, Microsoft Entra Agent ID sign-in process</a>, Trust an agent. <span class="chk">(quote verified against the source)</span><blockquote>“Whether the agent has completed Microsoft&#x27;s publisher verification process”</blockquote></div></details></td></tr><tr class="group"><td colspan="2">Response and accountability</td></tr><tr><td class="prop">Revocation<span class="q">Does the protocol define a way to revoke an agent&#x27;s access? Who can revoke what, how fast does it take effect at the service, and at what granularity (one instance, one user, a whole provider)?</span></td><td class="yellow"><span class="badge">Partly addressed</span><br>Defined, but not instant at the API. Administrators, owners and sponsors can disable a single agent identity, or a whole blueprint, which stops it from receiving tokens; Conditional Access policies can block token issuance for groups of agents. A token already issued keeps working at an API that validates it locally until it expires (60 to 90 minutes by default), unless the resource supports Continuous Access Evaluation, which some do for specific events.<div class="meta">Part of the normal flow</div><div class="meta">Why this rating: Per-agent revocation is defined, but it stops new tokens rather than reaching every API at once (MCP Authorization is red because MCP defines none).</div><details><summary>Evidence (5)</summary><div class="claim">Disabling one agent stops token issuance. <i>Source states</i> <a href="https://learn.microsoft.com/en-us/entra/agent-id/disable-agent-identities">Microsoft Learn, Disable agent identities in your tenant</a>, Approaches to disabling agent identities. <span class="chk">(quote verified against the source)</span><blockquote>“You want to prevent an agent identity from receiving tokens and authenticating, but you need to keep the agent identity and its metadata in your tenant.”</blockquote></div><div class="claim">Blueprint-wide disable. <i>Source states</i> <a href="https://learn.microsoft.com/en-us/entra/agent-id/agent-blueprint">Microsoft Learn, Agent identity blueprints in Microsoft Entra Agent ID</a>, Security. <span class="chk">(quote verified against the source)</span><blockquote>“Disabling an agent identity blueprint prevents all its agent identities from authenticating.”</blockquote></div><div class="claim">Conditional Access blocks. <i>Source states</i> <a href="https://learn.microsoft.com/en-us/entra/agent-id/disable-agent-identities">Microsoft Learn, Disable agent identities in your tenant</a>, Approaches to disabling agent identities. <span class="chk">(quote verified against the source)</span><blockquote>“Conditional Access policies can block authentication and token issuance of agent identities.”</blockquote></div><div class="claim">CAE only for some resources. <i>Source states</i> <a href="https://learn.microsoft.com/en-us/entra/identity/conditional-access/agent-id">Microsoft Learn, Conditional Access for agents</a>, Conditional Access for agents. <span class="chk">(quote verified against the source)</span><blockquote>“Some resources also support Continuous Access Evaluation, which can trigger near-real-time enforcement for specific events.”</blockquote></div><div class="claim">Disabling stops new tokens; a self-contained JWT already issued is validated by the API on its own and stays valid until it expires, unless the resource supports CAE (inference from the validation steps and token lifetime). <i>Inferred from</i> <a href="https://learn.microsoft.com/en-us/entra/agent-id/how-to-validate-agent-tokens-downstream-api">Microsoft Learn, Secure a web API with Microsoft Entra ID (validate agent tokens)</a>, Validate the token. <span class="chk">(quote verified against the source)</span><blockquote>“Lifetime: The token is within its valid time window.”</blockquote></div></details></td></tr><tr><td class="prop">Contact and escalation<span class="q">Can the service contact whoever is responsible for the agent (agent provider, user, model provider) if something goes wrong? Is a contact field required, optional or absent?</span></td><td class="yellow"><span class="badge">Partly addressed</span><br>Partly. Every agent identity and blueprint must have at least one sponsor, a person or group accountable for the agent, and Microsoft says sponsors can be contacted during a security incident. The sponsor is recorded in the organisation&#x27;s directory, not in the token, so an API inside the same organisation could look it up, but an outside API receives no contact details.<div class="meta">Required by the specification · requirement level: MUST*</div><div class="meta">Why this rating: A required accountable contact exists, but it is not delivered to the receiving API; MCP Authorization, Web Bot Auth and TAP define none (red).</div><details><summary>Evidence (3)</summary><div class="claim">Sponsor required. <i>Source states</i> <a href="https://learn.microsoft.com/en-us/entra/agent-id/agent-owners-sponsors-managers">Microsoft Learn, Administrative relationships in Microsoft Entra Agent ID</a>, Administrative relationships in Microsoft Entra Agent ID (Owners, sponsors, and managers). <span class="chk">(quote verified against the source)</span><blockquote>“At least one sponsor is required for each agent identity and agent identity blueprint.”</blockquote></div><div class="claim">Sponsor as incident contact. <i>Source states</i> <a href="https://learn.microsoft.com/en-us/entra/agent-id/agent-identities">Microsoft Learn, Agent identities in Microsoft Entra Agent ID</a>, Anatomy of an agent identity. <span class="chk">(quote verified against the source)</span><blockquote>“This sponsor is used for various purposes, such as contacting a human in case a security incident happens.”</blockquote></div><div class="claim">Searched the token claims reference for sponsor, owner or contact claims. None is in the token. <i>Not found in</i> <a href="https://learn.microsoft.com/en-us/entra/agent-id/agent-token-claims">Microsoft Learn, Token claims reference for agents</a>, Token claims reference for agents (all claims).</div></details></td></tr><tr class="group"><td colspan="2">Monitoring and provenance</td></tr><tr><td class="prop">Cross-party signalling<span class="q">Can one service warn others about a misbehaving agent (shared signals, reputation, abuse reports)?</span></td><td class="yellow"><span class="badge">Partly addressed</span><br>Partly, within one organisation. ID Protection for agents flags risky agents from sign-in and resource-access behaviour and Microsoft threat intelligence, and an administrator can confirm a compromise, which triggers Conditional Access to block that agent for every resource in the tenant. APIs do not exchange signals with each other, the risk reports go to administrators rather than APIs, and the feature will require a Microsoft Agent 365 licence.<div class="meta">Only in an extension or companion specification</div><div class="meta">Why this rating: Shared risk signals exist through a separately licensed companion feature, within one tenant only; the calibration examples define none (red).</div><details><summary>Evidence (3)</summary><div class="claim">Threat intelligence input. <i>Source states</i> <a href="https://learn.microsoft.com/en-us/entra/id-protection/concept-risky-agents">Microsoft Learn, ID Protection for agents</a>, Activities contributing to risk. <span class="chk">(quote verified against the source)</span><blockquote>“Microsoft identified activity that is consistent with known attack patterns based on its internal and external threat intelligence sources.”</blockquote></div><div class="claim">Confirmed compromise blocks access. <i>Source states</i> <a href="https://learn.microsoft.com/en-us/entra/id-protection/concept-risky-agents">Microsoft Learn, ID Protection for agents</a>, View the risky agent report. <span class="chk">(quote verified against the source)</span><blockquote>“This action triggers risk-based Conditional Access policies that are configured to block access on High Agent Risk.”</blockquote></div><div class="claim">Separately licensed. <i>Source states</i> <a href="https://learn.microsoft.com/en-us/entra/id-protection/concept-risky-agents">Microsoft Learn, ID Protection for agents</a>, Licensing. <span class="chk">(quote verified against the source)</span><blockquote>“Starting soon, ID Protection for agents will require a Microsoft Agent 365 license to extend protection to agents through Microsoft Entra Agent ID.”</blockquote></div></details></td></tr><tr><td class="prop">Model identity<span class="q">Does the service learn which AI model (and version) is behind the agent? Is it verifiable or self-asserted?</span></td><td class="red"><span class="badge">Not addressed</span><br>No. Tokens name the agent identity, its blueprint, the user and the tenant, but no claim identifies the AI model or its version. Platforms that build agents receive no special token claims either.<div class="meta">Not addressed by the specification</div><div class="meta">Why this rating: Nothing identifies the model.</div><details><summary>Evidence (2)</summary><div class="claim">Searched the token claims reference and the tokens page for model, version or attestation claims. None is defined. <i>Not found in</i> <a href="https://learn.microsoft.com/en-us/entra/agent-id/agent-token-claims">Microsoft Learn, Token claims reference for agents</a>, Token claims reference for agents (all claims).</div><div class="claim">No builder or model claims. <i>Source states</i> <a href="https://learn.microsoft.com/en-us/entra/agent-id/agent-tokens">Microsoft Learn, Tokens in Microsoft agent identity platform</a>, Builder application claims. <span class="chk">(quote verified against the source)</span><blockquote>“Platforms that create agents and integrate with Microsoft Entra Agent ID don&#x27;t receive special token claims.”</blockquote></div></details></td></tr></tbody></table></div><h2 id="sources">Sources</h2><ul class="plain"><li><a href="https://learn.microsoft.com/en-us/entra/agent-id/what-is-microsoft-entra-agent-id">Microsoft Learn, What is Microsoft Entra Agent ID?</a> (entra-docs commit 9a99e0c, 2026-04-14 (ms.date))</li><li><a href="https://learn.microsoft.com/en-us/entra/agent-id/whats-new-agent-id">Microsoft Learn, What&#x27;s new in Microsoft Entra Agent ID</a> (entra-docs commit 9a99e0c, 2026-10-23 (ms.date))</li><li><a href="https://github.com/MicrosoftDocs/entra-docs/blob/9a99e0c8699aa7913780db0f7539be84c3bd2af6/docs/includes/licensing-agent-id.md">Microsoft Entra Agent ID licensing (include file)</a> (entra-docs commit 9a99e0c, 2026-05-14 (ms.date))</li><li><a href="https://learn.microsoft.com/en-us/entra/agent-id/what-is-agent-id-platform">Microsoft Learn, What is the Microsoft agent identity platform</a> (entra-docs commit 9a99e0c, 2026-11-05 (ms.date))</li><li><a href="https://learn.microsoft.com/en-us/entra/agent-id/key-concepts">Microsoft Learn, Microsoft Entra Agent ID key concepts</a> (entra-docs commit 9a99e0c, 2026-11-06 (ms.date))</li><li><a href="https://github.com/MicrosoftDocs/entra-docs/blob/9a99e0c8699aa7913780db0f7539be84c3bd2af6/docs/agent-id/includes/agent-type-definitions.md">Agent operation patterns (include file agent-type-definitions)</a> (entra-docs commit 9a99e0c, 2026-11-05 (ms.date))</li><li><a href="https://learn.microsoft.com/en-us/entra/agent-id/agent-identities">Microsoft Learn, Agent identities in Microsoft Entra Agent ID</a> (entra-docs commit 9a99e0c, 2026-11-03 (ms.date))</li><li><a href="https://learn.microsoft.com/en-us/entra/agent-id/agent-blueprint">Microsoft Learn, Agent identity blueprints in Microsoft Entra Agent ID</a> (entra-docs commit 9a99e0c, 2026-11-06 (ms.date))</li><li><a href="https://learn.microsoft.com/en-us/entra/agent-id/agent-tokens">Microsoft Learn, Tokens in Microsoft agent identity platform</a> (entra-docs commit 9a99e0c, 2026-11-06 (ms.date))</li><li><a href="https://learn.microsoft.com/en-us/entra/agent-id/agent-token-claims">Microsoft Learn, Token claims reference for agents</a> (entra-docs commit 9a99e0c, 2026-11-06 (ms.date))</li><li><a href="https://learn.microsoft.com/en-us/entra/agent-id/agent-oauth-protocols">Microsoft Learn, Choose an authentication protocol for an agent</a> (entra-docs commit 9a99e0c, 2026-11-03 (ms.date))</li><li><a href="https://learn.microsoft.com/en-us/entra/agent-id/agent-authorization-code-oauth-flow">Microsoft Learn, OAuth 2.0 authorization code grant (Agent ID)</a> (entra-docs commit 9a99e0c, 2026-11-05 (ms.date))</li><li><a href="https://learn.microsoft.com/en-us/entra/agent-id/how-to-validate-agent-tokens-downstream-api">Microsoft Learn, Secure a web API with Microsoft Entra ID (validate agent tokens)</a> (entra-docs commit 9a99e0c, 2026-11-05 (ms.date))</li><li><a href="https://learn.microsoft.com/en-us/entra/agent-id/authorization-agent-id">Microsoft Learn, Authorization in Microsoft Entra Agent ID</a> (entra-docs commit 9a99e0c, 2026-11-05 (ms.date))</li><li><a href="https://learn.microsoft.com/en-us/entra/agent-id/sign-in-process">Microsoft Learn, Microsoft Entra Agent ID sign-in process</a> (entra-docs commit 9a99e0c, 2026-11-06 (ms.date))</li><li><a href="https://learn.microsoft.com/en-us/entra/agent-id/agent-owners-sponsors-managers">Microsoft Learn, Administrative relationships in Microsoft Entra Agent ID</a> (entra-docs commit 9a99e0c, 2026-04-16 (ms.date))</li><li><a href="https://learn.microsoft.com/en-us/entra/agent-id/disable-agent-identities">Microsoft Learn, Disable agent identities in your tenant</a> (entra-docs commit 9a99e0c, 2026-11-05 (ms.date))</li><li><a href="https://learn.microsoft.com/en-us/entra/identity/conditional-access/agent-id">Microsoft Learn, Conditional Access for agents</a> (entra-docs commit 9a99e0c, 2026-07-31 (ms.date))</li><li><a href="https://learn.microsoft.com/en-us/entra/id-protection/concept-risky-agents">Microsoft Learn, ID Protection for agents</a> (entra-docs commit 9a99e0c, 2026-06-17 (ms.date))</li><li><a href="https://learn.microsoft.com/en-us/entra/identity-platform/access-tokens">Microsoft Learn, Access tokens in the Microsoft identity platform</a> (entra-docs commit 9a99e0c, 2025-05-14 (ms.date))</li></ul><h2>Notes</h2><ul class="plain"><li>Entra Agent ID is a vendor product, not an open protocol. The analysis treats the Agent ID documentation on Microsoft Learn as its specification, pinned to the MicrosoftDocs/entra-docs repository at commit 9a99e0c, and uses Entra&#x27;s general access-token page for token lifetime.</li><li>The documentation uses ordinary words (must, should) rather than RFC 2119 keywords, so requirement tags carry an asterisk.</li><li>Several features are preview at this commit: blueprint instance modes, single-instance Agent IDs, local agent authentication and Client ID Metadata Documents.</li><li>Agent ID itself is available to all Entra customers, but extending Entra security features (Conditional Access, ID Protection and similar) to agents requires a Microsoft Agent 365 licence.</li><li>Microsoft Agent 365 is a separate product that hosts the broader agent registry; it was not analysed.</li><li>All quotes were checked against the raw Markdown files in the documentation repository. No instructions aimed at AI tools were found in the files read (one page describes an AI-guided setup feature for customers, which is product content, not an instruction to this analysis).</li></ul><h2>Open questions</h2><ul class="plain"><li>Are the agent-specific claims (xms_act_fct, xms_sub_fct, xms_par_app_azp) always present in access tokens, or only when the resource configures them as optional claims? The claims reference calls them optional claims but lists them in every scenario table.</li><li>Does disabling an agent identity reach APIs that support Continuous Access Evaluation immediately, and which Microsoft or third-party APIs support CAE for agent tokens?</li><li>Can an API outside the agent&#x27;s tenant (e.g. a multi-tenant SaaS API) see the agent&#x27;s sponsor or any contact route?</li><li>Will instance modes and single-instance Agent IDs change before they leave preview?</li></ul><section class="about" id="about"><h2>About this analysis</h2><p>The protocol is assessed from the side of the service that receives an AI agent's request (e.g. a website, an API or a merchant), against three goals: access control, incident response and accountability. Each property is rated by what the protocol's own specification defines; features that other standards or parties could add are described but not counted. "Not addressed" does not mean the protocol is flawed: many protocols leave things out on purpose.</p><p>Every statement is backed by evidence from the sources (68 of 68 quotes verified word for word against the source). Ratings use rubric v2.1, analysed on 2026-11-30. This report was generated with the protocol-analyzer skill and should be reviewed by a person before it is relied on.</p></section></main><script type="application/json" id="protocol-analysis-data">{
+ "schema_version": "2.1",
+ "rubric_version": "2.1",
+ "analysed_on": "2026-11-30",
+ "protocol": {
+  "name": "Microsoft Entra Agent ID",
+  "full_name": "Microsoft Entra Agent ID (Microsoft agent identity platform)",
+  "spec_version": "Microsoft Learn Agent ID documentation, MicrosoftDocs/entra-docs commit 9a99e0c",
+  "spec_date": "2026-11-29 (commit); pages dated 2026-04 to 2026-11",
+  "maintainer": "Microsoft (vendor product documentation)",
+  "newer_version_note": "Commit 9a99e0c (2026-11-29) was the latest commit when checked on 2026-11-30. The documentation changes often and has no version number; several features are marked preview."
+ },
+ "profile": {
+  "id": "microsoft-entra-agent-id",
+  "category": "agent-authorization",
+  "secondary_categories": [
+   "workload-identity",
+   "discovery-registry"
+  ],
+  "mechanisms": [
+   "bearer-token"
+  ],
+  "venue": "vendor",
+  "maturity": "stable",
+  "openness": "vendor-terms",
+  "layers": [
+   "http-header",
+   "token"
+  ],
+  "building_blocks": [
+   "OAuth 2.0",
+   "OpenID Connect",
+   "JWT",
+   "RFC 8693",
+   "PKCE",
+   "Client ID Metadata Documents"
+  ],
+  "website": "https://learn.microsoft.com/en-us/entra/agent-id/what-is-microsoft-entra-agent-id",
+  "first_published": ""
+ },
+ "review": {
+  "status": "draft",
+  "reviewed_by": "",
+  "reviewed_on": ""
+ },
+ "summary": [
+  "Microsoft Entra Agent ID extends Microsoft's identity service, Entra ID, to AI agents. Organisations deploying agents need each one to have its own account that can be granted access, monitored, disabled and tied to a responsible person, instead of reusing a user's account or a generic application identity. It is aimed at enterprises running agents on Microsoft platforms (e.g. Copilot Studio, Foundry) or elsewhere (e.g. AWS Bedrock, n8n). It is a Microsoft product, documented on Microsoft Learn and generally available, with some parts still in preview and its security features licensed through Microsoft Agent 365.",
+  "Each agent gets an agent identity, created from a blueprint that holds its credentials and settings. The agent proves itself to Entra, which issues standard OAuth access tokens: for a signed-in user (the user is the token's subject and the agent its actor) or for the agent acting on its own. The API receiving a request validates the token as it would any Entra token and sees the agent's ID, the user, the tenant and the granted scopes or roles. Administrators can disable a single agent, apply Conditional Access and see risk reports. The token is a bearer token, the API does not authenticate the agent itself, revocation stops new tokens rather than existing ones, and nothing identifies the AI model."
+ ],
+ "how_it_works": [
+  "An administrator or a platform creates an agent identity blueprint in the organisation's Entra tenant (with credentials such as a federated identity credential or certificate), and from it one or more agent identities, each with at least one sponsor.",
+  "Permissions are granted: a user consents (or an administrator approves) delegated permissions after seeing a consent page, or an administrator grants application permissions for autonomous work.",
+  "At run time the agent obtains a token from Entra ID: with the On-Behalf-Of flow for a signed-in user, with authorization code and PKCE for a local agent, or with client credentials (through blueprint impersonation) when acting on its own.",
+  "Entra issues an access token for the target API. It names the agent identity (azp), the subject (the user or the agent), the tenant, the scopes or roles, and agent-specific claims.",
+  "The agent sends the token as a bearer token. The API validates signature, issuer, audience, lifetime, tenant and permissions, and can log the agent and blueprint IDs.",
+  "If something goes wrong, an administrator, owner or sponsor can disable the agent identity or blueprint, or Conditional Access can block it, so it receives no new tokens."
+ ],
+ "sources": [
+  {
+   "id": "whatis",
+   "title": "Microsoft Learn, What is Microsoft Entra Agent ID?",
+   "url": "https://learn.microsoft.com/en-us/entra/agent-id/what-is-microsoft-entra-agent-id",
+   "fetch_url": "https://raw.githubusercontent.com/MicrosoftDocs/entra-docs/9a99e0c8699aa7913780db0f7539be84c3bd2af6/docs/agent-id/what-is-microsoft-entra-agent-id.md",
+   "version": "entra-docs commit 9a99e0c",
+   "date": "2026-04-14 (ms.date)",
+   "kind": "primary"
+  },
+  {
+   "id": "whatsnew",
+   "title": "Microsoft Learn, What's new in Microsoft Entra Agent ID",
+   "url": "https://learn.microsoft.com/en-us/entra/agent-id/whats-new-agent-id",
+   "fetch_url": "https://raw.githubusercontent.com/MicrosoftDocs/entra-docs/9a99e0c8699aa7913780db0f7539be84c3bd2af6/docs/agent-id/whats-new-agent-id.md",
+   "version": "entra-docs commit 9a99e0c",
+   "date": "2026-10-23 (ms.date)",
+   "kind": "primary"
+  },
+  {
+   "id": "licensing",
+   "title": "Microsoft Entra Agent ID licensing (include file)",
+   "url": "https://github.com/MicrosoftDocs/entra-docs/blob/9a99e0c8699aa7913780db0f7539be84c3bd2af6/docs/includes/licensing-agent-id.md",
+   "fetch_url": "https://raw.githubusercontent.com/MicrosoftDocs/entra-docs/9a99e0c8699aa7913780db0f7539be84c3bd2af6/docs/includes/licensing-agent-id.md",
+   "version": "entra-docs commit 9a99e0c",
+   "date": "2026-05-14 (ms.date)",
+   "kind": "primary"
+  },
+  {
+   "id": "platform",
+   "title": "Microsoft Learn, What is the Microsoft agent identity platform",
+   "url": "https://learn.microsoft.com/en-us/entra/agent-id/what-is-agent-id-platform",
+   "fetch_url": "https://raw.githubusercontent.com/MicrosoftDocs/entra-docs/9a99e0c8699aa7913780db0f7539be84c3bd2af6/docs/agent-id/what-is-agent-id-platform.md",
+   "version": "entra-docs commit 9a99e0c",
+   "date": "2026-11-05 (ms.date)",
+   "kind": "primary"
+  },
+  {
+   "id": "keyconcepts",
+   "title": "Microsoft Learn, Microsoft Entra Agent ID key concepts",
+   "url": "https://learn.microsoft.com/en-us/entra/agent-id/key-concepts",
+   "fetch_url": "https://raw.githubusercontent.com/MicrosoftDocs/entra-docs/9a99e0c8699aa7913780db0f7539be84c3bd2af6/docs/agent-id/key-concepts.md",
+   "version": "entra-docs commit 9a99e0c",
+   "date": "2026-11-06 (ms.date)",
+   "kind": "primary"
+  },
+  {
+   "id": "types",
+   "title": "Agent operation patterns (include file agent-type-definitions)",
+   "url": "https://github.com/MicrosoftDocs/entra-docs/blob/9a99e0c8699aa7913780db0f7539be84c3bd2af6/docs/agent-id/includes/agent-type-definitions.md",
+   "fetch_url": "https://raw.githubusercontent.com/MicrosoftDocs/entra-docs/9a99e0c8699aa7913780db0f7539be84c3bd2af6/docs/agent-id/includes/agent-type-definitions.md",
+   "version": "entra-docs commit 9a99e0c",
+   "date": "2026-11-05 (ms.date)",
+   "kind": "primary"
+  },
+  {
+   "id": "identities",
+   "title": "Microsoft Learn, Agent identities in Microsoft Entra Agent ID",
+   "url": "https://learn.microsoft.com/en-us/entra/agent-id/agent-identities",
+   "fetch_url": "https://raw.githubusercontent.com/MicrosoftDocs/entra-docs/9a99e0c8699aa7913780db0f7539be84c3bd2af6/docs/agent-id/agent-identities.md",
+   "version": "entra-docs commit 9a99e0c",
+   "date": "2026-11-03 (ms.date)",
+   "kind": "primary"
+  },
+  {
+   "id": "blueprint",
+   "title": "Microsoft Learn, Agent identity blueprints in Microsoft Entra Agent ID",
+   "url": "https://learn.microsoft.com/en-us/entra/agent-id/agent-blueprint",
+   "fetch_url": "https://raw.githubusercontent.com/MicrosoftDocs/entra-docs/9a99e0c8699aa7913780db0f7539be84c3bd2af6/docs/agent-id/agent-blueprint.md",
+   "version": "entra-docs commit 9a99e0c",
+   "date": "2026-11-06 (ms.date)",
+   "kind": "primary"
+  },
+  {
+   "id": "tokens",
+   "title": "Microsoft Learn, Tokens in Microsoft agent identity platform",
+   "url": "https://learn.microsoft.com/en-us/entra/agent-id/agent-tokens",
+   "fetch_url": "https://raw.githubusercontent.com/MicrosoftDocs/entra-docs/9a99e0c8699aa7913780db0f7539be84c3bd2af6/docs/agent-id/agent-tokens.md",
+   "version": "entra-docs commit 9a99e0c",
+   "date": "2026-11-06 (ms.date)",
+   "kind": "primary"
+  },
+  {
+   "id": "claims",
+   "title": "Microsoft Learn, Token claims reference for agents",
+   "url": "https://learn.microsoft.com/en-us/entra/agent-id/agent-token-claims",
+   "fetch_url": "https://raw.githubusercontent.com/MicrosoftDocs/entra-docs/9a99e0c8699aa7913780db0f7539be84c3bd2af6/docs/agent-id/agent-token-claims.md",
+   "version": "entra-docs commit 9a99e0c",
+   "date": "2026-11-06 (ms.date)",
+   "kind": "primary"
+  },
+  {
+   "id": "protocols",
+   "title": "Microsoft Learn, Choose an authentication protocol for an agent",
+   "url": "https://learn.microsoft.com/en-us/entra/agent-id/agent-oauth-protocols",
+   "fetch_url": "https://raw.githubusercontent.com/MicrosoftDocs/entra-docs/9a99e0c8699aa7913780db0f7539be84c3bd2af6/docs/agent-id/agent-oauth-protocols.md",
+   "version": "entra-docs commit 9a99e0c",
+   "date": "2026-11-03 (ms.date)",
+   "kind": "primary"
+  },
+  {
+   "id": "authcode",
+   "title": "Microsoft Learn, OAuth 2.0 authorization code grant (Agent ID)",
+   "url": "https://learn.microsoft.com/en-us/entra/agent-id/agent-authorization-code-oauth-flow",
+   "fetch_url": "https://raw.githubusercontent.com/MicrosoftDocs/entra-docs/9a99e0c8699aa7913780db0f7539be84c3bd2af6/docs/agent-id/agent-authorization-code-oauth-flow.md",
+   "version": "entra-docs commit 9a99e0c",
+   "date": "2026-11-05 (ms.date)",
+   "kind": "primary"
+  },
+  {
+   "id": "validate",
+   "title": "Microsoft Learn, Secure a web API with Microsoft Entra ID (validate agent tokens)",
+   "url": "https://learn.microsoft.com/en-us/entra/agent-id/how-to-validate-agent-tokens-downstream-api",
+   "fetch_url": "https://raw.githubusercontent.com/MicrosoftDocs/entra-docs/9a99e0c8699aa7913780db0f7539be84c3bd2af6/docs/agent-id/how-to-validate-agent-tokens-downstream-api.md",
+   "version": "entra-docs commit 9a99e0c",
+   "date": "2026-11-05 (ms.date)",
+   "kind": "primary"
+  },
+  {
+   "id": "authz",
+   "title": "Microsoft Learn, Authorization in Microsoft Entra Agent ID",
+   "url": "https://learn.microsoft.com/en-us/entra/agent-id/authorization-agent-id",
+   "fetch_url": "https://raw.githubusercontent.com/MicrosoftDocs/entra-docs/9a99e0c8699aa7913780db0f7539be84c3bd2af6/docs/agent-id/authorization-agent-id.md",
+   "version": "entra-docs commit 9a99e0c",
+   "date": "2026-11-05 (ms.date)",
+   "kind": "primary"
+  },
+  {
+   "id": "signin",
+   "title": "Microsoft Learn, Microsoft Entra Agent ID sign-in process",
+   "url": "https://learn.microsoft.com/en-us/entra/agent-id/sign-in-process",
+   "fetch_url": "https://raw.githubusercontent.com/MicrosoftDocs/entra-docs/9a99e0c8699aa7913780db0f7539be84c3bd2af6/docs/agent-id/sign-in-process.md",
+   "version": "entra-docs commit 9a99e0c",
+   "date": "2026-11-06 (ms.date)",
+   "kind": "primary"
+  },
+  {
+   "id": "owners",
+   "title": "Microsoft Learn, Administrative relationships in Microsoft Entra Agent ID",
+   "url": "https://learn.microsoft.com/en-us/entra/agent-id/agent-owners-sponsors-managers",
+   "fetch_url": "https://raw.githubusercontent.com/MicrosoftDocs/entra-docs/9a99e0c8699aa7913780db0f7539be84c3bd2af6/docs/agent-id/agent-owners-sponsors-managers.md",
+   "version": "entra-docs commit 9a99e0c",
+   "date": "2026-04-16 (ms.date)",
+   "kind": "primary"
+  },
+  {
+   "id": "disable",
+   "title": "Microsoft Learn, Disable agent identities in your tenant",
+   "url": "https://learn.microsoft.com/en-us/entra/agent-id/disable-agent-identities",
+   "fetch_url": "https://raw.githubusercontent.com/MicrosoftDocs/entra-docs/9a99e0c8699aa7913780db0f7539be84c3bd2af6/docs/agent-id/disable-agent-identities.md",
+   "version": "entra-docs commit 9a99e0c",
+   "date": "2026-11-05 (ms.date)",
+   "kind": "primary"
+  },
+  {
+   "id": "ca",
+   "title": "Microsoft Learn, Conditional Access for agents",
+   "url": "https://learn.microsoft.com/en-us/entra/identity/conditional-access/agent-id",
+   "fetch_url": "https://raw.githubusercontent.com/MicrosoftDocs/entra-docs/9a99e0c8699aa7913780db0f7539be84c3bd2af6/docs/identity/conditional-access/agent-id.md",
+   "version": "entra-docs commit 9a99e0c",
+   "date": "2026-07-31 (ms.date)",
+   "kind": "primary"
+  },
+  {
+   "id": "risky",
+   "title": "Microsoft Learn, ID Protection for agents",
+   "url": "https://learn.microsoft.com/en-us/entra/id-protection/concept-risky-agents",
+   "fetch_url": "https://raw.githubusercontent.com/MicrosoftDocs/entra-docs/9a99e0c8699aa7913780db0f7539be84c3bd2af6/docs/id-protection/concept-risky-agents.md",
+   "version": "entra-docs commit 9a99e0c",
+   "date": "2026-06-17 (ms.date)",
+   "kind": "primary"
+  },
+  {
+   "id": "accesstokens",
+   "title": "Microsoft Learn, Access tokens in the Microsoft identity platform",
+   "url": "https://learn.microsoft.com/en-us/entra/identity-platform/access-tokens",
+   "fetch_url": "https://raw.githubusercontent.com/MicrosoftDocs/entra-docs/9a99e0c8699aa7913780db0f7539be84c3bd2af6/docs/identity-platform/access-tokens.md",
+   "version": "entra-docs commit 9a99e0c",
+   "date": "2025-05-14 (ms.date)",
+   "kind": "primary"
+  }
+ ],
+ "rows": [
+  {
+   "id": "summary",
+   "group": "What is it?",
+   "property": "Summary",
+   "short": "Entra-issued OAuth tokens that name each AI agent",
+   "answer": "Microsoft's extension of Entra ID that gives each AI agent its own directory identity, so an API receives an Entra-issued OAuth access token naming the agent, and in delegated flows the user it acts for, with the permissions granted to it.",
+   "rating": "n/a",
+   "coverage": "n/a",
+   "requirement": "none",
+   "claims": [
+    {
+     "text": "What the product is.",
+     "type": "fact",
+     "source": "whatis",
+     "section": "What is Microsoft Entra Agent ID?",
+     "quote": "Microsoft Entra Agent ID is an identity and security framework that extends Microsoft Entra capabilities to AI agents.",
+     "check": "OK",
+     "check_fp": "5abab88c30"
+    },
+    {
+     "text": "Agent identities obtain tokens from Entra ID.",
+     "type": "fact",
+     "source": "identities",
+     "section": "Agent identities in Microsoft Entra Agent ID",
+     "quote": "Request agent tokens from Microsoft Entra ID. The subject of the access token is the agent identity.",
+     "check": "OK",
+     "check_fp": "99c13b91a9"
+    },
+    {
+     "text": "In delegated flows the token names the user and the agent.",
+     "type": "fact",
+     "source": "tokens",
+     "section": "Tokens in user delegation scenarios",
+     "quote": "A downstream access token preserves the user's identity as the subject and identifies the agent identity as the actor.",
+     "check": "OK",
+     "check_fp": "0c75a36a2d"
+    }
+   ]
+  },
+  {
+   "id": "use_cases",
+   "group": "What is it?",
+   "property": "Use cases",
+   "short": "Enterprise agents calling Microsoft and custom APIs",
+   "answer": "Enterprise AI agents calling APIs inside an organisation: Microsoft Graph and Microsoft 365, Azure resources, custom APIs and MCP servers protected by Entra. Agents can run in the cloud or on a user's device, act for a signed-in user or on their own, and can be built on Microsoft or other platforms (e.g. AWS Bedrock, n8n). The identity travels inside an OAuth access token in the HTTP Authorization header, and the receiving API validates it itself or with Microsoft libraries.",
+   "rating": "n/a",
+   "coverage": "n/a",
+   "requirement": "none",
+   "claims": [
+    {
+     "text": "Works for agents from several platforms.",
+     "type": "fact",
+     "source": "whatis",
+     "section": "Agent identity platform",
+     "quote": "Microsoft Entra Agent ID works with agents built on Microsoft and non-Microsoft platforms.",
+     "check": "OK",
+     "check_fp": "2e06f9b4ed"
+    },
+    {
+     "text": "Local or hosted, for a user or as itself.",
+     "type": "fact",
+     "source": "protocols",
+     "section": "Choose an authentication protocol for an agent",
+     "quote": "The right authentication protocol depends on where the agent runs and whose identity it uses to access a resource.",
+     "check": "OK",
+     "check_fp": "c249bc6c81"
+    },
+    {
+     "text": "The receiving API validates the token and reads its claims.",
+     "type": "fact",
+     "source": "tokens",
+     "section": "Token validation",
+     "quote": "resource servers that receive access tokens issued to agents need to parse the tokens to validate them and extract claims for authorization purposes.",
+     "check": "OK",
+     "check_fp": "9c8bafb486"
+    }
+   ]
+  },
+  {
+   "id": "actors",
+   "group": "What is it?",
+   "property": "Parties involved",
+   "short": "Agent identity, blueprint, Entra ID, resource API, people",
+   "answer": "Agent identity: the agent's own directory account, a special service principal. Agent identity blueprint: a template that holds the credentials and settings for one or more agent identities. Agent's user account: an optional user account paired 1:1 with an agent identity. Microsoft Entra ID: the OAuth 2.0 and OpenID Connect service that issues tokens. Resource servers (APIs) that validate the tokens. People: the signed-in user in delegated flows, plus owners (technical), sponsors (business accountability) and managers.",
+   "rating": "n/a",
+   "coverage": "n/a",
+   "requirement": "none",
+   "claims": [
+    {
+     "text": "Agent identity.",
+     "type": "fact",
+     "source": "keyconcepts",
+     "section": "Agent identity",
+     "quote": "An agent identity is the primary identity an AI agent uses to authenticate to systems and access resources.",
+     "check": "OK",
+     "check_fp": "2106643b34"
+    },
+    {
+     "text": "Blueprint.",
+     "type": "fact",
+     "source": "keyconcepts",
+     "section": "Agent identity blueprint",
+     "quote": "An agent identity blueprint is an object in Microsoft Entra ID that defines authentication settings and other configuration for one or more agent identities.",
+     "check": "OK",
+     "check_fp": "3c506c2437"
+    },
+    {
+     "text": "Optional agent's user account.",
+     "type": "fact",
+     "source": "types",
+     "section": "Agent's user account",
+     "quote": "An agent's user account is an optional account that pairs 1:1 with an agent identity.",
+     "check": "OK",
+     "check_fp": "88668e418a"
+    },
+    {
+     "text": "Entra ID as the token issuer.",
+     "type": "fact",
+     "source": "platform",
+     "section": "Platform architecture overview",
+     "quote": "An OAuth 2.0 and OpenID Connect (OIDC) standard-compliant authentication service that enables secure, standards-based authentication for agents.",
+     "check": "OK",
+     "check_fp": "05af24fc8a"
+    },
+    {
+     "text": "Sponsors.",
+     "type": "fact",
+     "source": "owners",
+     "section": "Administrative relationships in Microsoft Entra Agent ID (Owners, sponsors, and managers)",
+     "quote": "Sponsors: Business representatives accountable for the agent's purpose and lifecycle decisions, including access reviews and agent retention, without technical administrative access.",
+     "check": "OK",
+     "check_fp": "f874b6887a"
+    }
+   ]
+  },
+  {
+   "id": "status_adoption",
+   "group": "What is it?",
+   "property": "Status and adoption",
+   "short": "Generally available; some modes in preview",
+   "answer": "Released. Microsoft's documentation says Entra Agent ID is generally available and available to all Microsoft Entra customers, while extending Entra security features to agents requires a Microsoft Agent 365 licence. Several parts are still preview, including blueprint instance modes, single-instance Agent IDs and Client ID Metadata Document support. Microsoft's own products (e.g. Copilot Studio, Azure AI Foundry, Security Copilot) create agents with agent identities.",
+   "rating": "green",
+   "coverage": "n/a",
+   "requirement": "none",
+   "rating_reason": "Green: a generally available vendor product with named deployments in Microsoft's own agent platforms.",
+   "claims": [
+    {
+     "text": "General availability.",
+     "type": "fact",
+     "source": "whatsnew",
+     "section": "What's new in Microsoft Entra Agent ID",
+     "quote": "Microsoft Entra Agent ID is now generally available.",
+     "check": "OK",
+     "check_fp": "288daa11b2"
+    },
+    {
+     "text": "Security features need an Agent 365 licence.",
+     "type": "fact",
+     "source": "licensing",
+     "section": "Microsoft Entra Agent ID licensing",
+     "quote": "Extending Microsoft Entra security features to agents requires Microsoft Agent 365.",
+     "check": "OK",
+     "check_fp": "c346d1f349"
+    },
+    {
+     "text": "Instance modes are preview.",
+     "type": "fact",
+     "source": "blueprint",
+     "section": "Instance modes (preview)",
+     "quote": "Agent identity blueprint instance modes are in preview.",
+     "check": "OK",
+     "check_fp": "c1016df540"
+    },
+    {
+     "text": "Named deployments in Microsoft products.",
+     "type": "fact",
+     "source": "disable",
+     "section": "Types of identities used by AI agents",
+     "quote": "Agents created in Microsoft Entra Agent ID or using the latest iterations of systems like Microsoft Copilot Studio, Azure AI Foundry, and Security Copilot are created with agent identities.",
+     "check": "OK",
+     "check_fp": "4132f64eee"
+    }
+   ]
+  },
+  {
+   "id": "building_blocks",
+   "group": "What is it?",
+   "property": "Building blocks",
+   "short": "OAuth 2.0, OIDC, JWT, OBO, PKCE, CIMD",
+   "answer": "OAuth 2.0 for access tokens and OpenID Connect for sign-in, with Entra-issued JWT access tokens carrying extra agent claims. Flows used: authorization code with PKCE for local agents, the On-Behalf-Of (OBO) token exchange for hosted agents acting for a user, client credentials for autonomous agents (with a Microsoft-specific blueprint impersonation step), and federated identity credentials or managed identities instead of secrets. Client ID Metadata Documents (CIMD) are supported in preview. The platform also names MCP and A2A as supported protocols.",
+   "rating": "n/a",
+   "coverage": "n/a",
+   "requirement": "none",
+   "claims": [
+    {
+     "text": "OAuth and OIDC.",
+     "type": "fact",
+     "source": "platform",
+     "section": "Authentication and authorization",
+     "quote": "The Microsoft agent identity platform uses OAuth for authorization and OpenID Connect (OIDC) for authentication.",
+     "check": "OK",
+     "check_fp": "86f3602cc3"
+    },
+    {
+     "text": "Blueprint impersonation step for autonomous agents.",
+     "type": "fact",
+     "source": "protocols",
+     "section": "Hosted agent that acts as itself",
+     "quote": "For a multi-instance Agent ID, the blueprint first authenticates and obtains a token-exchange token for its child Agent ID.",
+     "check": "OK",
+     "check_fp": "94cbc72043"
+    },
+    {
+     "text": "CIMD support.",
+     "type": "fact",
+     "source": "whatsnew",
+     "section": "Client ID Metadata Document support (preview)",
+     "quote": "CIMD lets an OAuth client use a public HTTPS metadata URL as its client ID.",
+     "check": "OK",
+     "check_fp": "5d762083d0"
+    },
+    {
+     "text": "Supported protocols.",
+     "type": "fact",
+     "source": "whatis",
+     "section": "Agent identity platform",
+     "quote": "The platform supports standard protocols such as OAuth 2.0, Model Context Protocol (MCP), and agent-to-agent (A2A) for authentication and agent-to-agent communication.",
+     "check": "OK",
+     "check_fp": "29c9ef9197"
+    }
+   ]
+  },
+  {
+   "id": "identifier",
+   "group": "Who is being identified?",
+   "property": "Identifier",
+   "short": "Per-agent Entra client ID and object ID",
+   "answer": "Yes, per agent. Each agent identity is its own directory object with an object ID, and the access token's azp (or appid) claim carries the application ID of that agent identity. A separate optional claim, xms_par_app_azp, names the blueprint (the agent's kind), so an API can tell the individual agent from its type. In single-instance mode (preview), the blueprint and its one Agent ID share a client ID, and every installation of a local agent uses that same ID.",
+   "rating": "green",
+   "coverage": "required",
+   "requirement": "none",
+   "rating_reason": "Green: the token names the individual agent identity, not only the client application or provider (unlike MCP Authorization, Web Bot Auth and TAP); in single-instance mode the ID is shared by every installation.",
+   "claims": [
+    {
+     "text": "Each agent identity has an object ID.",
+     "type": "fact",
+     "source": "identities",
+     "section": "Anatomy of an agent identity",
+     "quote": "Each agent identity has an id (also known as object ID)",
+     "check": "OK",
+     "check_fp": "11c8a619a9"
+    },
+    {
+     "text": "azp/appid in the token names the agent identity.",
+     "type": "fact",
+     "source": "claims",
+     "section": "Core token claim types",
+     "quote": "They both refer to the application ID of the agent identity.",
+     "check": "OK",
+     "check_fp": "da75dd8001"
+    },
+    {
+     "text": "Optional blueprint claim.",
+     "type": "fact",
+     "source": "claims",
+     "section": "xms_par_app_azp",
+     "quote": "When included, its GUID identifies the agent identity blueprint associated with the acting agent identity.",
+     "check": "OK",
+     "check_fp": "069d19c720"
+    },
+    {
+     "text": "Single-instance mode shares one ID.",
+     "type": "fact",
+     "source": "blueprint",
+     "section": "When to use single-instance mode",
+     "quote": "Every installation uses the same client ID; installing the agent on another device doesn't create another Agent ID.",
+     "check": "OK",
+     "check_fp": "81fae4acbe"
+    }
+   ]
+  },
+  {
+   "id": "instance_identifier",
+   "group": "Who is being identified?",
+   "property": "Agent instance identifier",
+   "short": "Per deployed agent in multi-instance mode",
+   "answer": "Partly. A multi-instance blueprint can create a fleet of Agent IDs, each with its own client ID, so the API can tell apart separately deployed agents of the same kind (e.g. one sales agent per region). The documentation is explicit that this does not track running processes, replicas or user sessions, and in single-instance mode every installation shares one ID.",
+   "rating": "yellow",
+   "coverage": "optional",
+   "requirement": "none",
+   "rating_reason": "Yellow: separate identities per deployed agent exist only in multi-instance mode and do not identify processes or sessions; calibration examples define no instance identifier at all (red).",
+   "claims": [
+    {
+     "text": "Fleet of Agent IDs with distinct client IDs.",
+     "type": "fact",
+     "source": "whatsnew",
+     "section": "Agent identity blueprint instance modes (preview)",
+     "quote": "A multi-instance blueprint can create a fleet of Agent IDs with distinct client IDs.",
+     "check": "OK",
+     "check_fp": "fa90410c32"
+    },
+    {
+     "text": "Each deployed agent gets its own identity.",
+     "type": "fact",
+     "source": "identities",
+     "section": "Blueprints: Consistent security for agent identities",
+     "quote": "Upon creation, each of these agents is given an agent identity.",
+     "check": "OK",
+     "check_fp": "2c84175010"
+    },
+    {
+     "text": "Not per process or session.",
+     "type": "fact",
+     "source": "blueprint",
+     "section": "When to use single-instance mode",
+     "quote": "The mode doesn't count running processes, replicas, or user sessions.",
+     "check": "OK",
+     "check_fp": "c27e23691b"
+    }
+   ]
+  },
+  {
+   "id": "acting_for",
+   "group": "Who is being identified?",
+   "property": "Acting for (authority)",
+   "short": "Yes: user in delegated tokens, tenant always",
+   "answer": "Yes, in delegated flows. When an agent acts for a signed-in user, the access token keeps the user as the subject (oid is the user's object ID) and names the agent identity as the actor. Every token also carries the tenant ID of the organisation. In autonomous flows there is no user: the agent identity is both actor and subject. A claim (xms_sub_fct) distinguishes a human user from an agent's own user account.",
+   "rating": "green",
+   "coverage": "default",
+   "requirement": "none",
+   "rating_reason": "Green: the token carries the user in delegated flows and the organisation in every flow, as part of the normal token format (stronger than MCP Authorization, where this depends on the authorization server).",
+   "claims": [
+    {
+     "text": "User as subject, agent as actor.",
+     "type": "fact",
+     "source": "tokens",
+     "section": "Tokens in user delegation scenarios",
+     "quote": "A downstream access token preserves the user's identity as the subject and identifies the agent identity as the actor.",
+     "check": "OK",
+     "check_fp": "0c75a36a2d"
+    },
+    {
+     "text": "oid holds the user's object ID.",
+     "type": "fact",
+     "source": "claims",
+     "section": "Core token claim types",
+     "quote": "User object ID for user delegation scenarios.",
+     "check": "OK",
+     "check_fp": "200c48dc54"
+    },
+    {
+     "text": "Tenant always present.",
+     "type": "fact",
+     "source": "tokens",
+     "section": "Tenancy models and token behavior",
+     "quote": "All tokens contain a tenant ID (tid) representing the organization's tenant.",
+     "check": "OK",
+     "check_fp": "0b72e810b8"
+    },
+    {
+     "text": "No user in app-only tokens.",
+     "type": "fact",
+     "source": "tokens",
+     "section": "Tokens in application-only scenarios",
+     "quote": "Represent the agent identity as both actor and subject.",
+     "check": "OK",
+     "check_fp": "8428c71133"
+    },
+    {
+     "text": "Distinguishes agent's user account from a human.",
+     "type": "fact",
+     "source": "claims",
+     "section": "idtyp claim values by scenario",
+     "quote": "Use the xms_sub_fct claim (value 13 = agent's user account) to differentiate these scenarios.",
+     "check": "OK",
+     "check_fp": "141c030fc5"
+    }
+   ]
+  },
+  {
+   "id": "credential_type",
+   "group": "Credential and validity",
+   "property": "Credential type",
+   "short": "Entra OAuth access token (bearer JWT)",
+   "answer": "An OAuth access token issued by Microsoft Entra ID, sent as a bearer token (whoever holds the token can use it) in the Authorization header. Resource servers parse it as a signed JWT and must check its signature, issuer, audience and lifetime; clients treat it as opaque. The agent proves itself to Entra, not to the API, using credentials on its blueprint (federated identity credentials, certificates or secrets). The Agent ID documentation does not describe proof-of-possession tokens.",
+   "rating": "green",
+   "coverage": "required",
+   "requirement": "MUST*",
+   "rating_reason": "Green: a defined, verifiable credential on every request (same as MCP Authorization); the answer notes it is a bearer token.",
+   "claims": [
+    {
+     "text": "Tokens are bearer tokens.",
+     "type": "fact",
+     "source": "authcode",
+     "section": "Token response",
+     "quote": "\"token_type\": \"Bearer\"",
+     "check": "OK",
+     "check_fp": "d31e7e0f7b"
+    },
+    {
+     "text": "Resource servers must validate the token.",
+     "type": "fact",
+     "source": "claims",
+     "section": "Token claims reference for agents",
+     "quote": "Resource servers must validate the signature, issuer, audience, and lifetime before using any claims.",
+     "check": "OK",
+     "check_fp": "d93253d324"
+    },
+    {
+     "text": "Opaque to clients, parsed by resource servers.",
+     "type": "fact",
+     "source": "tokens",
+     "section": "Token validation",
+     "quote": "Clients using agent identities are expected to treat the access tokens issued to them to use at resource servers as opaque, and not try to parse them.",
+     "check": "OK",
+     "check_fp": "1c28e045bb"
+    },
+    {
+     "text": "Agent credentials live on the blueprint.",
+     "type": "fact",
+     "source": "identities",
+     "section": "Authorizing agent identities",
+     "quote": "Credentials reside on the blueprint, not the agent identity.",
+     "check": "OK",
+     "check_fp": "6f4cec46c0"
+    },
+    {
+     "text": "Searched the Agent ID documentation for proof of possession, PoP, mTLS, token binding and DPoP. None is described for agent tokens.",
+     "type": "silent",
+     "source": "tokens",
+     "section": "Agent ID documentation (whole folder)",
+     "quote": ""
+    }
+   ]
+  },
+  {
+   "id": "credential_lifetime",
+   "group": "Credential and validity",
+   "property": "Credential lifetime",
+   "short": "60-90 minutes by default, longer possible",
+   "answer": "Short by default, but not capped. Entra assigns access tokens a random default lifetime of 60 to 90 minutes; tenants can override it with configurable token lifetime policies, and with Continuous Access Evaluation long-lived tokens last 20 to 28 hours. Resource servers must check that the token is within its valid time window. The Agent ID documentation sets no agent-specific maximum.",
+   "rating": "yellow",
+   "coverage": "default",
+   "requirement": "MUST*",
+   "rating_reason": "Yellow: a short default with verifier enforcement of expiry, but no fixed maximum, and CAE tokens can last up to 28 hours (closer to MCP Authorization than to TAP's 8-minute cap).",
+   "claims": [
+    {
+     "text": "Default lifetime.",
+     "type": "fact",
+     "source": "accesstokens",
+     "section": "Token lifetime",
+     "quote": "the Microsoft identity platform assigns a random value ranging between 60-90 minutes (75 minutes on average) as the default lifetime of an access token.",
+     "check": "OK",
+     "check_fp": "9eb08c5e6c"
+    },
+    {
+     "text": "CAE long-lived tokens.",
+     "type": "fact",
+     "source": "accesstokens",
+     "section": "Token lifetime",
+     "quote": "The default token lifetime for long lived token lifetime ranges from 20 to 28 hours.",
+     "check": "OK",
+     "check_fp": "edc9d44519"
+    },
+    {
+     "text": "Lifetime is configurable.",
+     "type": "fact",
+     "source": "accesstokens",
+     "section": "Token lifetime",
+     "quote": "To override the default access token lifetime variation, use Configurable token lifetime (CTL).",
+     "check": "OK",
+     "check_fp": "5681fbf06b"
+    },
+    {
+     "text": "Verifier checks lifetime.",
+     "type": "fact",
+     "source": "validate",
+     "section": "Validate the token",
+     "quote": "Lifetime: The token is within its valid time window.",
+     "check": "OK",
+     "check_fp": "2e6219ff2a"
+    }
+   ]
+  },
+  {
+   "id": "validity",
+   "group": "Credential and validity",
+   "property": "Validity (credential validation)",
+   "short": "Yes, against Entra signing keys",
+   "answer": "Yes. The documentation tells the API to reject a request unless the token is signed by a trusted Microsoft Entra signing key, comes from an accepted issuer, names this API as its audience, is within its lifetime, comes from an allowed tenant and, where the API restricts callers, from an allowed client. Microsoft libraries do this. No prior relationship with the agent is needed, only with the Entra tenant that issues the tokens.",
+   "rating": "green",
+   "coverage": "required",
+   "requirement": "MUST*",
+   "rating_reason": "Green: validation against the issuer's published keys, with expiry checks (same as MCP Authorization).",
+   "claims": [
+    {
+     "text": "All checks must pass.",
+     "type": "fact",
+     "source": "validate",
+     "section": "Validate the token",
+     "quote": "Reject the request unless all of these checks succeed:",
+     "check": "OK",
+     "check_fp": "feb0fe5579"
+    },
+    {
+     "text": "Signature check.",
+     "type": "fact",
+     "source": "validate",
+     "section": "Validate the token",
+     "quote": "Signature: The token is signed by a trusted Microsoft Entra signing key.",
+     "check": "OK",
+     "check_fp": "5b8e67d293"
+    },
+    {
+     "text": "Audience check.",
+     "type": "fact",
+     "source": "validate",
+     "section": "Validate the token",
+     "quote": "Audience: The aud claim identifies this API.",
+     "check": "OK",
+     "check_fp": "f474894613"
+    },
+    {
+     "text": "Required checks.",
+     "type": "fact",
+     "source": "claims",
+     "section": "Token claims reference for agents",
+     "quote": "Resource servers must validate the signature, issuer, audience, and lifetime before using any claims.",
+     "check": "OK",
+     "check_fp": "d93253d324"
+    }
+   ]
+  },
+  {
+   "id": "authentication",
+   "group": "Authentication and authorization",
+   "property": "Authentication of the agent or user",
+   "short": "No, the API checks an Entra token",
+   "answer": "No. The agent authenticates to Microsoft Entra ID, using credentials held on its blueprint (in multi-instance mode, through an impersonation token used as a client assertion), and users sign in at Entra. The receiving API only validates the resulting token. Because it is a bearer token, a valid token shows that Entra issued it for that agent, not that the agent itself is the sender.",
+   "rating": "red",
+   "coverage": "outside",
+   "requirement": "none",
+   "rating_reason": "Red: the API checks a token issued elsewhere; authentication of the agent and user happens at Entra (same as MCP Authorization).",
+   "claims": [
+    {
+     "text": "The agent authenticates to Entra via its blueprint.",
+     "type": "fact",
+     "source": "identities",
+     "section": "Authorizing agent identities",
+     "quote": "For multi-instance Agent IDs, the blueprint authenticates and provides an impersonation token that the Agent ID uses as a client assertion.",
+     "check": "OK",
+     "check_fp": "3464c13ce3"
+    },
+    {
+     "text": "Entra issues tokens; the API receives them.",
+     "type": "fact",
+     "source": "platform",
+     "section": "Platform architecture overview",
+     "quote": "This service issues tokens that agents use to authenticate to resources and APIs, supporting both application-only and delegated access scenarios.",
+     "check": "OK",
+     "check_fp": "bc60c42502"
+    },
+    {
+     "text": "The API's job is token validation and authorization.",
+     "type": "fact",
+     "source": "validate",
+     "section": "Validate the token",
+     "quote": "Don't authorize a request based only on the presence of an Agent ID claim.",
+     "check": "OK",
+     "check_fp": "11cc8a08b7"
+    }
+   ]
+  },
+  {
+   "id": "authorization",
+   "group": "Authentication and authorization",
+   "property": "Scoped authorization",
+   "short": "Yes: scopes and app roles in the token",
+   "answer": "Yes. Delegated tokens carry the scopes granted to the agent (scp), and app-only tokens carry the application roles granted by an administrator (roles), which the API must check. Entra also blocks agents from being granted many high-privilege directory roles and Microsoft Graph permissions. Limits on individual actions (e.g. amounts) are not defined; each API defines its own scopes and roles.",
+   "rating": "green",
+   "coverage": "required",
+   "requirement": "MUST*",
+   "rating_reason": "Green: scoped permissions in the token that the API enforces (same as MCP Authorization).",
+   "claims": [
+    {
+     "text": "Scopes and roles are checked.",
+     "type": "fact",
+     "source": "validate",
+     "section": "Validate the token",
+     "quote": "Permission: Delegated requests contain the required scp value; app-only requests contain the required roles value.",
+     "check": "OK",
+     "check_fp": "69e39cbe72"
+    },
+    {
+     "text": "Permissions are separate from identity claims.",
+     "type": "fact",
+     "source": "claims",
+     "section": "Token claims reference for agents",
+     "quote": "Agent identity claims describe the caller and its relationships; they don't replace the delegated scope or application role required by an operation.",
+     "check": "OK",
+     "check_fp": "eadd152470"
+    },
+    {
+     "text": "High-privilege grants are blocked.",
+     "type": "fact",
+     "source": "authz",
+     "section": "Why agent identity authorization is important",
+     "quote": "For example, Microsoft Entra blocks agents from being granted many high privilege roles or permissions.",
+     "check": "OK",
+     "check_fp": "c9c284edd5"
+    }
+   ]
+  },
+  {
+   "id": "human_approval",
+   "group": "Authentication and authorization",
+   "property": "Human approval",
+   "short": "Yes, consent before access",
+   "answer": "Yes. Before an agent gets delegated access, a person sees a consent page listing the agent, its publisher and the permissions requested, and can allow or deny; an organisation may require administrator approval, and an agent must be added to the organisation by a member. For autonomous agents, an administrator grants the application permissions. Approval covers a set of permissions, not each action: the agent can then use them without asking again.",
+   "rating": "green",
+   "coverage": "default",
+   "requirement": "none",
+   "rating_reason": "Green: a defined approval step before access (same as MCP Authorization); approval is per permission set, not per action.",
+   "claims": [
+    {
+     "text": "Consent page.",
+     "type": "fact",
+     "source": "signin",
+     "section": "Microsoft Entra Agent ID sign-in process",
+     "quote": "When you sign in to an AI agent that uses Microsoft Entra Agent ID, a consent page explains the permissions the agent requests.",
+     "check": "OK",
+     "check_fp": "814c6cee9e"
+    },
+    {
+     "text": "Agents must be approved into the organisation.",
+     "type": "fact",
+     "source": "signin",
+     "section": "Add agent to your organization",
+     "quote": "AI agents can't participate in your organization unless a member approves them.",
+     "check": "OK",
+     "check_fp": "48b90ad3af"
+    },
+    {
+     "text": "Approval is not per action.",
+     "type": "fact",
+     "source": "signin",
+     "section": "Allow an agent to access data",
+     "quote": "The agent can use the listed permissions without asking again each time.",
+     "check": "OK",
+     "check_fp": "50d4d36655"
+    },
+    {
+     "text": "Admin grants for autonomous agents.",
+     "type": "fact",
+     "source": "protocols",
+     "section": "Hosted agent that acts as itself",
+     "quote": "The resource token contains application permissions granted by an administrator and identifies the Agent ID as the actor.",
+     "check": "OK",
+     "check_fp": "eee3f657f9"
+    }
+   ]
+  },
+  {
+   "id": "trust",
+   "group": "Trust",
+   "property": "Trust (who vouches for the agent)",
+   "short": "The organisation's Entra tenant and its admins",
+   "answer": "The organisation's Microsoft Entra tenant. The API accepts only tokens signed by Entra from issuers and tenants it allows, and agent identities only get tokens in the tenant where they were created, after a member or administrator has added the agent and granted permissions. The consent page also shows whether the publisher completed Microsoft's publisher verification. Microsoft does not vouch for agent behaviour beyond that.",
+   "rating": "green",
+   "coverage": "default",
+   "requirement": "MUST*",
+   "rating_reason": "Green: a named party (the issuing Entra tenant, with its admins' approval) stands behind every token the API accepts (same as MCP Authorization's authorization server).",
+   "claims": [
+    {
+     "text": "The API accepts chosen issuers.",
+     "type": "fact",
+     "source": "validate",
+     "section": "Validate the token",
+     "quote": "Issuer: The iss claim matches an issuer accepted by the API.",
+     "check": "OK",
+     "check_fp": "ae9e2c49dc"
+    },
+    {
+     "text": "Tokens are tenant-bound.",
+     "type": "fact",
+     "source": "identities",
+     "section": "Authorizing agent identities",
+     "quote": "Agent identities can only be issued tokens in the Microsoft Entra tenant where they're created.",
+     "check": "OK",
+     "check_fp": "231e271f6b"
+    },
+    {
+     "text": "Approval into the tenant.",
+     "type": "fact",
+     "source": "signin",
+     "section": "Add agent to your organization",
+     "quote": "AI agents can't participate in your organization unless a member approves them.",
+     "check": "OK",
+     "check_fp": "48b90ad3af"
+    },
+    {
+     "text": "Publisher verification shown at consent.",
+     "type": "fact",
+     "source": "signin",
+     "section": "Trust an agent",
+     "quote": "Whether the agent has completed Microsoft's publisher verification process",
+     "check": "OK",
+     "check_fp": "d56354c443"
+    }
+   ]
+  },
+  {
+   "id": "revocation",
+   "group": "Response and accountability",
+   "property": "Revocation",
+   "short": "Disable per agent; stops new tokens",
+   "answer": "Defined, but not instant at the API. Administrators, owners and sponsors can disable a single agent identity, or a whole blueprint, which stops it from receiving tokens; Conditional Access policies can block token issuance for groups of agents. A token already issued keeps working at an API that validates it locally until it expires (60 to 90 minutes by default), unless the resource supports Continuous Access Evaluation, which some do for specific events.",
+   "rating": "yellow",
+   "coverage": "default",
+   "requirement": "none",
+   "rating_reason": "Yellow: per-agent revocation is defined, but it stops new tokens rather than reaching every API at once (MCP Authorization is red because MCP defines none).",
+   "claims": [
+    {
+     "text": "Disabling one agent stops token issuance.",
+     "type": "fact",
+     "source": "disable",
+     "section": "Approaches to disabling agent identities",
+     "quote": "You want to prevent an agent identity from receiving tokens and authenticating, but you need to keep the agent identity and its metadata in your tenant.",
+     "check": "OK",
+     "check_fp": "f77a7240a6"
+    },
+    {
+     "text": "Blueprint-wide disable.",
+     "type": "fact",
+     "source": "blueprint",
+     "section": "Security",
+     "quote": "Disabling an agent identity blueprint prevents all its agent identities from authenticating.",
+     "check": "OK",
+     "check_fp": "5554f8acc5"
+    },
+    {
+     "text": "Conditional Access blocks.",
+     "type": "fact",
+     "source": "disable",
+     "section": "Approaches to disabling agent identities",
+     "quote": "Conditional Access policies can block authentication and token issuance of agent identities.",
+     "check": "OK",
+     "check_fp": "86f693b855"
+    },
+    {
+     "text": "CAE only for some resources.",
+     "type": "fact",
+     "source": "ca",
+     "section": "Conditional Access for agents",
+     "quote": "Some resources also support Continuous Access Evaluation, which can trigger near-real-time enforcement for specific events.",
+     "check": "OK",
+     "check_fp": "9f0d57cf14"
+    },
+    {
+     "text": "Disabling stops new tokens; a self-contained JWT already issued is validated by the API on its own and stays valid until it expires, unless the resource supports CAE (inference from the validation steps and token lifetime).",
+     "type": "inference",
+     "source": "validate",
+     "section": "Validate the token",
+     "quote": "Lifetime: The token is within its valid time window.",
+     "check": "OK",
+     "check_fp": "2e6219ff2a"
+    }
+   ]
+  },
+  {
+   "id": "contact_escalation",
+   "group": "Response and accountability",
+   "property": "Contact and escalation",
+   "short": "Required sponsor, but not in the token",
+   "answer": "Partly. Every agent identity and blueprint must have at least one sponsor, a person or group accountable for the agent, and Microsoft says sponsors can be contacted during a security incident. The sponsor is recorded in the organisation's directory, not in the token, so an API inside the same organisation could look it up, but an outside API receives no contact details.",
+   "rating": "yellow",
+   "coverage": "required",
+   "requirement": "MUST*",
+   "rating_reason": "Yellow: a required accountable contact exists, but it is not delivered to the receiving API; MCP Authorization, Web Bot Auth and TAP define none (red).",
+   "claims": [
+    {
+     "text": "Sponsor required.",
+     "type": "fact",
+     "source": "owners",
+     "section": "Administrative relationships in Microsoft Entra Agent ID (Owners, sponsors, and managers)",
+     "quote": "At least one sponsor is required for each agent identity and agent identity blueprint.",
+     "check": "OK",
+     "check_fp": "a353dc1dd2"
+    },
+    {
+     "text": "Sponsor as incident contact.",
+     "type": "fact",
+     "source": "identities",
+     "section": "Anatomy of an agent identity",
+     "quote": "This sponsor is used for various purposes, such as contacting a human in case a security incident happens.",
+     "check": "OK",
+     "check_fp": "4060aec612"
+    },
+    {
+     "text": "Searched the token claims reference for sponsor, owner or contact claims. None is in the token.",
+     "type": "silent",
+     "source": "claims",
+     "section": "Token claims reference for agents (all claims)",
+     "quote": ""
+    }
+   ]
+  },
+  {
+   "id": "cross_party_signalling",
+   "group": "Monitoring and provenance",
+   "property": "Cross-party signalling",
+   "short": "Tenant-wide risk signals (licensed add-on)",
+   "answer": "Partly, within one organisation. ID Protection for agents flags risky agents from sign-in and resource-access behaviour and Microsoft threat intelligence, and an administrator can confirm a compromise, which triggers Conditional Access to block that agent for every resource in the tenant. APIs do not exchange signals with each other, the risk reports go to administrators rather than APIs, and the feature will require a Microsoft Agent 365 licence.",
+   "rating": "yellow",
+   "coverage": "extension",
+   "requirement": "none",
+   "rating_reason": "Yellow: shared risk signals exist through a separately licensed companion feature, within one tenant only; the calibration examples define none (red).",
+   "claims": [
+    {
+     "text": "Threat intelligence input.",
+     "type": "fact",
+     "source": "risky",
+     "section": "Activities contributing to risk",
+     "quote": "Microsoft identified activity that is consistent with known attack patterns based on its internal and external threat intelligence sources.",
+     "check": "OK",
+     "check_fp": "3158e1b931"
+    },
+    {
+     "text": "Confirmed compromise blocks access.",
+     "type": "fact",
+     "source": "risky",
+     "section": "View the risky agent report",
+     "quote": "This action triggers risk-based Conditional Access policies that are configured to block access on High Agent Risk.",
+     "check": "OK",
+     "check_fp": "b3b3d9ff70"
+    },
+    {
+     "text": "Separately licensed.",
+     "type": "fact",
+     "source": "risky",
+     "section": "Licensing",
+     "quote": "Starting soon, ID Protection for agents will require a Microsoft Agent 365 license to extend protection to agents through Microsoft Entra Agent ID.",
+     "check": "OK",
+     "check_fp": "b5cb39ce69"
+    }
+   ]
+  },
+  {
+   "id": "model_identity",
+   "group": "Monitoring and provenance",
+   "property": "Model identity",
+   "short": "No",
+   "answer": "No. Tokens name the agent identity, its blueprint, the user and the tenant, but no claim identifies the AI model or its version. Platforms that build agents receive no special token claims either.",
+   "rating": "red",
+   "coverage": "none",
+   "requirement": "none",
+   "rating_reason": "Red: nothing identifies the model.",
+   "claims": [
+    {
+     "text": "Searched the token claims reference and the tokens page for model, version or attestation claims. None is defined.",
+     "type": "silent",
+     "source": "claims",
+     "section": "Token claims reference for agents (all claims)",
+     "quote": ""
+    },
+    {
+     "text": "No builder or model claims.",
+     "type": "fact",
+     "source": "tokens",
+     "section": "Builder application claims",
+     "quote": "Platforms that create agents and integrate with Microsoft Entra Agent ID don't receive special token claims.",
+     "check": "OK",
+     "check_fp": "527b6502b7"
+    }
+   ]
+  }
+ ],
+ "goals_reading": {
+  "access_control": "The API sees which agent identity is calling, for which user and tenant, with which scopes or roles, and can allow or refuse on that basis. Entra also blocks agents from high-privilege grants.",
+  "incident_response": "A single agent, or all agents from one blueprint, can be disabled or blocked by Conditional Access, which stops new tokens; tokens already issued keep working until they expire unless the API supports Continuous Access Evaluation. Risk detection is available as a licensed add-on.",
+  "accountability": "Each action can be traced to an individual agent identity, its blueprint, the user in delegated flows and the tenant, and every agent has a required sponsor recorded in the directory. The AI model is not identified."
+ },
+ "notes": [
+  "Entra Agent ID is a vendor product, not an open protocol. The analysis treats the Agent ID documentation on Microsoft Learn as its specification, pinned to the MicrosoftDocs/entra-docs repository at commit 9a99e0c, and uses Entra's general access-token page for token lifetime.",
+  "The documentation uses ordinary words (must, should) rather than RFC 2119 keywords, so requirement tags carry an asterisk.",
+  "Several features are preview at this commit: blueprint instance modes, single-instance Agent IDs, local agent authentication and Client ID Metadata Documents.",
+  "Agent ID itself is available to all Entra customers, but extending Entra security features (Conditional Access, ID Protection and similar) to agents requires a Microsoft Agent 365 licence.",
+  "Microsoft Agent 365 is a separate product that hosts the broader agent registry; it was not analysed.",
+  "All quotes were checked against the raw Markdown files in the documentation repository. No instructions aimed at AI tools were found in the files read (one page describes an AI-guided setup feature for customers, which is product content, not an instruction to this analysis)."
+ ],
+ "open_questions": [
+  "Are the agent-specific claims (xms_act_fct, xms_sub_fct, xms_par_app_azp) always present in access tokens, or only when the resource configures them as optional claims? The claims reference calls them optional claims but lists them in every scenario table.",
+  "Does disabling an agent identity reach APIs that support Continuous Access Evaluation immediately, and which Microsoft or third-party APIs support CAE for agent tokens?",
+  "Can an API outside the agent's tenant (e.g. a multi-tenant SaaS API) see the agent's sponsor or any contact route?",
+  "Will instance modes and single-instance Agent IDs change before they leave preview?"
+ ]
+}</script></body></html>

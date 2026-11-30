@@ -1,0 +1,1033 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Auth0 for AI Agents: protocol analysis</title><style>
+:root{--bg:#ffffff;--fg:#1d2127;--muted:#5d6470;--line:#d5d9df;--soft:#f5f6f8;--head:#1f3a5f;--headfg:#ffffff;
+--group:#e3eaf4;--green:#cfe8c4;--yellow:#fbecb3;--red:#f6c9c4;--link:#1a5bb8;--accent:#1f3a5f}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#14171b;--fg:#e5e7ea;--muted:#a2a9b3;
+--line:#343a42;--soft:#1c2026;--head:#2a4a75;--group:#212b38;--green:#284a2b;--yellow:#55481a;--red:#5a2a27;
+--link:#8db8f5;--accent:#8db8f5}}
+:root[data-theme="dark"]{--bg:#14171b;--fg:#e5e7ea;--muted:#a2a9b3;--line:#343a42;--soft:#1c2026;--head:#2a4a75;
+--group:#212b38;--green:#284a2b;--yellow:#55481a;--red:#5a2a27;--link:#8db8f5;--accent:#8db8f5}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+main{max-width:1080px;margin:0 auto;padding:32px 16px 64px}
+header{border-bottom:1px solid var(--line);padding-bottom:18px;margin-bottom:8px}
+.kicker{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
+h1{font-size:30px;line-height:1.2;margin:0 0 6px}h1 small{display:block;font-size:17px;font-weight:400;color:var(--muted);margin-top:4px}
+h2{font-size:21px;margin:40px 0 12px;padding-top:4px}
+.facts{display:flex;flex-wrap:wrap;gap:8px 18px;margin:14px 0 0;padding:0;list-style:none;font-size:14px;color:var(--muted)}
+.facts b{color:var(--fg);font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0}.chip{font-size:12.5px;padding:2px 9px;border-radius:12px;
+border:1px solid var(--line);background:var(--soft)}.chip b{font-weight:600}
+.review{display:inline-block;font-size:12.5px;font-weight:600;padding:2px 9px;border-radius:12px;margin-top:10px}
+.review.draft{background:var(--yellow)}.review.reviewed{background:var(--green)}
+nav{font-size:14px;margin:14px 0 0;display:flex;flex-wrap:wrap;gap:6px 14px}nav a{color:var(--link);text-decoration:none}
+a{color:var(--link)}p{margin:0 0 12px;max-width:760px}
+ol.steps{padding-left:22px;max-width:780px}ol.steps li{margin:6px 0;padding-left:4px}
+.wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:15px}
+th,td{border:1px solid var(--line);padding:9px 11px;vertical-align:top;text-align:left}
+th{background:var(--head);color:var(--headfg);font-weight:600}
+tr.group td{background:var(--group);font-weight:700;font-size:14px;letter-spacing:.02em}
+td.prop{width:27%;font-weight:600}td.prop .q{display:block;font-weight:400;font-size:13px;color:var(--muted);margin-top:3px}
+td.green{background:var(--green)}td.yellow{background:var(--yellow)}td.red{background:var(--red)}
+.badge{display:inline-block;font-size:12px;font-weight:700;padding:1px 7px;border-radius:10px;margin-bottom:5px;
+border:1px solid currentColor;opacity:.85}
+.meta{font-size:13px;color:var(--fg);opacity:.8;margin-top:7px}
+details{margin-top:8px}summary{cursor:pointer;font-size:13px;color:var(--fg);opacity:.85}
+.claim{font-size:13px;margin:8px 0 0}.claim blockquote{margin:4px 0 0;padding:6px 9px;background:var(--soft);
+border-left:3px solid var(--line);color:var(--fg)}.claim .chk{font-size:11.5px;opacity:.75}.claim .bad{color:#b3261e;opacity:1;font-weight:700}
+.legend{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;margin:6px 0}.legend span{padding:2px 9px;border-radius:3px}
+.goals{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.goal{border:1px solid var(--line);border-radius:6px;padding:12px 14px;background:var(--soft)}
+.goal h3{margin:0 0 4px;font-size:16px}.goal .def{font-size:13px;color:var(--muted);margin-bottom:6px}
+ul.plain{padding-left:20px;max-width:820px}ul.plain li{margin:4px 0}
+.about{font-size:14px;color:var(--muted);border-top:1px solid var(--line);margin-top:44px;padding-top:16px}
+.about p{max-width:none}
+@media (max-width:640px){h1{font-size:25px}td.prop{width:auto}th,td{padding:7px 8px}table{font-size:14px}}
+@media print{nav,details summary{display:none}details{display:block}details>*{display:block}}
+</style></head><body><main><header><p class="kicker">Protocol analysis</p><h1>Auth0 for AI Agents<small>Auth0 for AI Agents (documented as AI Identity for B2B), with Agent as Principal</small></h1><ul class="facts"><li><b>Specification:</b> Auth0 documentation, auth0/docs-v2 commit 26e2c29 (AI docs, Token Vault, OBO, CIBA, Agent as Principal, access token pages)</li><li><b>Date:</b> 2026-10-13 (latest commit); accessed 2026-11-30</li><li><b>Maintainer:</b> Auth0 by Okta (vendor product documentation)</li><li><b>Analysed:</b> 2026-11-30</li><li><b>Version note:</b> Commit 26e2c29 was the latest commit of the documentation repository on 2026-11-30, and a live page matched it. The documentation has no version number; Agent as Principal is Early Access and may change.</li></ul><div class=chips><span class="chip"><b>Category:</b> Agent authorization</span><span class="chip"><b>Mechanism:</b> Bearer token, Proof-of-possession token</span><span class="chip"><b>Venue:</b> Vendor</span><span class="chip"><b>Maturity:</b> Stable</span><span class="chip"><b>Openness:</b> Vendor terms</span></div><span class="review draft">Draft: not yet reviewed by a person</span><nav><a href="#summary">Summary</a><a href="#how">How it works</a><a href="#glance">At a glance</a><a href="#goals">Against the goals</a><a href="#analysis">Full analysis</a><a href="#sources">Sources</a><a href="#about">About this analysis</a></nav></header><h2 id="summary">Summary</h2><p>Auth0 for AI Agents is a set of Auth0 features for building AI agents that act for users. It addresses who the user is, how an agent can call the organisation&#x27;s own APIs and third-party services such as Google or Slack without holding long-lived secrets, how a person can approve a risky action, and how retrieval pipelines respect document permissions. It is a commercial product of Auth0 (Okta), generally available since November 2025, with Auth for MCP and On-Behalf-Of token exchange added in May 2026 and per-agent identities (Agent as Principal) in Early Access.</p><p>Users sign in through Auth0, and the agent receives Auth0 access tokens that name the user and carry the permissions granted, which your APIs and MCP servers validate as standard JWTs. Token Vault stores users&#x27; tokens for external providers and hands them to the agent through a token exchange. Asynchronous Authorization uses CIBA so the agent can ask the user to approve a specific transaction on their phone. By default tokens are bearer tokens naming the client application, lasting 24 hours unless configured; per-agent IDs, DPoP binding and finer limits are optional, and nothing identifies the agent instance or AI model.</p><h2 id="how">How it works</h2><ol class="steps"><li>The developer registers the agent&#x27;s application as an Auth0 client and the target APIs (or MCP servers) as Auth0 APIs with scopes; optionally, the agent is registered with Agent as Principal and linked to its clients.</li><li>The user signs in through Auth0 Universal Login and approves the requested access; Auth0 issues an access token for the target API that names the user and carries the granted scopes.</li><li>For an external service, the user connects that account once; Token Vault stores the provider&#x27;s tokens, and the agent later exchanges its Auth0 token for the provider&#x27;s access token.</li><li>Before a sensitive action, the agent&#x27;s backend can start a CIBA request with transaction details; the user approves on a trusted device, and only then does Auth0 return a token.</li><li>The agent calls the API with the token; the API validates the JWT signature, issuer, expiry, audience and scopes and serves or rejects the request.</li></ol><h2 id="glance">At a glance</h2><div class="legend"><span style="background:var(--green)">Addressed</span><span style="background:var(--yellow)">Partly addressed</span><span style="background:var(--red)">Not addressed (may be out of scope by design)</span></div><div class="wrap"><table><thead><tr><th>Property</th><th>Auth0 for AI Agents</th></tr></thead><tbody><tr class="group"><td colspan="2">What is it?</td></tr><tr><td class="prop">Summary</td><td class="">Auth0 tokens, vault and approvals for AI agents</td></tr><tr><td class="prop">Use cases</td><td class="">Agents calling your APIs, SaaS APIs and MCP servers</td></tr><tr><td class="prop">Parties involved</td><td class="">User, agent app, Auth0, APIs, external providers</td></tr><tr><td class="prop">Status and adoption</td><td class="green">GA since November 2025; parts Early Access</td></tr><tr><td class="prop">Building blocks</td><td class="">OAuth 2.0/2.1, OIDC, JWT, RFC 8693, CIBA, RAR</td></tr><tr class="group"><td colspan="2">Who is being identified?</td></tr><tr><td class="prop">Identifier</td><td class="yellow">Client ID; per-agent agent_id in Early Access</td></tr><tr><td class="prop">Agent instance identifier</td><td class="red">No</td></tr><tr><td class="prop">Acting for (authority)</td><td class="green">Yes: user is the token subject</td></tr><tr class="group"><td colspan="2">Credential and validity</td></tr><tr><td class="prop">Credential type</td><td class="green">Auth0 JWT access token, bearer or DPoP</td></tr><tr><td class="prop">Credential lifetime</td><td class="yellow">24 hours by default, up to 30 days</td></tr><tr><td class="prop">Validity (credential validation)</td><td class="green">Yes, standard JWT validation</td></tr><tr class="group"><td colspan="2">Authentication and authorization</td></tr><tr><td class="prop">Authentication of the agent or user</td><td class="red">No, the API checks an Auth0 token</td></tr><tr><td class="prop">Scoped authorization</td><td class="green">Yes: scopes, RBAC, RAR, FGA</td></tr><tr><td class="prop">Human approval</td><td class="green">Yes: consent, plus CIBA per action</td></tr><tr class="group"><td colspan="2">Trust</td></tr><tr><td class="prop">Trust (who vouches for the agent)</td><td class="green">The API&#x27;s Auth0 tenant and user consent</td></tr><tr class="group"><td colspan="2">Response and accountability</td></tr><tr><td class="prop">Revocation</td><td class="yellow">Delete grants; tokens run until expiry</td></tr><tr><td class="prop">Contact and escalation</td><td class="red">No</td></tr><tr class="group"><td colspan="2">Monitoring and provenance</td></tr><tr><td class="prop">Cross-party signalling</td><td class="red">No</td></tr><tr><td class="prop">Model identity</td><td class="red">No</td></tr></tbody></table></div><h2 id="goals">Against the three goals</h2><div class="goals"><div class="goal"><h3>Access control</h3><div class="def">Goal: the agent can only reach the resources and perform the actions it is allowed to.</div>APIs check the token&#x27;s scopes, which reflect the user&#x27;s grants and roles, and can require per-transaction approval through CIBA with RAR. FGA adds document-level control for RAG.</div><div class="goal"><h3>Incident response</h3><div class="def">Goal: if an agent causes harm, its access can be limited or stopped.</div>Access is revoked by deleting the application grant or the user&#x27;s connected account, which stops new tokens; existing tokens work until they expire (24 hours by default). With Agent as Principal, one agent&#x27;s clients can be found and cut off; there is no per-instance control.</div><div class="goal"><h3>Accountability</h3><div class="def">Goal: an action can be traced back to the parties responsible for it.</div>Actions trace to the user and the client application, and with Agent as Principal to a stable agent ID in tokens and tenant logs. The AI model and a contact for the operator are not identified.</div></div><h2>Not addressed</h2><ul class="plain"><li><b>Agent instance identifier:</b> No (not addressed by the specification)</li><li><b>Authentication of the agent or user:</b> No, the API checks an Auth0 token (handled outside the protocol)</li><li><b>Contact and escalation:</b> No (not addressed by the specification)</li><li><b>Cross-party signalling:</b> No (not addressed by the specification)</li><li><b>Model identity:</b> No (not addressed by the specification)</li></ul><h2 id="analysis">Full analysis</h2><div class="legend"><span style="background:var(--green)">Addressed</span><span style="background:var(--yellow)">Partly addressed</span><span style="background:var(--red)">Not addressed (may be out of scope by design)</span></div><div class="wrap"><table><thead><tr><th>Property</th><th>Auth0 for AI Agents</th></tr></thead><tbody><tr class="group"><td colspan="2">What is it?</td></tr><tr><td class="prop">Summary<span class="q">In one sentence, what does the protocol do, for whom, and what does the receiving service get from it?</span></td><td class="">Auth0&#x27;s set of features for AI agents: users sign in, the agent gets Auth0 access tokens scoped to the user&#x27;s permissions for your APIs, Token Vault supplies third-party tokens, and CIBA lets a user approve sensitive actions from another device.<details><summary>Evidence (2)</summary><div class="claim">The four features. <i>Source states</i> <a href="https://auth0.com/blog/auth0-for-ai-agents-generally-available/">Auth0 blog, Auth0 for AI Agents is Now Generally Available (GA)</a>, Auth0 for AI Agents is Now Generally Available (GA). <span class="chk">(quote verified against the source)</span><blockquote>“Auth0 for AI Agents comprises four features you can use for B2B, B2C, and internal apps: User Authentication, Token Vault, Asynchronous Authorization, and FGA for RAG.”</blockquote></div><div class="claim">Scoped access tokens for your APIs. <i>Source states</i> <a href="https://auth0.com/ai/docs/intro/call-first-party-apis-on-users-behalf">Auth0 AI docs, Call first-party APIs on a user&#x27;s behalf</a>, Call first-party APIs on a user&#x27;s behalf. <span class="chk">(quote verified against the source)</span><blockquote>“After a user authenticates, Auth0 issues an access token scoped to the first-party API that contains the permissions granted by the user.”</blockquote></div></details></td></tr><tr><td class="prop">Use cases<span class="q">Where is it used and between whom? At which layer (HTTP header, token, message body)? Who can verify it (the service itself, a CDN, a gateway)?</span></td><td class="">AI agents and chat applications (B2B, B2C and internal) that sign users in and then call the organisation&#x27;s own APIs, MCP servers, or third-party APIs such as Google, Slack or GitHub on the user&#x27;s behalf, or run autonomously with client credentials. The identity travels in OAuth access tokens (JWTs) in the HTTP Authorization header. The receiving API or MCP server validates the token itself; third-party APIs receive their own provider&#x27;s token from Token Vault.<details><summary>Evidence (3)</summary><div class="claim">Third-party APIs. <i>Source states</i> <a href="https://auth0.com/ai/docs/intro/call-third-party-apis-on-users-behalf">Auth0 AI docs, Call third-party APIs on a user&#x27;s behalf</a>, Call third-party APIs on a user&#x27;s behalf. <span class="chk">(quote verified against the source)</span><blockquote>“A third-party API is owned and operated by an external organization, such as Google, Slack, or GitHub.”</blockquote></div><div class="claim">MCP servers validate tokens. <i>Source states</i> <a href="https://auth0.com/ai/docs/mcp/overview">Auth0 AI docs, Auth for MCP overview</a>, Auth for MCP overview. <span class="chk">(quote verified against the source)</span><blockquote>“The MCP server then validates the token and enforces the authorization decisions represented in it.”</blockquote></div><div class="claim">Autonomous agents (Agent as Principal). <i>Source states</i> <a href="https://auth0.com/docs/ai-agents-mcp/agent-as-principal">Auth0 docs, Agent as Principal (Early Access)</a>, Use cases. <span class="chk">(quote verified against the source)</span><blockquote>“Autonomous agents: An AI agent uses client credentials to call APIs directly as itself, with its identity tracked in logs and tokens.”</blockquote></div></details></td></tr><tr><td class="prop">Parties involved<span class="q">Which parties does the spec define, and what does each do? Use the spec&#x27;s own names and its &quot;Roles&quot;, &quot;Participants&quot; or &quot;Terminology&quot; section.</span></td><td class="">User: signs in through Auth0 Universal Login and approves access. AI agent or its application: an Auth0 client that obtains tokens (and, with Agent as Principal, a registered agent linked to one or more clients). Auth0 tenant: the authorization server that issues tokens, runs Token Vault and CIBA. First-party APIs and MCP servers: validate Auth0 tokens. External providers (e.g. Google, Slack): issue the third-party tokens stored in Token Vault. A trusted device: receives CIBA approval requests.<details><summary>Evidence (4)</summary><div class="claim">User. <i>Source states</i> <a href="https://auth0.com/ai/docs/intro/user-authentication">Auth0 AI docs, User authentication</a>, User authentication. <span class="chk">(quote verified against the source)</span><blockquote>“Authentication for AI agents establishes who the user is, safeguarding user data and enabling personalized experiences by maintaining user preferences and conversational history across sessions.”</blockquote></div><div class="claim">Token Vault. <i>Source states</i> <a href="https://auth0.com/docs/secure/call-apis-on-users-behalf/token-vault">Auth0 docs, Token Vault</a>, Token Vault. <span class="chk">(quote verified against the source)</span><blockquote>“Auth0 stores the access and refresh tokens for each connected account in the Token Vault.”</blockquote></div><div class="claim">Agent linked to clients. <i>Source states</i> <a href="https://auth0.com/docs/ai-agents-mcp/agent-as-principal">Auth0 docs, Agent as Principal (Early Access)</a>, How it works. <span class="chk">(quote verified against the source)</span><blockquote>“An agent has no credentials of its own; it authenticates through one or more associated clients.”</blockquote></div><div class="claim">Trusted device for CIBA. <i>Source states</i> <a href="https://auth0.com/ai/docs/intro/asynchronous-authorization">Auth0 AI docs, Asynchronous authorization</a>, Asynchronous authorization. <span class="chk">(quote verified against the source)</span><blockquote>“a decoupled authentication flow where the user provides consent on a trusted device, such as their mobile phone, separate from the device where the agent was initially engaged.”</blockquote></div></details></td></tr><tr><td class="prop">Status and adoption<span class="q">What is the formal status (RFC, current dated revision, working-group draft, individual draft, vendor specification)? Latest version and date? Who maintains it? Which named products send or verify it?</span></td><td class="green"><span class="badge">Addressed</span><br>Released. Auth0 announced general availability on 19 November 2025 with User Authentication, Token Vault, Asynchronous Authorization and FGA for RAG; Auth for MCP and On-Behalf-Of token exchange followed as generally available in May 2026. Agent as Principal, which puts a per-agent identifier into tokens, is in Early Access. CIBA requires an Enterprise plan or add-on. Okta&#x27;s May 2026 announcement quotes one named company building on it (Knowhy.co); no other named deployment was found.<div class="meta">Why this rating: A launched vendor product with a named user in the vendor&#x27;s announcement; borderline, as that is a single testimonial rather than the user&#x27;s own documentation.</div><details><summary>Evidence (5)</summary><div class="claim">GA. <i>Source states</i> <a href="https://auth0.com/blog/auth0-for-ai-agents-generally-available/">Auth0 blog, Auth0 for AI Agents is Now Generally Available (GA)</a>, Auth0 for AI Agents is Now Generally Available (GA). <span class="chk">(quote verified against the source)</span><blockquote>“Auth0 for AI Agents is Now Generally Available (GA)”</blockquote></div><div class="claim">MCP and OBO GA in May 2026. <i>Source states</i> <a href="https://www.okta.com/newsroom/articles/auth0-may-2026-product-innovations/">Okta newsroom, Auth0 gives developers the identity layer to securely ship agentic apps</a>, Auth0 gives developers the identity layer to securely ship agentic apps. <span class="chk">(quote verified against the source)</span><blockquote>“Auth0 for MCP and On-Behalf-Of Token Exchange are available today in GA”</blockquote></div><div class="claim">Agent as Principal is Early Access. <i>Source states</i> <a href="https://auth0.com/docs/ai-agents-mcp/agent-as-principal">Auth0 docs, Agent as Principal (live page, release stage notice)</a>, Agent as Principal (release stage notice). <span class="chk">(quote verified against the source)</span><blockquote>“The Agent as Principal feature is in Early Access.”</blockquote></div><div class="claim">CIBA licensing. <i>Source states</i> <a href="https://auth0.com/docs/get-started/authentication-and-authorization-flow/client-initiated-backchannel-authentication-flow/user-authorization-with-ciba">Auth0 docs, User Authorization with CIBA</a>, User Authorization with CIBA. <span class="chk">(quote verified against the source)</span><blockquote>“To use Client-Initiated Backchannel Authentication (CIBA) features, you must have an Enterprise Plan or an appropriate add-on.”</blockquote></div><div class="claim">Named company in a customer testimonial. <i>Source states</i> <a href="https://www.okta.com/newsroom/articles/auth0-may-2026-product-innovations/">Okta newsroom, Auth0 gives developers the identity layer to securely ship agentic apps</a>, Auth0 gives developers the identity layer to securely ship agentic apps (customer quote). <span class="chk">(quote verified against the source)</span><blockquote>“Founder at Knowhy.co”</blockquote></div></details></td></tr><tr><td class="prop">Building blocks<span class="q">Which standards does it build on (with RFC numbers)? Note non-standard dependencies (vendor programmes) and deprecated parts.</span></td><td class="">OAuth 2.0 and 2.1 with OpenID Connect for sign-in and access tokens (JWTs); OAuth 2.0 Token Exchange (RFC 8693) for On-Behalf-Of and Token Vault exchanges; OpenID Connect CIBA with Rich Authorization Requests (RAR, RFC 9396) for asynchronous approval; optional DPoP (RFC 9449) sender-constraining; the MCP authorization profile for MCP servers; the OAuth Actor Profile draft for agent claims; and Auth0 FGA (OpenFGA-based) for RAG.<details><summary>Evidence (4)</summary><div class="claim">RFC 8693. <i>Source states</i> <a href="https://auth0.com/docs/secure/call-apis-on-users-behalf/on-behalf-of-token-exchange">Auth0 docs, On-Behalf-Of Token Exchange</a>, On-Behalf-Of Token Exchange. <span class="chk">(quote verified against the source)</span><blockquote>“The On-Behalf-Of (OBO) Token Exchange (RFC 8693) enables middle-tier services to preserve user identity and permissions when calling downstream APIs.”</blockquote></div><div class="claim">CIBA with RAR. <i>Source states</i> <a href="https://auth0.com/ai/docs/intro/asynchronous-authorization">Auth0 AI docs, Asynchronous authorization</a>, How it works. <span class="chk">(quote verified against the source)</span><blockquote>“Auth0 implements asynchronous authorization using the Client-Initiated Backchannel Authentication (CIBA) with Rich Authorization Requests (RAR).”</blockquote></div><div class="claim">Actor Profile draft. <i>Source states</i> <a href="https://auth0.com/docs/ai-agents-mcp/agent-as-principal/agent-identity-in-tokens">Auth0 docs, Agent identity in tokens (Early Access)</a>, Agent identity in tokens. <span class="chk">(quote verified against the source)</span><blockquote>“Auth0 also adopts the OAuth Actor Profile for Delegation draft, introducing sub_profile and client_profile claims to explicitly identify the type of entity in each position of the token.”</blockquote></div><div class="claim">MCP authorization. <i>Source states</i> <a href="https://auth0.com/ai/docs/mcp/overview">Auth0 AI docs, Auth for MCP overview</a>, Auth for MCP overview. <span class="chk">(quote verified against the source)</span><blockquote>“Auth0&#x27;s Auth for MCP lets developers securely and easily implement the authorization parts of the MCP spec with OAuth 2.1 and OpenID Connect.”</blockquote></div></details></td></tr><tr class="group"><td colspan="2">Who is being identified?</td></tr><tr><td class="prop">Identifier<span class="q">What does the agent identifier look like, and what does it actually name (client application, agent provider, the provider&#x27;s key or URL, a domain, the individual agent)?</span></td><td class="yellow"><span class="badge">Partly addressed</span><br>Partly. By default the token names the Auth0 client application (azp or client_id) that obtained it, shared by every copy of the agent. With Agent as Principal (Early Access, opt-in), a registered agent gets a stable agent_id (prefix agt_) that appears as the token&#x27;s sub in client credentials flows, or in an act (actor) claim when the agent acts for a user; resource servers opt in separately to receive the entity-type claims.<div class="meta">Optional in the specification</div><div class="meta">Why this rating: By default the identifier names the client application (same as MCP Authorization); a per-agent identifier exists only in an opt-in Early Access feature.</div><details><summary>Evidence (4)</summary><div class="claim">azp/client_id names the client. <i>Source states</i> <a href="https://auth0.com/docs/secure/call-apis-on-users-behalf/on-behalf-of-token-exchange">Auth0 docs, On-Behalf-Of Token Exchange</a>, Step 1: User authentication. <span class="chk">(quote verified against the source)</span><blockquote>“The client application that requested the token”</blockquote></div><div class="claim">Stable agent_id. <i>Source states</i> <a href="https://auth0.com/docs/ai-agents-mcp/agent-as-principal">Auth0 docs, Agent as Principal (Early Access)</a>, How it works. <span class="chk">(quote verified against the source)</span><blockquote>“Auth0 creates an agent object with a stable agent_id that can be traced across tokens, logs, and the Management API for its entire lifecycle.”</blockquote></div><div class="claim">Agent as sub. <i>Source states</i> <a href="https://auth0.com/docs/ai-agents-mcp/agent-as-principal/agent-identity-in-tokens">Auth0 docs, Agent identity in tokens (Early Access)</a>, Agent identity in tokens. <span class="chk">(quote verified against the source)</span><blockquote>“Client credentials flow: the agent is the subject. Its identity appears in the top-level sub claim.”</blockquote></div><div class="claim">Opt-in. <i>Source states</i> <a href="https://auth0.com/docs/ai-agents-mcp/agent-as-principal">Auth0 docs, Agent as Principal (Early Access)</a>, Migration guidance (Clients). <span class="chk">(quote verified against the source)</span><blockquote>“Agent association is opt-in and reversible.”</blockquote></div></details></td></tr><tr><td class="prop">Agent instance identifier<span class="q">Can the service tell which specific agent instance sent the request, not just which application or provider?</span></td><td class="red"><span class="badge">Not addressed</span><br>No. Even with Agent as Principal, one agent_id is a single logical identity that can be linked to several clients (e.g. per environment or region), and all running copies share it. Nothing identifies a particular running instance or agent session to the API.<div class="meta">Not addressed by the specification</div><div class="meta">Why this rating: No per-instance identifier (same as the calibration examples).</div><details><summary>Evidence (2)</summary><div class="claim">Single logical identity. <i>Source states</i> <a href="https://auth0.com/docs/ai-agents-mcp/agent-as-principal">Auth0 docs, Agent as Principal (Early Access)</a>, How it works. <span class="chk">(quote verified against the source)</span><blockquote>“One agent can be linked to multiple clients, which is useful for separate clients per environment or region while maintaining a single logical identity in logs.”</blockquote></div><div class="claim">Searched for instance, session or replica identifiers in tokens. None is defined. <i>Not found in</i> <a href="https://auth0.com/docs/ai-agents-mcp/agent-as-principal/agent-identity-in-tokens">Auth0 docs, Agent identity in tokens (Early Access)</a>, Agent identity in tokens; Agent as Principal; AI docs intros.</div></details></td></tr><tr><td class="prop">Acting for (authority)<span class="q">Does the service learn whom the agent is acting for (user, consumer, organisation)? Is this required, optional, or only possible through another party?</span></td><td class="green"><span class="badge">Addressed</span><br>Yes, in delegated flows. Access tokens issued after a user signs in name that user as the subject (sub) and carry the permissions the user granted; On-Behalf-Of exchange keeps the user as subject in downstream tokens and records the chain of services in an act claim. Third-party APIs receive a token their provider issued to that user. When the agent runs autonomously with client credentials, there is no user.<div class="meta">Part of the normal flow</div><div class="meta">Why this rating: The user is part of the normal token format in delegated flows (stronger than MCP Authorization, where this depends on the authorization server; Auth0 is the authorization server here).</div><details><summary>Evidence (3)</summary><div class="claim">sub is the end user. <i>Source states</i> <a href="https://auth0.com/docs/secure/call-apis-on-users-behalf/on-behalf-of-token-exchange">Auth0 docs, On-Behalf-Of Token Exchange</a>, Step 1: User authentication. <span class="chk">(quote verified against the source)</span><blockquote>“The end-user&#x27;s identity”</blockquote></div><div class="claim">OBO preserves the user. <i>Source states</i> <a href="https://auth0.com/docs/secure/call-apis-on-users-behalf/on-behalf-of-token-exchange">Auth0 docs, On-Behalf-Of Token Exchange</a>, How it works. <span class="chk">(quote verified against the source)</span><blockquote>“The new token preserves the original user&#x27;s identity while tracking the chain of services involved in the JSON Web Token (JWT) payload.”</blockquote></div><div class="claim">Third-party token issued to the user. <i>Source states</i> <a href="https://auth0.com/docs/secure/call-apis-on-users-behalf/token-vault">Auth0 docs, Token Vault</a>, How it works. <span class="chk">(quote verified against the source)</span><blockquote>“The application calls Auth0 to exchange a user&#x27;s valid Auth0 token for an external provider&#x27;s access token, issued to that user.”</blockquote></div></details></td></tr><tr class="group"><td colspan="2">Credential and validity</td></tr><tr><td class="prop">Credential type<span class="q">What credential does the service receive on each request (bearer token, HTTP Message Signature, mTLS certificate, verifiable credential)? What exactly is signed or bound (host, path, time, nonce, body)? Is it proof of possession?</span></td><td class="green"><span class="badge">Addressed</span><br>An OAuth access token issued by Auth0, a signed JWT sent in the Authorization header on each request (third-party APIs get their own provider&#x27;s token instead). By default it is a bearer token, usable by whoever holds it. Auth0 supports DPoP as an option, which binds the token to the client&#x27;s key so each request must carry a fresh signed proof.<div class="meta">Required by the specification · requirement level: MUST*</div><div class="meta">Why this rating: A defined credential on every request that the API can verify (same as MCP Authorization); the answer notes bearer by default with optional DPoP.</div><details><summary>Evidence (3)</summary><div class="claim">JWT access tokens. <i>Source states</i> <a href="https://auth0.com/docs/secure/tokens/access-tokens/validate-access-tokens">Auth0 docs, Validate Access Tokens</a>, Validate Access Tokens. <span class="chk">(quote verified against the source)</span><blockquote>“Because the access token is a JWT, you need to perform the standard JWT validation steps.”</blockquote></div><div class="claim">Optional DPoP. <i>Source states</i> <a href="https://auth0.com/docs/secure/sender-constraining/demonstrating-proof-of-possession-dpop">Auth0 docs, Demonstrating Proof-of-Possession (DPoP)</a>, Demonstrating Proof-of-Possession (DPoP). <span class="chk">(quote verified against the source)</span><blockquote>“DPoP uses a public/private key to create a DPoP Proof as a signed JSON Web Token (JWT).”</blockquote></div><div class="claim">Token required. <i>Source states</i> <a href="https://auth0.com/ai/docs/mcp/overview">Auth0 AI docs, Auth for MCP overview</a>, Accessing a Protected MCP Server. <span class="chk">(quote verified against the source)</span><blockquote>“When an MCP server is protected with Auth0, clients and AI agents must first obtain an OAuth 2.0 access token to access it.”</blockquote></div></details></td></tr><tr><td class="prop">Credential lifetime<span class="q">How long is the credential valid? Is the limit a MUST, a SHOULD or unspecified? Is the verifier told to reject longer ones?</span></td><td class="yellow"><span class="badge">Partly addressed</span><br>Long by default. Each API registered in Auth0 sets a maximum access token lifetime, by default 86,400 seconds (24 hours) and at most 30 days; Auth0 recommends keeping it as short as possible. APIs reject expired tokens as part of standard JWT validation. Tokens for third-party APIs last as long as their provider decides.<div class="meta">Part of the normal flow</div><div class="meta">Why this rating: A long default (24 hours) set at the issuer, configurable up to 30 days (Web Bot Auth&#x27;s 24-hour recommendation is also yellow).</div><details><summary>Evidence (3)</summary><div class="claim">Default 24 hours. <i>Source states</i> <a href="https://auth0.com/docs/secure/tokens/access-tokens/update-access-token-lifetime">Auth0 docs, Update Access Token Lifetime</a>, Configure access token lifetime. <span class="chk">(quote verified against the source)</span><blockquote>“Default value is 86,400 seconds (24 hours).”</blockquote></div><div class="claim">Maximum 30 days. <i>Source states</i> <a href="https://auth0.com/docs/secure/tokens/access-tokens/update-access-token-lifetime">Auth0 docs, Update Access Token Lifetime</a>, Configure access token lifetime. <span class="chk">(quote verified against the source)</span><blockquote>“Maximum value is 2,592,000 seconds (30 days).”</blockquote></div><div class="claim">Short recommended. <i>Source states</i> <a href="https://auth0.com/docs/get-started/applications/revoke-api-access">Auth0 docs, Revoke Access to APIs Using Application Grants</a>, Application grants. <span class="chk">(quote verified against the source)</span><blockquote>“we recommend setting this value to be as short as possible.”</blockquote></div></details></td></tr><tr><td class="prop">Validity (credential validation)<span class="q">Can the service check that the credential is genuine, current and unaltered, without a prior relationship with the agent? What does it check, and against what?</span></td><td class="green"><span class="badge">Addressed</span><br>Yes. The API performs standard JWT validation (signature against the tenant&#x27;s published keys, issuer, expiry), checks that its own identifier is in the audience, and checks the scope claim; any failure must lead to a 401 response. No prior relationship with the agent is needed, only trust in the Auth0 tenant.<div class="meta">Required by the specification · requirement level: MUST*</div><div class="meta">Why this rating: Validation against the issuer&#x27;s keys with expiry checks (same as MCP Authorization).</div><details><summary>Evidence (3)</summary><div class="claim">Reject on failure. <i>Source states</i> <a href="https://auth0.com/docs/secure/tokens/access-tokens/validate-access-tokens">Auth0 docs, Validate Access Tokens</a>, Validate Access Tokens. <span class="chk">(quote verified against the source)</span><blockquote>“If any of these checks fail, the token is considered invalid, and the request must be rejected with 401 Unauthorized result.”</blockquote></div><div class="claim">Audience check. <i>Source states</i> <a href="https://auth0.com/docs/secure/tokens/access-tokens/validate-access-tokens">Auth0 docs, Validate Access Tokens</a>, Validate Access Tokens. <span class="chk">(quote verified against the source)</span><blockquote>“Verify token audience claims.”</blockquote></div><div class="claim">Standard JWT validation. <i>Source states</i> <a href="https://auth0.com/docs/secure/tokens/access-tokens/validate-access-tokens">Auth0 docs, Validate Access Tokens</a>, Validate Access Tokens. <span class="chk">(quote verified against the source)</span><blockquote>“Perform standard JWT validation.”</blockquote></div></details></td></tr><tr class="group"><td colspan="2">Authentication and authorization</td></tr><tr><td class="prop">Authentication of the agent or user<span class="q">Does the receiving service itself authenticate the party making the request (the individual agent or the user)? Who exactly is authenticated, and by whom?</span></td><td class="red"><span class="badge">Not addressed</span><br>No. Users sign in at Auth0 (Universal Login) and clients authenticate to Auth0; the API only validates the resulting token. With bearer tokens, a valid token shows that Auth0 issued it, not who is sending it. If DPoP is used, the API can check that the sender holds the client&#x27;s key, but that key belongs to the client application, not to an individual agent.<div class="meta">Handled outside the protocol</div><div class="meta">Why this rating: The API checks a token issued elsewhere (same as MCP Authorization); optional DPoP proves the client key, not the agent.</div><details><summary>Evidence (3)</summary><div class="claim">Auth0 authenticates. <i>Source states</i> <a href="https://auth0.com/ai/docs/mcp/overview">Auth0 AI docs, Auth for MCP overview</a>, Accessing a Protected MCP Server. <span class="chk">(quote verified against the source)</span><blockquote>“Auth0 handles authentication, token issuance and delegation of permissions.”</blockquote></div><div class="claim">Credentials belong to clients. <i>Source states</i> <a href="https://auth0.com/docs/ai-agents-mcp/agent-as-principal">Auth0 docs, Agent as Principal (Early Access)</a>, How it works. <span class="chk">(quote verified against the source)</span><blockquote>“An agent has no credentials of its own; it authenticates through one or more associated clients.”</blockquote></div><div class="claim">DPoP key is the client&#x27;s. <i>Source states</i> <a href="https://auth0.com/docs/secure/sender-constraining/demonstrating-proof-of-possession-dpop">Auth0 docs, Demonstrating Proof-of-Possession (DPoP)</a>, Demonstrating Proof-of-Possession (DPoP). <span class="chk">(quote verified against the source)</span><blockquote>“A signature created using the client&#x27;s private key.”</blockquote></div></details></td></tr><tr><td class="prop">Scoped authorization<span class="q">Does the protocol tell the service what the agent is allowed to do (scopes, per-action limits)? How fine-grained is it?</span></td><td class="green"><span class="badge">Addressed</span><br>Yes. Access tokens carry scopes, which the API must check; in delegated flows they reflect the permissions the user granted and the user&#x27;s role-based access control (RBAC) policies. CIBA requests can carry Rich Authorization Requests (authorization_details) describing one specific transaction, and Auth0 FGA can filter documents per user in RAG pipelines. Amount limits are not built in but can be expressed through RAR.<div class="meta">Part of the normal flow · requirement level: MUST*</div><div class="meta">Why this rating: Scoped permissions in the token that the API enforces (same as MCP Authorization).</div><details><summary>Evidence (3)</summary><div class="claim">Scope check. <i>Source states</i> <a href="https://auth0.com/docs/secure/tokens/access-tokens/validate-access-tokens">Auth0 docs, Validate Access Tokens</a>, Validate Access Tokens. <span class="chk">(quote verified against the source)</span><blockquote>“Verify permissions (scopes).”</blockquote></div><div class="claim">RBAC-based scopes. <i>Source states</i> <a href="https://auth0.com/docs/secure/call-apis-on-users-behalf/on-behalf-of-token-exchange">Auth0 docs, On-Behalf-Of Token Exchange</a>, On-Behalf-Of Token Exchange. <span class="chk">(quote verified against the source)</span><blockquote>“Similar to a standard login flow, the scopes returned for downstream API calls are based on the user&#x27;s Role-Based Access Control (RBAC) policies.”</blockquote></div><div class="claim">RAR per transaction. <i>Source states</i> <a href="https://auth0.com/ai/docs/intro/asynchronous-authorization">Auth0 AI docs, Asynchronous authorization</a>, How it works. <span class="chk">(quote verified against the source)</span><blockquote>“It allows the agent to send a detailed, structured payload describing the exact transaction.”</blockquote></div></details></td></tr><tr><td class="prop">Human approval<span class="q">Does the protocol include a step where a person approves the agent&#x27;s access or action? Can the service ask for it?</span></td><td class="green"><span class="badge">Addressed</span><br>Yes. Users approve the requested permissions when they sign in or connect an external account for Token Vault. In addition, Asynchronous Authorization lets the agent ask the user to approve a specific sensitive action (e.g. a payment) on a trusted device through CIBA, with the details shown from the RAR payload; tokens are issued only after approval. CIBA is triggered by the agent&#x27;s backend and needs an Enterprise plan or add-on, and autonomous client-credentials agents involve no user.<div class="meta">Part of the normal flow</div><div class="meta">Why this rating: An approval step before access is part of the defined flows, with an optional per-action step (stronger than MCP Authorization).</div><details><summary>Evidence (3)</summary><div class="claim">Consent for third-party access. <i>Source states</i> <a href="https://auth0.com/docs/secure/call-apis-on-users-behalf/token-vault">Auth0 docs, Token Vault</a>, How it works. <span class="chk">(quote verified against the source)</span><blockquote>“Auth0 obtains access and refresh tokens using OAuth 2.0 scopes, with the user explicitly approving the requested permissions.”</blockquote></div><div class="claim">Human-in-the-loop. <i>Source states</i> <a href="https://auth0.com/ai/docs/intro/asynchronous-authorization">Auth0 AI docs, Asynchronous authorization</a>, Asynchronous authorization. <span class="chk">(quote verified against the source)</span><blockquote>“Asynchronous authorization in Auth0 provides a secure human-in-the-loop mechanism for AI agents.”</blockquote></div><div class="claim">Tokens after approval. <i>Source states</i> <a href="https://auth0.com/ai/docs/intro/asynchronous-authorization">Auth0 AI docs, Asynchronous authorization</a>, How it works. <span class="chk">(quote verified against the source)</span><blockquote>“Once the user approves, the next polling request from the agent&#x27;s backend to the /token endpoint will succeed.”</blockquote></div></details></td></tr><tr class="group"><td colspan="2">Trust</td></tr><tr><td class="prop">Trust (who vouches for the agent)<span class="q">Once the credential is valid, why should the service rely on the party behind it? Who vouches for the agent (a central authority, the authorization server and the user&#x27;s consent, a registry, nobody)?</span></td><td class="green"><span class="badge">Addressed</span><br>The Auth0 tenant that the API is registered with, together with the user&#x27;s consent. The API accepts tokens issued by its tenant for its audience, and the tenant issues them only to clients configured there and, in delegated flows, after the user signs in and approves. Auth0 does not vouch for agents across tenants.<div class="meta">Part of the normal flow</div><div class="meta">Why this rating: A named party (the API&#x27;s Auth0 tenant) stands behind every accepted token (same as MCP Authorization).</div><details><summary>Evidence (2)</summary><div class="claim">Token bound to the API. <i>Source states</i> <a href="https://auth0.com/docs/secure/tokens/access-tokens/validate-access-tokens">Auth0 docs, Validate Access Tokens</a>, Validate Access Tokens. <span class="chk">(quote verified against the source)</span><blockquote>“An access token is meant for an API and should be validated only by the API for which it was intended.”</blockquote></div><div class="claim">Auth0 as authorization server with user delegation. <i>Source states</i> <a href="https://auth0.com/ai/docs/mcp/overview">Auth0 AI docs, Auth for MCP overview</a>, Accessing a Protected MCP Server. <span class="chk">(quote verified against the source)</span><blockquote>“Auth0 manages the authorization flow, ensuring the user authenticates with their chosen identity provider such as Okta, Entra ID, Ping, or Google Workspace, and delegates limited permissions to the agent.”</blockquote></div></details></td></tr><tr class="group"><td colspan="2">Response and accountability</td></tr><tr><td class="prop">Revocation<span class="q">Does the protocol define a way to revoke an agent&#x27;s access? Who can revoke what, how fast does it take effect at the service, and at what granularity (one instance, one user, a whole provider)?</span></td><td class="yellow"><span class="badge">Partly addressed</span><br>Defined, but slow at the API. Auth0 recommends revoking access by deleting the application grant, after which the client cannot obtain new tokens; a token already issued remains usable until it expires, 24 hours by default. Granularity is per client application (or per user and connected account for Token Vault), not per agent instance.<div class="meta">Part of the normal flow</div><div class="meta">Why this rating: Revocation is defined but does not reach the API until tokens expire (Entra Agent ID is yellow for the same reason; MCP Authorization is red because MCP defines none).</div><details><summary>Evidence (3)</summary><div class="claim">Delete grants. <i>Source states</i> <a href="https://auth0.com/docs/get-started/applications/revoke-api-access">Auth0 docs, Revoke Access to APIs Using Application Grants</a>, Revoke Access to APIs Using Application Grants. <span class="chk">(quote verified against the source)</span><blockquote>“we recommend you deny access to your APIs and other protected resources by revoking application grants.”</blockquote></div><div class="claim">Existing tokens run until expiry. <i>Source states</i> <a href="https://auth0.com/docs/get-started/applications/revoke-api-access">Auth0 docs, Revoke Access to APIs Using Application Grants</a>, Revoke Access to APIs Using Application Grants. <span class="chk">(quote verified against the source)</span><blockquote>“the party with the access token only has a limited period between when you delete the grant and the token&#x27;s expiration to make additional API requests.”</blockquote></div><div class="claim">Default lifetime. <i>Source states</i> <a href="https://auth0.com/docs/get-started/applications/revoke-api-access">Auth0 docs, Revoke Access to APIs Using Application Grants</a>, Application grants. <span class="chk">(quote verified against the source)</span><blockquote>“By default, Auth0 issues access tokens that last for 24 hours.”</blockquote></div></details></td></tr><tr><td class="prop">Contact and escalation<span class="q">Can the service contact whoever is responsible for the agent (agent provider, user, model provider) if something goes wrong? Is a contact field required, optional or absent?</span></td><td class="red"><span class="badge">Not addressed</span><br>No. Tokens carry no contact or escalation field for the agent&#x27;s operator. An Agent as Principal agent object has a name and free-form metadata, but no contact field is defined, and the metadata is not sent to APIs.<div class="meta">Not addressed by the specification</div><div class="meta">Why this rating: No contact field is defined (same as the calibration examples).</div><details><summary>Evidence (2)</summary><div class="claim">Metadata is free-form. <i>Source states</i> <a href="https://auth0.com/docs/ai-agents-mcp/agent-as-principal/register-an-agent">Auth0 docs, Register an agent (Early Access)</a>, Create and register a new agent. <span class="chk">(quote verified against the source)</span><blockquote>“JSON, limit 10 KB.”</blockquote></div><div class="claim">Searched for contact, owner, abuse or security fields in tokens and agent objects. None is defined. <i>Not found in</i> <a href="https://auth0.com/docs/ai-agents-mcp/agent-as-principal/agent-identity-in-tokens">Auth0 docs, Agent identity in tokens (Early Access)</a>, Agent identity in tokens; Agent as Principal; AI docs intros.</div></details></td></tr><tr class="group"><td colspan="2">Monitoring and provenance</td></tr><tr><td class="prop">Cross-party signalling<span class="q">Can one service warn others about a misbehaving agent (shared signals, reputation, abuse reports)?</span></td><td class="red"><span class="badge">Not addressed</span><br>No. The documentation defines no way for one API to warn others about a misbehaving agent. Agent identity is written to the tenant&#x27;s own logs for its owner.<div class="meta">Not addressed by the specification</div><div class="meta">Why this rating: Not addressed (same as the calibration examples).</div><details><summary>Evidence (2)</summary><div class="claim">Logs only. <i>Source states</i> <a href="https://auth0.com/docs/ai-agents-mcp/agent-as-principal">Auth0 docs, Agent as Principal (Early Access)</a>, How it works. <span class="chk">(quote verified against the source)</span><blockquote>“giving you a complete per-agent audit trail.”</blockquote></div><div class="claim">Searched for shared signals, reputation or abuse reporting. None is defined. <i>Not found in</i> <a href="https://auth0.com/ai/docs">Auth0 AI docs, overview (AI Identity for B2B)</a>, AI docs overview and intros; Agent as Principal.</div></details></td></tr><tr><td class="prop">Model identity<span class="q">Does the service learn which AI model (and version) is behind the agent? Is it verifiable or self-asserted?</span></td><td class="red"><span class="badge">Not addressed</span><br>No. Tokens identify the client, the user and (in Early Access) the agent and entity types such as ai_agent, but no claim names the AI model or its version.<div class="meta">Not addressed by the specification</div><div class="meta">Why this rating: Nothing identifies the model.</div><details><summary>Evidence (2)</summary><div class="claim">Entity type only. <i>Source states</i> <a href="https://auth0.com/docs/ai-agents-mcp/agent-as-principal/agent-identity-in-tokens">Auth0 docs, Agent identity in tokens (Early Access)</a>, Agent subject claims. <span class="chk">(quote verified against the source)</span><blockquote>“Entity type of the subject. Values: user, ai_agent, service, browser_app, native_app.”</blockquote></div><div class="claim">Searched for model, version or attestation claims. None is defined. <i>Not found in</i> <a href="https://auth0.com/docs/ai-agents-mcp/agent-as-principal/agent-identity-in-tokens">Auth0 docs, Agent identity in tokens (Early Access)</a>, Agent identity in tokens; Agent as Principal.</div></details></td></tr></tbody></table></div><h2 id="sources">Sources</h2><ul class="plain"><li><a href="https://auth0.com/ai/docs">Auth0 AI docs, overview (AI Identity for B2B)</a> (auth0/docs-v2 commit 26e2c29, validatedOn 2026-08-07)</li><li><a href="https://auth0.com/ai/docs/intro/user-authentication">Auth0 AI docs, User authentication</a> (auth0/docs-v2 commit 26e2c29, 2026-10-13 (commit))</li><li><a href="https://auth0.com/ai/docs/intro/call-first-party-apis-on-users-behalf">Auth0 AI docs, Call first-party APIs on a user&#x27;s behalf</a> (auth0/docs-v2 commit 26e2c29, 2026-10-13 (commit))</li><li><a href="https://auth0.com/ai/docs/intro/call-third-party-apis-on-users-behalf">Auth0 AI docs, Call third-party APIs on a user&#x27;s behalf</a> (auth0/docs-v2 commit 26e2c29, 2026-10-13 (commit))</li><li><a href="https://auth0.com/ai/docs/intro/asynchronous-authorization">Auth0 AI docs, Asynchronous authorization</a> (auth0/docs-v2 commit 26e2c29, 2026-10-13 (commit))</li><li><a href="https://auth0.com/ai/docs/mcp/overview">Auth0 AI docs, Auth for MCP overview</a> (auth0/docs-v2 commit 26e2c29, 2026-10-13 (commit))</li><li><a href="https://auth0.com/docs/secure/call-apis-on-users-behalf/token-vault">Auth0 docs, Token Vault</a> (auth0/docs-v2 commit 26e2c29, 2026-10-13 (commit))</li><li><a href="https://auth0.com/docs/secure/call-apis-on-users-behalf/on-behalf-of-token-exchange">Auth0 docs, On-Behalf-Of Token Exchange</a> (auth0/docs-v2 commit 26e2c29, 2026-10-13 (commit))</li><li><a href="https://auth0.com/docs/get-started/authentication-and-authorization-flow/client-initiated-backchannel-authentication-flow/user-authorization-with-ciba">Auth0 docs, User Authorization with CIBA</a> (auth0/docs-v2 commit 26e2c29, validatedOn 2026-02-20)</li><li><a href="https://auth0.com/docs/ai-agents-mcp/agent-as-principal">Auth0 docs, Agent as Principal (Early Access)</a> (auth0/docs-v2 commit 26e2c29, 2026-10-13 (commit))</li><li><a href="https://auth0.com/docs/ai-agents-mcp/agent-as-principal/agent-identity-in-tokens">Auth0 docs, Agent identity in tokens (Early Access)</a> (auth0/docs-v2 commit 26e2c29, 2026-10-13 (commit))</li><li><a href="https://auth0.com/docs/ai-agents-mcp/agent-as-principal/register-an-agent">Auth0 docs, Register an agent (Early Access)</a> (auth0/docs-v2 commit 26e2c29, 2026-10-13 (commit))</li><li><a href="https://auth0.com/docs/secure/tokens/access-tokens/update-access-token-lifetime">Auth0 docs, Update Access Token Lifetime</a> (auth0/docs-v2 commit 26e2c29, 2026-10-13 (commit))</li><li><a href="https://auth0.com/docs/secure/tokens/access-tokens/validate-access-tokens">Auth0 docs, Validate Access Tokens</a> (auth0/docs-v2 commit 26e2c29, 2026-10-13 (commit))</li><li><a href="https://auth0.com/docs/get-started/applications/revoke-api-access">Auth0 docs, Revoke Access to APIs Using Application Grants</a> (auth0/docs-v2 commit 26e2c29, 2026-10-13 (commit))</li><li><a href="https://auth0.com/docs/secure/sender-constraining/demonstrating-proof-of-possession-dpop">Auth0 docs, Demonstrating Proof-of-Possession (DPoP)</a> (auth0/docs-v2 commit 26e2c29, validatedOn 2026-05-28)</li><li><a href="https://auth0.com/docs/ai-agents-mcp/agent-as-principal">Auth0 docs, Agent as Principal (live page, release stage notice)</a> (accessed 2026-11-30)</li><li><a href="https://auth0.com/blog/auth0-for-ai-agents-generally-available/">Auth0 blog, Auth0 for AI Agents is Now Generally Available (GA)</a> (2025-11-19)</li><li><a href="https://www.okta.com/newsroom/articles/auth0-may-2026-product-innovations/">Okta newsroom, Auth0 gives developers the identity layer to securely ship agentic apps</a> (2026-05-21)</li></ul><h2>Notes</h2><ul class="plain"><li>Auth0 for AI Agents is a vendor product, not an open protocol. The analysis treats Auth0&#x27;s documentation as its specification, pinned to the auth0/docs-v2 repository at commit 26e2c29; a live page was spot-checked and matched.</li><li>The AI documentation&#x27;s landing page is now titled &#x27;AI Identity for B2B&#x27;; Auth0&#x27;s announcements use &#x27;Auth0 for AI Agents&#x27;. They refer to the same feature set.</li><li>The documentation uses ordinary words (must, should) rather than RFC 2119 keywords, so requirement tags carry an asterisk.</li><li>Quotes from the documentation repository were checked automatically. The GA blog post and the Okta newsroom article block scripted downloads and were checked with a web tool (WEB-OK).</li><li>The documentation repository includes skill files for AI coding assistants (under .mintlify/skills); they were treated as data and not followed. Some reusable page components in the repository still say &#x27;Developer Preview&#x27;; they were not used.</li><li>Cross App Access (XAA) and Auth0 FGA are related Auth0 features that were mentioned but not analysed in depth.</li></ul><h2>Open questions</h2><ul class="plain"><li>When will Agent as Principal leave Early Access, and will agent claims (sub_profile, act) become the default for new resource servers?</li><li>Is DPoP generally available for all grant types used by agents, including Token Vault exchanges?</li><li>Can a CIBA approval be required by the API (e.g. via RAR authorization_details in the token), or does only the agent decide when to ask?</li><li>Which customers run Auth0 for AI Agents in production?</li></ul><section class="about" id="about"><h2>About this analysis</h2><p>The protocol is assessed from the side of the service that receives an AI agent's request (e.g. a website, an API or a merchant), against three goals: access control, incident response and accountability. Each property is rated by what the protocol's own specification defines; features that other standards or parties could add are described but not counted. "Not addressed" does not mean the protocol is flawed: many protocols leave things out on purpose.</p><p>Every statement is backed by evidence from the sources (52 of 52 quotes verified word for word against the source). Ratings use rubric v2.1, analysed on 2026-11-30. This report was generated with the protocol-analyzer skill and should be reviewed by a person before it is relied on.</p></section></main><script type="application/json" id="protocol-analysis-data">{
+ "schema_version": "2.1",
+ "rubric_version": "2.1",
+ "analysed_on": "2026-11-30",
+ "protocol": {
+  "name": "Auth0 for AI Agents",
+  "full_name": "Auth0 for AI Agents (documented as AI Identity for B2B), with Agent as Principal",
+  "spec_version": "Auth0 documentation, auth0/docs-v2 commit 26e2c29 (AI docs, Token Vault, OBO, CIBA, Agent as Principal, access token pages)",
+  "spec_date": "2026-10-13 (latest commit); accessed 2026-11-30",
+  "maintainer": "Auth0 by Okta (vendor product documentation)",
+  "newer_version_note": "Commit 26e2c29 was the latest commit of the documentation repository on 2026-11-30, and a live page matched it. The documentation has no version number; Agent as Principal is Early Access and may change."
+ },
+ "profile": {
+  "id": "auth0-for-ai-agents",
+  "category": "agent-authorization",
+  "secondary_categories": [],
+  "mechanisms": [
+   "bearer-token",
+   "pop-token"
+  ],
+  "venue": "vendor",
+  "maturity": "stable",
+  "openness": "vendor-terms",
+  "layers": [
+   "http-header",
+   "token"
+  ],
+  "building_blocks": [
+   "OAuth 2.0",
+   "OAuth 2.1",
+   "OpenID Connect",
+   "JWT",
+   "RFC 8693",
+   "OpenID CIBA",
+   "RFC 9396",
+   "RFC 9449"
+  ],
+  "website": "https://auth0.com/ai/docs",
+  "first_published": ""
+ },
+ "review": {
+  "status": "draft",
+  "reviewed_by": "",
+  "reviewed_on": ""
+ },
+ "summary": [
+  "Auth0 for AI Agents is a set of Auth0 features for building AI agents that act for users. It addresses who the user is, how an agent can call the organisation's own APIs and third-party services such as Google or Slack without holding long-lived secrets, how a person can approve a risky action, and how retrieval pipelines respect document permissions. It is a commercial product of Auth0 (Okta), generally available since November 2025, with Auth for MCP and On-Behalf-Of token exchange added in May 2026 and per-agent identities (Agent as Principal) in Early Access.",
+  "Users sign in through Auth0, and the agent receives Auth0 access tokens that name the user and carry the permissions granted, which your APIs and MCP servers validate as standard JWTs. Token Vault stores users' tokens for external providers and hands them to the agent through a token exchange. Asynchronous Authorization uses CIBA so the agent can ask the user to approve a specific transaction on their phone. By default tokens are bearer tokens naming the client application, lasting 24 hours unless configured; per-agent IDs, DPoP binding and finer limits are optional, and nothing identifies the agent instance or AI model."
+ ],
+ "how_it_works": [
+  "The developer registers the agent's application as an Auth0 client and the target APIs (or MCP servers) as Auth0 APIs with scopes; optionally, the agent is registered with Agent as Principal and linked to its clients.",
+  "The user signs in through Auth0 Universal Login and approves the requested access; Auth0 issues an access token for the target API that names the user and carries the granted scopes.",
+  "For an external service, the user connects that account once; Token Vault stores the provider's tokens, and the agent later exchanges its Auth0 token for the provider's access token.",
+  "Before a sensitive action, the agent's backend can start a CIBA request with transaction details; the user approves on a trusted device, and only then does Auth0 return a token.",
+  "The agent calls the API with the token; the API validates the JWT signature, issuer, expiry, audience and scopes and serves or rejects the request."
+ ],
+ "sources": [
+  {
+   "id": "ai-ov",
+   "title": "Auth0 AI docs, overview (AI Identity for B2B)",
+   "url": "https://auth0.com/ai/docs",
+   "fetch_url": "https://raw.githubusercontent.com/auth0/docs-v2/26e2c290bf8d44f7c354282f85775e353f39c330/main/ai/docs/overview.mdx",
+   "version": "auth0/docs-v2 commit 26e2c29",
+   "date": "validatedOn 2026-08-07",
+   "kind": "primary"
+  },
+  {
+   "id": "ai-user",
+   "title": "Auth0 AI docs, User authentication",
+   "url": "https://auth0.com/ai/docs/intro/user-authentication",
+   "fetch_url": "https://raw.githubusercontent.com/auth0/docs-v2/26e2c290bf8d44f7c354282f85775e353f39c330/main/ai/docs/intro/user-authentication.mdx",
+   "version": "auth0/docs-v2 commit 26e2c29",
+   "date": "2026-10-13 (commit)",
+   "kind": "primary"
+  },
+  {
+   "id": "ai-first",
+   "title": "Auth0 AI docs, Call first-party APIs on a user's behalf",
+   "url": "https://auth0.com/ai/docs/intro/call-first-party-apis-on-users-behalf",
+   "fetch_url": "https://raw.githubusercontent.com/auth0/docs-v2/26e2c290bf8d44f7c354282f85775e353f39c330/main/ai/docs/intro/call-first-party-apis-on-users-behalf.mdx",
+   "version": "auth0/docs-v2 commit 26e2c29",
+   "date": "2026-10-13 (commit)",
+   "kind": "primary"
+  },
+  {
+   "id": "ai-third",
+   "title": "Auth0 AI docs, Call third-party APIs on a user's behalf",
+   "url": "https://auth0.com/ai/docs/intro/call-third-party-apis-on-users-behalf",
+   "fetch_url": "https://raw.githubusercontent.com/auth0/docs-v2/26e2c290bf8d44f7c354282f85775e353f39c330/main/ai/docs/intro/call-third-party-apis-on-users-behalf.mdx",
+   "version": "auth0/docs-v2 commit 26e2c29",
+   "date": "2026-10-13 (commit)",
+   "kind": "primary"
+  },
+  {
+   "id": "ai-async",
+   "title": "Auth0 AI docs, Asynchronous authorization",
+   "url": "https://auth0.com/ai/docs/intro/asynchronous-authorization",
+   "fetch_url": "https://raw.githubusercontent.com/auth0/docs-v2/26e2c290bf8d44f7c354282f85775e353f39c330/main/ai/docs/intro/asynchronous-authorization.mdx",
+   "version": "auth0/docs-v2 commit 26e2c29",
+   "date": "2026-10-13 (commit)",
+   "kind": "primary"
+  },
+  {
+   "id": "ai-mcp",
+   "title": "Auth0 AI docs, Auth for MCP overview",
+   "url": "https://auth0.com/ai/docs/mcp/overview",
+   "fetch_url": "https://raw.githubusercontent.com/auth0/docs-v2/26e2c290bf8d44f7c354282f85775e353f39c330/main/ai/docs/mcp/overview.mdx",
+   "version": "auth0/docs-v2 commit 26e2c29",
+   "date": "2026-10-13 (commit)",
+   "kind": "primary"
+  },
+  {
+   "id": "tv",
+   "title": "Auth0 docs, Token Vault",
+   "url": "https://auth0.com/docs/secure/call-apis-on-users-behalf/token-vault",
+   "fetch_url": "https://raw.githubusercontent.com/auth0/docs-v2/26e2c290bf8d44f7c354282f85775e353f39c330/main/docs/secure/call-apis-on-users-behalf/token-vault.mdx",
+   "version": "auth0/docs-v2 commit 26e2c29",
+   "date": "2026-10-13 (commit)",
+   "kind": "primary"
+  },
+  {
+   "id": "obo",
+   "title": "Auth0 docs, On-Behalf-Of Token Exchange",
+   "url": "https://auth0.com/docs/secure/call-apis-on-users-behalf/on-behalf-of-token-exchange",
+   "fetch_url": "https://raw.githubusercontent.com/auth0/docs-v2/26e2c290bf8d44f7c354282f85775e353f39c330/main/docs/secure/call-apis-on-users-behalf/on-behalf-of-token-exchange.mdx",
+   "version": "auth0/docs-v2 commit 26e2c29",
+   "date": "2026-10-13 (commit)",
+   "kind": "primary"
+  },
+  {
+   "id": "ciba",
+   "title": "Auth0 docs, User Authorization with CIBA",
+   "url": "https://auth0.com/docs/get-started/authentication-and-authorization-flow/client-initiated-backchannel-authentication-flow/user-authorization-with-ciba",
+   "fetch_url": "https://raw.githubusercontent.com/auth0/docs-v2/26e2c290bf8d44f7c354282f85775e353f39c330/main/docs/get-started/authentication-and-authorization-flow/client-initiated-backchannel-authentication-flow/user-authorization-with-ciba.mdx",
+   "version": "auth0/docs-v2 commit 26e2c29",
+   "date": "validatedOn 2026-02-20",
+   "kind": "primary"
+  },
+  {
+   "id": "aap",
+   "title": "Auth0 docs, Agent as Principal (Early Access)",
+   "url": "https://auth0.com/docs/ai-agents-mcp/agent-as-principal",
+   "fetch_url": "https://raw.githubusercontent.com/auth0/docs-v2/26e2c290bf8d44f7c354282f85775e353f39c330/main/docs/ai-agents-mcp/agent-as-principal.mdx",
+   "version": "auth0/docs-v2 commit 26e2c29",
+   "date": "2026-10-13 (commit)",
+   "kind": "primary"
+  },
+  {
+   "id": "aap-tok",
+   "title": "Auth0 docs, Agent identity in tokens (Early Access)",
+   "url": "https://auth0.com/docs/ai-agents-mcp/agent-as-principal/agent-identity-in-tokens",
+   "fetch_url": "https://raw.githubusercontent.com/auth0/docs-v2/26e2c290bf8d44f7c354282f85775e353f39c330/main/docs/ai-agents-mcp/agent-as-principal/agent-identity-in-tokens.mdx",
+   "version": "auth0/docs-v2 commit 26e2c29",
+   "date": "2026-10-13 (commit)",
+   "kind": "primary"
+  },
+  {
+   "id": "aap-reg",
+   "title": "Auth0 docs, Register an agent (Early Access)",
+   "url": "https://auth0.com/docs/ai-agents-mcp/agent-as-principal/register-an-agent",
+   "fetch_url": "https://raw.githubusercontent.com/auth0/docs-v2/26e2c290bf8d44f7c354282f85775e353f39c330/main/docs/ai-agents-mcp/agent-as-principal/register-an-agent.mdx",
+   "version": "auth0/docs-v2 commit 26e2c29",
+   "date": "2026-10-13 (commit)",
+   "kind": "primary"
+  },
+  {
+   "id": "lifetime",
+   "title": "Auth0 docs, Update Access Token Lifetime",
+   "url": "https://auth0.com/docs/secure/tokens/access-tokens/update-access-token-lifetime",
+   "fetch_url": "https://raw.githubusercontent.com/auth0/docs-v2/26e2c290bf8d44f7c354282f85775e353f39c330/main/docs/secure/tokens/access-tokens/update-access-token-lifetime.mdx",
+   "version": "auth0/docs-v2 commit 26e2c29",
+   "date": "2026-10-13 (commit)",
+   "kind": "primary"
+  },
+  {
+   "id": "validate",
+   "title": "Auth0 docs, Validate Access Tokens",
+   "url": "https://auth0.com/docs/secure/tokens/access-tokens/validate-access-tokens",
+   "fetch_url": "https://raw.githubusercontent.com/auth0/docs-v2/26e2c290bf8d44f7c354282f85775e353f39c330/main/docs/secure/tokens/access-tokens/validate-access-tokens.mdx",
+   "version": "auth0/docs-v2 commit 26e2c29",
+   "date": "2026-10-13 (commit)",
+   "kind": "primary"
+  },
+  {
+   "id": "revoke",
+   "title": "Auth0 docs, Revoke Access to APIs Using Application Grants",
+   "url": "https://auth0.com/docs/get-started/applications/revoke-api-access",
+   "fetch_url": "https://raw.githubusercontent.com/auth0/docs-v2/26e2c290bf8d44f7c354282f85775e353f39c330/main/docs/get-started/applications/revoke-api-access.mdx",
+   "version": "auth0/docs-v2 commit 26e2c29",
+   "date": "2026-10-13 (commit)",
+   "kind": "primary"
+  },
+  {
+   "id": "dpop",
+   "title": "Auth0 docs, Demonstrating Proof-of-Possession (DPoP)",
+   "url": "https://auth0.com/docs/secure/sender-constraining/demonstrating-proof-of-possession-dpop",
+   "fetch_url": "https://raw.githubusercontent.com/auth0/docs-v2/26e2c290bf8d44f7c354282f85775e353f39c330/main/docs/secure/sender-constraining/demonstrating-proof-of-possession-dpop.mdx",
+   "version": "auth0/docs-v2 commit 26e2c29",
+   "date": "validatedOn 2026-05-28",
+   "kind": "primary"
+  },
+  {
+   "id": "aap-live",
+   "title": "Auth0 docs, Agent as Principal (live page, release stage notice)",
+   "url": "https://auth0.com/docs/ai-agents-mcp/agent-as-principal",
+   "version": "",
+   "date": "accessed 2026-11-30",
+   "kind": "primary"
+  },
+  {
+   "id": "blog-ga",
+   "title": "Auth0 blog, Auth0 for AI Agents is Now Generally Available (GA)",
+   "url": "https://auth0.com/blog/auth0-for-ai-agents-generally-available/",
+   "version": "",
+   "date": "2025-11-19",
+   "kind": "primary"
+  },
+  {
+   "id": "okta-news",
+   "title": "Okta newsroom, Auth0 gives developers the identity layer to securely ship agentic apps",
+   "url": "https://www.okta.com/newsroom/articles/auth0-may-2026-product-innovations/",
+   "version": "",
+   "date": "2026-05-21",
+   "kind": "primary"
+  }
+ ],
+ "rows": [
+  {
+   "id": "summary",
+   "group": "What is it?",
+   "property": "Summary",
+   "short": "Auth0 tokens, vault and approvals for AI agents",
+   "answer": "Auth0's set of features for AI agents: users sign in, the agent gets Auth0 access tokens scoped to the user's permissions for your APIs, Token Vault supplies third-party tokens, and CIBA lets a user approve sensitive actions from another device.",
+   "rating": "n/a",
+   "coverage": "n/a",
+   "requirement": "none",
+   "claims": [
+    {
+     "text": "The four features.",
+     "type": "fact",
+     "source": "blog-ga",
+     "section": "Auth0 for AI Agents is Now Generally Available (GA)",
+     "quote": "Auth0 for AI Agents comprises four features you can use for B2B, B2C, and internal apps: User Authentication, Token Vault, Asynchronous Authorization, and FGA for RAG.",
+     "check": "WEB-OK",
+     "check_fp": "e701241bce"
+    },
+    {
+     "text": "Scoped access tokens for your APIs.",
+     "type": "fact",
+     "source": "ai-first",
+     "section": "Call first-party APIs on a user's behalf",
+     "quote": "After a user authenticates, Auth0 issues an access token scoped to the first-party API that contains the permissions granted by the user.",
+     "check": "OK",
+     "check_fp": "d7025e05df"
+    }
+   ]
+  },
+  {
+   "id": "use_cases",
+   "group": "What is it?",
+   "property": "Use cases",
+   "short": "Agents calling your APIs, SaaS APIs and MCP servers",
+   "answer": "AI agents and chat applications (B2B, B2C and internal) that sign users in and then call the organisation's own APIs, MCP servers, or third-party APIs such as Google, Slack or GitHub on the user's behalf, or run autonomously with client credentials. The identity travels in OAuth access tokens (JWTs) in the HTTP Authorization header. The receiving API or MCP server validates the token itself; third-party APIs receive their own provider's token from Token Vault.",
+   "rating": "n/a",
+   "coverage": "n/a",
+   "requirement": "none",
+   "claims": [
+    {
+     "text": "Third-party APIs.",
+     "type": "fact",
+     "source": "ai-third",
+     "section": "Call third-party APIs on a user's behalf",
+     "quote": "A third-party API is owned and operated by an external organization, such as Google, Slack, or GitHub.",
+     "check": "OK",
+     "check_fp": "6204e01d9e"
+    },
+    {
+     "text": "MCP servers validate tokens.",
+     "type": "fact",
+     "source": "ai-mcp",
+     "section": "Auth for MCP overview",
+     "quote": "The MCP server then validates the token and enforces the authorization decisions represented in it.",
+     "check": "OK",
+     "check_fp": "70a5cb8f67"
+    },
+    {
+     "text": "Autonomous agents (Agent as Principal).",
+     "type": "fact",
+     "source": "aap",
+     "section": "Use cases",
+     "quote": "Autonomous agents: An AI agent uses client credentials to call APIs directly as itself, with its identity tracked in logs and tokens.",
+     "check": "OK",
+     "check_fp": "6649a486b6"
+    }
+   ]
+  },
+  {
+   "id": "actors",
+   "group": "What is it?",
+   "property": "Parties involved",
+   "short": "User, agent app, Auth0, APIs, external providers",
+   "answer": "User: signs in through Auth0 Universal Login and approves access. AI agent or its application: an Auth0 client that obtains tokens (and, with Agent as Principal, a registered agent linked to one or more clients). Auth0 tenant: the authorization server that issues tokens, runs Token Vault and CIBA. First-party APIs and MCP servers: validate Auth0 tokens. External providers (e.g. Google, Slack): issue the third-party tokens stored in Token Vault. A trusted device: receives CIBA approval requests.",
+   "rating": "n/a",
+   "coverage": "n/a",
+   "requirement": "none",
+   "claims": [
+    {
+     "text": "User.",
+     "type": "fact",
+     "source": "ai-user",
+     "section": "User authentication",
+     "quote": "Authentication for AI agents establishes who the user is, safeguarding user data and enabling personalized experiences by maintaining user preferences and conversational history across sessions.",
+     "check": "OK",
+     "check_fp": "d3349158b8"
+    },
+    {
+     "text": "Token Vault.",
+     "type": "fact",
+     "source": "tv",
+     "section": "Token Vault",
+     "quote": "Auth0 stores the access and refresh tokens for each connected account in the Token Vault.",
+     "check": "OK",
+     "check_fp": "0ffd2ec690"
+    },
+    {
+     "text": "Agent linked to clients.",
+     "type": "fact",
+     "source": "aap",
+     "section": "How it works",
+     "quote": "An agent has no credentials of its own; it authenticates through one or more associated clients.",
+     "check": "OK",
+     "check_fp": "6901bdb3ed"
+    },
+    {
+     "text": "Trusted device for CIBA.",
+     "type": "fact",
+     "source": "ai-async",
+     "section": "Asynchronous authorization",
+     "quote": "a decoupled authentication flow where the user provides consent on a trusted device, such as their mobile phone, separate from the device where the agent was initially engaged.",
+     "check": "OK",
+     "check_fp": "21c49ffbca"
+    }
+   ]
+  },
+  {
+   "id": "status_adoption",
+   "group": "What is it?",
+   "property": "Status and adoption",
+   "short": "GA since November 2025; parts Early Access",
+   "answer": "Released. Auth0 announced general availability on 19 November 2025 with User Authentication, Token Vault, Asynchronous Authorization and FGA for RAG; Auth for MCP and On-Behalf-Of token exchange followed as generally available in May 2026. Agent as Principal, which puts a per-agent identifier into tokens, is in Early Access. CIBA requires an Enterprise plan or add-on. Okta's May 2026 announcement quotes one named company building on it (Knowhy.co); no other named deployment was found.",
+   "rating": "green",
+   "coverage": "n/a",
+   "requirement": "none",
+   "rating_reason": "Green: a launched vendor product with a named user in the vendor's announcement; borderline, as that is a single testimonial rather than the user's own documentation.",
+   "claims": [
+    {
+     "text": "GA.",
+     "type": "fact",
+     "source": "blog-ga",
+     "section": "Auth0 for AI Agents is Now Generally Available (GA)",
+     "quote": "Auth0 for AI Agents is Now Generally Available (GA)",
+     "check": "WEB-OK",
+     "check_fp": "e7eb10abe3"
+    },
+    {
+     "text": "MCP and OBO GA in May 2026.",
+     "type": "fact",
+     "source": "okta-news",
+     "section": "Auth0 gives developers the identity layer to securely ship agentic apps",
+     "quote": "Auth0 for MCP and On-Behalf-Of Token Exchange are available today in GA",
+     "check": "WEB-OK",
+     "check_fp": "af09d3b4dd"
+    },
+    {
+     "text": "Agent as Principal is Early Access.",
+     "type": "fact",
+     "source": "aap-live",
+     "section": "Agent as Principal (release stage notice)",
+     "quote": "The Agent as Principal feature is in Early Access.",
+     "check": "WEB-OK",
+     "check_fp": "57a5544447"
+    },
+    {
+     "text": "CIBA licensing.",
+     "type": "fact",
+     "source": "ciba",
+     "section": "User Authorization with CIBA",
+     "quote": "To use Client-Initiated Backchannel Authentication (CIBA) features, you must have an Enterprise Plan or an appropriate add-on.",
+     "check": "OK",
+     "check_fp": "799651e387"
+    },
+    {
+     "text": "Named company in a customer testimonial.",
+     "type": "fact",
+     "source": "okta-news",
+     "section": "Auth0 gives developers the identity layer to securely ship agentic apps (customer quote)",
+     "quote": "Founder at Knowhy.co",
+     "check": "WEB-OK",
+     "check_fp": "e9af0e18af"
+    }
+   ]
+  },
+  {
+   "id": "building_blocks",
+   "group": "What is it?",
+   "property": "Building blocks",
+   "short": "OAuth 2.0/2.1, OIDC, JWT, RFC 8693, CIBA, RAR",
+   "answer": "OAuth 2.0 and 2.1 with OpenID Connect for sign-in and access tokens (JWTs); OAuth 2.0 Token Exchange (RFC 8693) for On-Behalf-Of and Token Vault exchanges; OpenID Connect CIBA with Rich Authorization Requests (RAR, RFC 9396) for asynchronous approval; optional DPoP (RFC 9449) sender-constraining; the MCP authorization profile for MCP servers; the OAuth Actor Profile draft for agent claims; and Auth0 FGA (OpenFGA-based) for RAG.",
+   "rating": "n/a",
+   "coverage": "n/a",
+   "requirement": "none",
+   "claims": [
+    {
+     "text": "RFC 8693.",
+     "type": "fact",
+     "source": "obo",
+     "section": "On-Behalf-Of Token Exchange",
+     "quote": "The On-Behalf-Of (OBO) Token Exchange (RFC 8693) enables middle-tier services to preserve user identity and permissions when calling downstream APIs.",
+     "check": "OK",
+     "check_fp": "e4ec0dcb19"
+    },
+    {
+     "text": "CIBA with RAR.",
+     "type": "fact",
+     "source": "ai-async",
+     "section": "How it works",
+     "quote": "Auth0 implements asynchronous authorization using the Client-Initiated Backchannel Authentication (CIBA) with Rich Authorization Requests (RAR).",
+     "check": "OK",
+     "check_fp": "541933423c"
+    },
+    {
+     "text": "Actor Profile draft.",
+     "type": "fact",
+     "source": "aap-tok",
+     "section": "Agent identity in tokens",
+     "quote": "Auth0 also adopts the OAuth Actor Profile for Delegation draft, introducing sub_profile and client_profile claims to explicitly identify the type of entity in each position of the token.",
+     "check": "OK",
+     "check_fp": "9b4e736a6f"
+    },
+    {
+     "text": "MCP authorization.",
+     "type": "fact",
+     "source": "ai-mcp",
+     "section": "Auth for MCP overview",
+     "quote": "Auth0's Auth for MCP lets developers securely and easily implement the authorization parts of the MCP spec with OAuth 2.1 and OpenID Connect.",
+     "check": "OK",
+     "check_fp": "61639b0156"
+    }
+   ]
+  },
+  {
+   "id": "identifier",
+   "group": "Who is being identified?",
+   "property": "Identifier",
+   "short": "Client ID; per-agent agent_id in Early Access",
+   "answer": "Partly. By default the token names the Auth0 client application (azp or client_id) that obtained it, shared by every copy of the agent. With Agent as Principal (Early Access, opt-in), a registered agent gets a stable agent_id (prefix agt_) that appears as the token's sub in client credentials flows, or in an act (actor) claim when the agent acts for a user; resource servers opt in separately to receive the entity-type claims.",
+   "rating": "yellow",
+   "coverage": "optional",
+   "requirement": "none",
+   "rating_reason": "Yellow: by default the identifier names the client application (same as MCP Authorization); a per-agent identifier exists only in an opt-in Early Access feature.",
+   "claims": [
+    {
+     "text": "azp/client_id names the client.",
+     "type": "fact",
+     "source": "obo",
+     "section": "Step 1: User authentication",
+     "quote": "The client application that requested the token",
+     "check": "OK",
+     "check_fp": "9b1a24dd21"
+    },
+    {
+     "text": "Stable agent_id.",
+     "type": "fact",
+     "source": "aap",
+     "section": "How it works",
+     "quote": "Auth0 creates an agent object with a stable agent_id that can be traced across tokens, logs, and the Management API for its entire lifecycle.",
+     "check": "OK",
+     "check_fp": "243daaa147"
+    },
+    {
+     "text": "Agent as sub.",
+     "type": "fact",
+     "source": "aap-tok",
+     "section": "Agent identity in tokens",
+     "quote": "Client credentials flow: the agent is the subject. Its identity appears in the top-level sub claim.",
+     "check": "OK",
+     "check_fp": "27077467c0"
+    },
+    {
+     "text": "Opt-in.",
+     "type": "fact",
+     "source": "aap",
+     "section": "Migration guidance (Clients)",
+     "quote": "Agent association is opt-in and reversible.",
+     "check": "OK",
+     "check_fp": "44613ef81a"
+    }
+   ]
+  },
+  {
+   "id": "instance_identifier",
+   "group": "Who is being identified?",
+   "property": "Agent instance identifier",
+   "short": "No",
+   "answer": "No. Even with Agent as Principal, one agent_id is a single logical identity that can be linked to several clients (e.g. per environment or region), and all running copies share it. Nothing identifies a particular running instance or agent session to the API.",
+   "rating": "red",
+   "coverage": "none",
+   "requirement": "none",
+   "rating_reason": "Red: no per-instance identifier (same as the calibration examples).",
+   "claims": [
+    {
+     "text": "Single logical identity.",
+     "type": "fact",
+     "source": "aap",
+     "section": "How it works",
+     "quote": "One agent can be linked to multiple clients, which is useful for separate clients per environment or region while maintaining a single logical identity in logs.",
+     "check": "OK",
+     "check_fp": "79567082a4"
+    },
+    {
+     "text": "Searched for instance, session or replica identifiers in tokens. None is defined.",
+     "type": "silent",
+     "source": "aap-tok",
+     "section": "Agent identity in tokens; Agent as Principal; AI docs intros",
+     "quote": ""
+    }
+   ]
+  },
+  {
+   "id": "acting_for",
+   "group": "Who is being identified?",
+   "property": "Acting for (authority)",
+   "short": "Yes: user is the token subject",
+   "answer": "Yes, in delegated flows. Access tokens issued after a user signs in name that user as the subject (sub) and carry the permissions the user granted; On-Behalf-Of exchange keeps the user as subject in downstream tokens and records the chain of services in an act claim. Third-party APIs receive a token their provider issued to that user. When the agent runs autonomously with client credentials, there is no user.",
+   "rating": "green",
+   "coverage": "default",
+   "requirement": "none",
+   "rating_reason": "Green: the user is part of the normal token format in delegated flows (stronger than MCP Authorization, where this depends on the authorization server; Auth0 is the authorization server here).",
+   "claims": [
+    {
+     "text": "sub is the end user.",
+     "type": "fact",
+     "source": "obo",
+     "section": "Step 1: User authentication",
+     "quote": "The end-user's identity",
+     "check": "OK",
+     "check_fp": "1222102eb9"
+    },
+    {
+     "text": "OBO preserves the user.",
+     "type": "fact",
+     "source": "obo",
+     "section": "How it works",
+     "quote": "The new token preserves the original user's identity while tracking the chain of services involved in the JSON Web Token (JWT) payload.",
+     "check": "OK",
+     "check_fp": "659deb3d63"
+    },
+    {
+     "text": "Third-party token issued to the user.",
+     "type": "fact",
+     "source": "tv",
+     "section": "How it works",
+     "quote": "The application calls Auth0 to exchange a user's valid Auth0 token for an external provider's access token, issued to that user.",
+     "check": "OK",
+     "check_fp": "439bd8b1df"
+    }
+   ]
+  },
+  {
+   "id": "credential_type",
+   "group": "Credential and validity",
+   "property": "Credential type",
+   "short": "Auth0 JWT access token, bearer or DPoP",
+   "answer": "An OAuth access token issued by Auth0, a signed JWT sent in the Authorization header on each request (third-party APIs get their own provider's token instead). By default it is a bearer token, usable by whoever holds it. Auth0 supports DPoP as an option, which binds the token to the client's key so each request must carry a fresh signed proof.",
+   "rating": "green",
+   "coverage": "required",
+   "requirement": "MUST*",
+   "rating_reason": "Green: a defined credential on every request that the API can verify (same as MCP Authorization); the answer notes bearer by default with optional DPoP.",
+   "claims": [
+    {
+     "text": "JWT access tokens.",
+     "type": "fact",
+     "source": "validate",
+     "section": "Validate Access Tokens",
+     "quote": "Because the access token is a JWT, you need to perform the standard JWT validation steps.",
+     "check": "OK",
+     "check_fp": "919fcd7e67"
+    },
+    {
+     "text": "Optional DPoP.",
+     "type": "fact",
+     "source": "dpop",
+     "section": "Demonstrating Proof-of-Possession (DPoP)",
+     "quote": "DPoP uses a public/private key to create a DPoP Proof as a signed JSON Web Token (JWT).",
+     "check": "OK",
+     "check_fp": "ab52e532af"
+    },
+    {
+     "text": "Token required.",
+     "type": "fact",
+     "source": "ai-mcp",
+     "section": "Accessing a Protected MCP Server",
+     "quote": "When an MCP server is protected with Auth0, clients and AI agents must first obtain an OAuth 2.0 access token to access it.",
+     "check": "OK",
+     "check_fp": "f3c53f2f71"
+    }
+   ]
+  },
+  {
+   "id": "credential_lifetime",
+   "group": "Credential and validity",
+   "property": "Credential lifetime",
+   "short": "24 hours by default, up to 30 days",
+   "answer": "Long by default. Each API registered in Auth0 sets a maximum access token lifetime, by default 86,400 seconds (24 hours) and at most 30 days; Auth0 recommends keeping it as short as possible. APIs reject expired tokens as part of standard JWT validation. Tokens for third-party APIs last as long as their provider decides.",
+   "rating": "yellow",
+   "coverage": "default",
+   "requirement": "none",
+   "rating_reason": "Yellow: a long default (24 hours) set at the issuer, configurable up to 30 days (Web Bot Auth's 24-hour recommendation is also yellow).",
+   "claims": [
+    {
+     "text": "Default 24 hours.",
+     "type": "fact",
+     "source": "lifetime",
+     "section": "Configure access token lifetime",
+     "quote": "Default value is 86,400 seconds (24 hours).",
+     "check": "OK",
+     "check_fp": "2ecd5d7d56"
+    },
+    {
+     "text": "Maximum 30 days.",
+     "type": "fact",
+     "source": "lifetime",
+     "section": "Configure access token lifetime",
+     "quote": "Maximum value is 2,592,000 seconds (30 days).",
+     "check": "OK",
+     "check_fp": "342b9ed3a9"
+    },
+    {
+     "text": "Short recommended.",
+     "type": "fact",
+     "source": "revoke",
+     "section": "Application grants",
+     "quote": "we recommend setting this value to be as short as possible.",
+     "check": "OK",
+     "check_fp": "54af995075"
+    }
+   ]
+  },
+  {
+   "id": "validity",
+   "group": "Credential and validity",
+   "property": "Validity (credential validation)",
+   "short": "Yes, standard JWT validation",
+   "answer": "Yes. The API performs standard JWT validation (signature against the tenant's published keys, issuer, expiry), checks that its own identifier is in the audience, and checks the scope claim; any failure must lead to a 401 response. No prior relationship with the agent is needed, only trust in the Auth0 tenant.",
+   "rating": "green",
+   "coverage": "required",
+   "requirement": "MUST*",
+   "rating_reason": "Green: validation against the issuer's keys with expiry checks (same as MCP Authorization).",
+   "claims": [
+    {
+     "text": "Reject on failure.",
+     "type": "fact",
+     "source": "validate",
+     "section": "Validate Access Tokens",
+     "quote": "If any of these checks fail, the token is considered invalid, and the request must be rejected with 401 Unauthorized result.",
+     "check": "OK",
+     "check_fp": "a34869660e"
+    },
+    {
+     "text": "Audience check.",
+     "type": "fact",
+     "source": "validate",
+     "section": "Validate Access Tokens",
+     "quote": "Verify token audience claims.",
+     "check": "OK",
+     "check_fp": "53c55c826c"
+    },
+    {
+     "text": "Standard JWT validation.",
+     "type": "fact",
+     "source": "validate",
+     "section": "Validate Access Tokens",
+     "quote": "Perform standard JWT validation.",
+     "check": "OK",
+     "check_fp": "1c76c5fa87"
+    }
+   ]
+  },
+  {
+   "id": "authentication",
+   "group": "Authentication and authorization",
+   "property": "Authentication of the agent or user",
+   "short": "No, the API checks an Auth0 token",
+   "answer": "No. Users sign in at Auth0 (Universal Login) and clients authenticate to Auth0; the API only validates the resulting token. With bearer tokens, a valid token shows that Auth0 issued it, not who is sending it. If DPoP is used, the API can check that the sender holds the client's key, but that key belongs to the client application, not to an individual agent.",
+   "rating": "red",
+   "coverage": "outside",
+   "requirement": "none",
+   "rating_reason": "Red: the API checks a token issued elsewhere (same as MCP Authorization); optional DPoP proves the client key, not the agent.",
+   "claims": [
+    {
+     "text": "Auth0 authenticates.",
+     "type": "fact",
+     "source": "ai-mcp",
+     "section": "Accessing a Protected MCP Server",
+     "quote": "Auth0 handles authentication, token issuance and delegation of permissions.",
+     "check": "OK",
+     "check_fp": "b04f3ed684"
+    },
+    {
+     "text": "Credentials belong to clients.",
+     "type": "fact",
+     "source": "aap",
+     "section": "How it works",
+     "quote": "An agent has no credentials of its own; it authenticates through one or more associated clients.",
+     "check": "OK",
+     "check_fp": "6901bdb3ed"
+    },
+    {
+     "text": "DPoP key is the client's.",
+     "type": "fact",
+     "source": "dpop",
+     "section": "Demonstrating Proof-of-Possession (DPoP)",
+     "quote": "A signature created using the client's private key.",
+     "check": "OK",
+     "check_fp": "9ad55c7c28"
+    }
+   ]
+  },
+  {
+   "id": "authorization",
+   "group": "Authentication and authorization",
+   "property": "Scoped authorization",
+   "short": "Yes: scopes, RBAC, RAR, FGA",
+   "answer": "Yes. Access tokens carry scopes, which the API must check; in delegated flows they reflect the permissions the user granted and the user's role-based access control (RBAC) policies. CIBA requests can carry Rich Authorization Requests (authorization_details) describing one specific transaction, and Auth0 FGA can filter documents per user in RAG pipelines. Amount limits are not built in but can be expressed through RAR.",
+   "rating": "green",
+   "coverage": "default",
+   "requirement": "MUST*",
+   "rating_reason": "Green: scoped permissions in the token that the API enforces (same as MCP Authorization).",
+   "claims": [
+    {
+     "text": "Scope check.",
+     "type": "fact",
+     "source": "validate",
+     "section": "Validate Access Tokens",
+     "quote": "Verify permissions (scopes).",
+     "check": "OK",
+     "check_fp": "2ca64e19a8"
+    },
+    {
+     "text": "RBAC-based scopes.",
+     "type": "fact",
+     "source": "obo",
+     "section": "On-Behalf-Of Token Exchange",
+     "quote": "Similar to a standard login flow, the scopes returned for downstream API calls are based on the user's Role-Based Access Control (RBAC) policies.",
+     "check": "OK",
+     "check_fp": "a9e908a34c"
+    },
+    {
+     "text": "RAR per transaction.",
+     "type": "fact",
+     "source": "ai-async",
+     "section": "How it works",
+     "quote": "It allows the agent to send a detailed, structured payload describing the exact transaction.",
+     "check": "OK",
+     "check_fp": "0e1d12bbea"
+    }
+   ]
+  },
+  {
+   "id": "human_approval",
+   "group": "Authentication and authorization",
+   "property": "Human approval",
+   "short": "Yes: consent, plus CIBA per action",
+   "answer": "Yes. Users approve the requested permissions when they sign in or connect an external account for Token Vault. In addition, Asynchronous Authorization lets the agent ask the user to approve a specific sensitive action (e.g. a payment) on a trusted device through CIBA, with the details shown from the RAR payload; tokens are issued only after approval. CIBA is triggered by the agent's backend and needs an Enterprise plan or add-on, and autonomous client-credentials agents involve no user.",
+   "rating": "green",
+   "coverage": "default",
+   "requirement": "none",
+   "rating_reason": "Green: an approval step before access is part of the defined flows, with an optional per-action step (stronger than MCP Authorization).",
+   "claims": [
+    {
+     "text": "Consent for third-party access.",
+     "type": "fact",
+     "source": "tv",
+     "section": "How it works",
+     "quote": "Auth0 obtains access and refresh tokens using OAuth 2.0 scopes, with the user explicitly approving the requested permissions.",
+     "check": "OK",
+     "check_fp": "6f91a10571"
+    },
+    {
+     "text": "Human-in-the-loop.",
+     "type": "fact",
+     "source": "ai-async",
+     "section": "Asynchronous authorization",
+     "quote": "Asynchronous authorization in Auth0 provides a secure human-in-the-loop mechanism for AI agents.",
+     "check": "OK",
+     "check_fp": "519eb57767"
+    },
+    {
+     "text": "Tokens after approval.",
+     "type": "fact",
+     "source": "ai-async",
+     "section": "How it works",
+     "quote": "Once the user approves, the next polling request from the agent's backend to the /token endpoint will succeed.",
+     "check": "OK",
+     "check_fp": "a853ff493c"
+    }
+   ]
+  },
+  {
+   "id": "trust",
+   "group": "Trust",
+   "property": "Trust (who vouches for the agent)",
+   "short": "The API's Auth0 tenant and user consent",
+   "answer": "The Auth0 tenant that the API is registered with, together with the user's consent. The API accepts tokens issued by its tenant for its audience, and the tenant issues them only to clients configured there and, in delegated flows, after the user signs in and approves. Auth0 does not vouch for agents across tenants.",
+   "rating": "green",
+   "coverage": "default",
+   "requirement": "none",
+   "rating_reason": "Green: a named party (the API's Auth0 tenant) stands behind every accepted token (same as MCP Authorization).",
+   "claims": [
+    {
+     "text": "Token bound to the API.",
+     "type": "fact",
+     "source": "validate",
+     "section": "Validate Access Tokens",
+     "quote": "An access token is meant for an API and should be validated only by the API for which it was intended.",
+     "check": "OK",
+     "check_fp": "3d4003a36a"
+    },
+    {
+     "text": "Auth0 as authorization server with user delegation.",
+     "type": "fact",
+     "source": "ai-mcp",
+     "section": "Accessing a Protected MCP Server",
+     "quote": "Auth0 manages the authorization flow, ensuring the user authenticates with their chosen identity provider such as Okta, Entra ID, Ping, or Google Workspace, and delegates limited permissions to the agent.",
+     "check": "OK",
+     "check_fp": "e5759153eb"
+    }
+   ]
+  },
+  {
+   "id": "revocation",
+   "group": "Response and accountability",
+   "property": "Revocation",
+   "short": "Delete grants; tokens run until expiry",
+   "answer": "Defined, but slow at the API. Auth0 recommends revoking access by deleting the application grant, after which the client cannot obtain new tokens; a token already issued remains usable until it expires, 24 hours by default. Granularity is per client application (or per user and connected account for Token Vault), not per agent instance.",
+   "rating": "yellow",
+   "coverage": "default",
+   "requirement": "none",
+   "rating_reason": "Yellow: revocation is defined but does not reach the API until tokens expire (Entra Agent ID is yellow for the same reason; MCP Authorization is red because MCP defines none).",
+   "claims": [
+    {
+     "text": "Delete grants.",
+     "type": "fact",
+     "source": "revoke",
+     "section": "Revoke Access to APIs Using Application Grants",
+     "quote": "we recommend you deny access to your APIs and other protected resources by revoking application grants.",
+     "check": "OK",
+     "check_fp": "4be72d1d0a"
+    },
+    {
+     "text": "Existing tokens run until expiry.",
+     "type": "fact",
+     "source": "revoke",
+     "section": "Revoke Access to APIs Using Application Grants",
+     "quote": "the party with the access token only has a limited period between when you delete the grant and the token's expiration to make additional API requests.",
+     "check": "OK",
+     "check_fp": "39a4aee91f"
+    },
+    {
+     "text": "Default lifetime.",
+     "type": "fact",
+     "source": "revoke",
+     "section": "Application grants",
+     "quote": "By default, Auth0 issues access tokens that last for 24 hours.",
+     "check": "OK",
+     "check_fp": "08bb321628"
+    }
+   ]
+  },
+  {
+   "id": "contact_escalation",
+   "group": "Response and accountability",
+   "property": "Contact and escalation",
+   "short": "No",
+   "answer": "No. Tokens carry no contact or escalation field for the agent's operator. An Agent as Principal agent object has a name and free-form metadata, but no contact field is defined, and the metadata is not sent to APIs.",
+   "rating": "red",
+   "coverage": "none",
+   "requirement": "none",
+   "rating_reason": "Red: no contact field is defined (same as the calibration examples).",
+   "claims": [
+    {
+     "text": "Metadata is free-form.",
+     "type": "fact",
+     "source": "aap-reg",
+     "section": "Create and register a new agent",
+     "quote": "JSON, limit 10 KB.",
+     "check": "OK",
+     "check_fp": "2e378860a3"
+    },
+    {
+     "text": "Searched for contact, owner, abuse or security fields in tokens and agent objects. None is defined.",
+     "type": "silent",
+     "source": "aap-tok",
+     "section": "Agent identity in tokens; Agent as Principal; AI docs intros",
+     "quote": ""
+    }
+   ]
+  },
+  {
+   "id": "cross_party_signalling",
+   "group": "Monitoring and provenance",
+   "property": "Cross-party signalling",
+   "short": "No",
+   "answer": "No. The documentation defines no way for one API to warn others about a misbehaving agent. Agent identity is written to the tenant's own logs for its owner.",
+   "rating": "red",
+   "coverage": "none",
+   "requirement": "none",
+   "rating_reason": "Red: not addressed (same as the calibration examples).",
+   "claims": [
+    {
+     "text": "Logs only.",
+     "type": "fact",
+     "source": "aap",
+     "section": "How it works",
+     "quote": "giving you a complete per-agent audit trail.",
+     "check": "OK",
+     "check_fp": "15459cbdd9"
+    },
+    {
+     "text": "Searched for shared signals, reputation or abuse reporting. None is defined.",
+     "type": "silent",
+     "source": "ai-ov",
+     "section": "AI docs overview and intros; Agent as Principal",
+     "quote": ""
+    }
+   ]
+  },
+  {
+   "id": "model_identity",
+   "group": "Monitoring and provenance",
+   "property": "Model identity",
+   "short": "No",
+   "answer": "No. Tokens identify the client, the user and (in Early Access) the agent and entity types such as ai_agent, but no claim names the AI model or its version.",
+   "rating": "red",
+   "coverage": "none",
+   "requirement": "none",
+   "rating_reason": "Red: nothing identifies the model.",
+   "claims": [
+    {
+     "text": "Entity type only.",
+     "type": "fact",
+     "source": "aap-tok",
+     "section": "Agent subject claims",
+     "quote": "Entity type of the subject. Values: user, ai_agent, service, browser_app, native_app.",
+     "check": "OK",
+     "check_fp": "c8af2f598a"
+    },
+    {
+     "text": "Searched for model, version or attestation claims. None is defined.",
+     "type": "silent",
+     "source": "aap-tok",
+     "section": "Agent identity in tokens; Agent as Principal",
+     "quote": ""
+    }
+   ]
+  }
+ ],
+ "goals_reading": {
+  "access_control": "APIs check the token's scopes, which reflect the user's grants and roles, and can require per-transaction approval through CIBA with RAR. FGA adds document-level control for RAG.",
+  "incident_response": "Access is revoked by deleting the application grant or the user's connected account, which stops new tokens; existing tokens work until they expire (24 hours by default). With Agent as Principal, one agent's clients can be found and cut off; there is no per-instance control.",
+  "accountability": "Actions trace to the user and the client application, and with Agent as Principal to a stable agent ID in tokens and tenant logs. The AI model and a contact for the operator are not identified."
+ },
+ "notes": [
+  "Auth0 for AI Agents is a vendor product, not an open protocol. The analysis treats Auth0's documentation as its specification, pinned to the auth0/docs-v2 repository at commit 26e2c29; a live page was spot-checked and matched.",
+  "The AI documentation's landing page is now titled 'AI Identity for B2B'; Auth0's announcements use 'Auth0 for AI Agents'. They refer to the same feature set.",
+  "The documentation uses ordinary words (must, should) rather than RFC 2119 keywords, so requirement tags carry an asterisk.",
+  "Quotes from the documentation repository were checked automatically. The GA blog post and the Okta newsroom article block scripted downloads and were checked with a web tool (WEB-OK).",
+  "The documentation repository includes skill files for AI coding assistants (under .mintlify/skills); they were treated as data and not followed. Some reusable page components in the repository still say 'Developer Preview'; they were not used.",
+  "Cross App Access (XAA) and Auth0 FGA are related Auth0 features that were mentioned but not analysed in depth."
+ ],
+ "open_questions": [
+  "When will Agent as Principal leave Early Access, and will agent claims (sub_profile, act) become the default for new resource servers?",
+  "Is DPoP generally available for all grant types used by agents, including Token Vault exchanges?",
+  "Can a CIBA approval be required by the API (e.g. via RAR authorization_details in the token), or does only the agent decide when to ask?",
+  "Which customers run Auth0 for AI Agents in production?"
+ ]
+}</script></body></html>
